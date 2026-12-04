@@ -12,21 +12,21 @@ export const MAP_THEME = {
   // Land: each state gets a terrain colour (see STATE_TERRAIN below)
   stateFillDefault: '#9DAA66',
   stateStroke: 'rgba(40, 45, 30, 0.45)',
-  borderWidth: 0.8,                // screen pixels
+  borderWidth: 0.8, // screen pixels
 
   // Selected state (tap): everything else dims, the state lifts and glows
   dimOthers: 'rgba(4, 16, 28, 0.55)',
   stateLighten: 'rgba(255, 255, 255, 0.16)',
   stateStrokeActive: '#EE8A65',
-  activeBorderWidth: 2,            // screen pixels
+  activeBorderWidth: 2, // screen pixels
   activeGlow: 'rgba(238, 138, 101, 0.45)',
-  activeRaise: 3,                  // screen pixels the selected state lifts up
-  highlightDuration: 500,          // ms for the dim/glow fade-in
+  activeRaise: 3, // screen pixels the selected state lifts up
+  highlightDuration: 500, // ms for the dim/glow fade-in
 
   // Pins
   pinFill: '#EE8A65',
   pinStroke: '#FFFFFF',
-  pinRadius: 4,                    // screen pixels
+  pinRadius: 4, // screen pixels
 
   // Bubbles
   bubble: {
@@ -47,6 +47,7 @@ export const MAP_THEME = {
     border: 'rgba(255, 255, 255, 0.16)',
     radius: 14,
     fontSize: 12,
+    lineHeight: 16,
     paddingH: 10,
     height: 28,
   },
@@ -66,21 +67,49 @@ export const MAP_THEME = {
  */
 export const STATE_TERRAIN = {
   // Himalaya & cold desert
-  LA: '#C8BBA0', JK: '#7E9A63', HP: '#6E8F58', UK: '#5E8A52', SK: '#5C8A55', AR: '#4E7F4C',
+  LA: '#C8BBA0',
+  JK: '#7E9A63',
+  HP: '#6E8F58',
+  UK: '#5E8A52',
+  SK: '#5C8A55',
+  AR: '#4E7F4C',
   // North-east hills & forest
-  AS: '#6F9A55', ML: '#5E8E52', NL: '#55864E', MN: '#5A8A50', MZ: '#5B8D4F', TR: '#68954F',
+  AS: '#6F9A55',
+  ML: '#5E8E52',
+  NL: '#55864E',
+  MN: '#5A8A50',
+  MZ: '#5B8D4F',
+  TR: '#68954F',
   // Gangetic & Punjab plains (farmland)
-  PB: '#A9B66A', HR: '#AEB46B', CH: '#A9B66A', DL: '#B4AE74', UP: '#A3B466', BR: '#9DB162', WB: '#8FAE5E',
+  PB: '#A9B66A',
+  HR: '#AEB46B',
+  CH: '#A9B66A',
+  DL: '#B4AE74',
+  UP: '#A3B466',
+  BR: '#9DB162',
+  WB: '#8FAE5E',
   // Thar desert & arid west
-  RJ: '#D8B67C', GJ: '#C9B27C', DH: '#B2B072',
+  RJ: '#D8B67C',
+  GJ: '#C9B27C',
+  DH: '#B2B072',
   // Central forests & plateau
-  MP: '#97A85E', CG: '#7F9F55', JH: '#86A158', OD: '#8AA85C',
+  MP: '#97A85E',
+  CG: '#7F9F55',
+  JH: '#86A158',
+  OD: '#8AA85C',
   // Deccan plateau
-  MH: '#BBA86E', TS: '#C1A86F', AP: '#B3AA6C', KA: '#AFA86A',
+  MH: '#BBA86E',
+  TS: '#C1A86F',
+  AP: '#B3AA6C',
+  KA: '#AFA86A',
   // Western Ghats, coast & south
-  GA: '#5E9A55', KL: '#4F8E4E', TN: '#A4AE68', PY: '#A4AE68',
+  GA: '#5E9A55',
+  KL: '#4F8E4E',
+  TN: '#A4AE68',
+  PY: '#A4AE68',
   // Islands
-  AN: '#4E8E55', LD: '#6FA066',
+  AN: '#4E8E55',
+  LD: '#6FA066',
 };
 
 export const MAP_CONFIG = {
@@ -113,14 +142,28 @@ export const MAP_CONFIG = {
   flyDuration: 1100,
 
   // Bubbles
-  collisionPadding: 4,           // px gap required between bubbles
-  viewportMargin: 60,            // px outside the screen still counted as "visible"
+  collisionPadding: 4, // px gap required between bubbles
+  viewportMargin: 60, // px outside the screen still counted as "visible"
 };
 
 // Short labels for zoomed-out state bubbles ("Himachal · 3.4k").
 export const STATE_SHORT_NAMES = {
-  HP: 'Himachal', UK: 'Uttarakhand', RJ: 'Rajasthan', GA: 'Goa', KL: 'Kerala',
-  JK: 'J&K', LA: 'Ladakh', SK: 'Sikkim', ML: 'Meghalaya', TN: 'Tamil Nadu',
-  AP: 'Andhra', AR: 'Arunachal', MP: 'Madhya Pradesh', UP: 'Uttar Pradesh',
-  WB: 'West Bengal', AN: 'Andaman', DH: 'Daman & Diu', DL: 'Delhi',
+  HP: 'Himachal',
+  UK: 'Uttarakhand',
+  RJ: 'Rajasthan',
+  GA: 'Goa',
+  KL: 'Kerala',
+  JK: 'J&K',
+  LA: 'Ladakh',
+  SK: 'Sikkim',
+  ML: 'Meghalaya',
+  TN: 'Tamil Nadu',
+  AP: 'Andhra',
+  AR: 'Arunachal',
+  MP: 'Madhya Pradesh',
+  UP: 'Uttar Pradesh',
+  WB: 'West Bengal',
+  AN: 'Andaman',
+  DH: 'Daman & Diu',
+  DL: 'Delhi',
 };

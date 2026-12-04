@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, Easing, Pressable, StyleSheet } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
+import { Image } from 'expo-image';
 import { MapPin, Film } from 'lucide-react-native';
 import { SPACING, FONTS } from '../../../theme';
 
 const ZOOM_TO = 1.08; // how far the photo zooms in
-const ZOOM_MS = 5000; // a touch longer than the auto-advance, so it never settles
+const ZOOM_MS = 2600; // a touch longer than the auto-advance, so it never settles
 
 /**
  * One framed card in the Home carousel. Scales up, lifts and brightens as it
@@ -70,11 +71,17 @@ export default function CarouselCard({
         accessibilityLabel={`${item.title}`}
       >
         <View style={styles.photo}>
-          <Animated.Image
-            source={item.image}
-            style={[styles.image, { transform: [{ scale: zoom }] }]}
-            resizeMode="cover"
-          />
+          {/* expo-image: the same cache the splash preloads into (launch/prepareHome).
+              `image` can be a bundled asset or, later, a URL from the API. */}
+          <Animated.View style={[styles.image, { transform: [{ scale: zoom }] }]}>
+            <Image
+              source={item.image}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={0}
+            />
+          </Animated.View>
           <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
             <Defs>
               <LinearGradient id="cardScrim" x1="0" y1="0" x2="0" y2="1">
@@ -111,16 +118,16 @@ const styles = StyleSheet.create({
   frame: {
     flex: 1,
     borderRadius: 18,
-    backgroundColor: '#1B2A18',
-    // Soft, green-tinted lift: the old black 28% / elevation 10 shadow drew a
+    backgroundColor: '#1C1C1E',
+    // Soft, lift: the old black 28% / elevation 10 shadow drew a
     // grey haze around the cards on the white page (esp. on Android).
-    shadowColor: '#17271E',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
     shadowRadius: 16,
     elevation: 3,
   },
-  photo: { flex: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1B2A18' },
+  photo: { flex: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1C1C1E' },
   image: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   caption: {
     position: 'absolute',
@@ -128,9 +135,9 @@ const styles = StyleSheet.create({
     right: SPACING.md,
     bottom: SPACING.md + 2,
   },
-  title: { fontFamily: FONTS.heading, fontSize: 28, lineHeight: 28, color: '#FFFFFF' },
+  title: { ...FONTS.heading, fontSize: 28, lineHeight: 28, color: '#FFFFFF' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  metaText: { fontFamily: FONTS.semibold, fontSize: 14, color: '#FFFFFF' },
+  metaText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: '#FFFFFF' },
   dots: {
     flexDirection: 'row',
     justifyContent: 'center',

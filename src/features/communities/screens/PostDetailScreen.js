@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -15,8 +16,11 @@ import Header from '../../../components/Header';
 import PostCard from '../components/PostCard';
 import CommentRow from '../components/CommentRow';
 import JoinButton from '../components/JoinButton';
-import { useCommunities, useCommunityData } from '../../../hooks/useCommunities';
-import { useAuth } from '../../../hooks/useAuth';
+import {
+  useCommunities,
+  useCommunityActions,
+  useCommunityData,
+} from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
 import { getCommunity } from '../../../data/communities';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
@@ -25,9 +29,17 @@ import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 export default function PostDetailScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { user } = useAuth();
-  const { toggleJoin, addComment } = useCommunities();
+  const { toggleJoin, addComment } = useCommunityActions();
   const { getPostById, isJoined } = useCommunityData();
+  const { loadPost } = useCommunities();
+  const postId = route.params?.postId;
+  useFocusEffect(
+    useCallback(() => {
+      loadPost(postId);
+      const t = setInterval(() => loadPost(postId), 15000);
+      return () => clearInterval(t);
+    }, [postId, loadPost])
+  );
   const [text, setText] = useState('');
   const styles = getStyles(colors);
 
@@ -38,8 +50,9 @@ export default function PostDetailScreen({ navigation, route }) {
   const joined = isJoined(community.id);
   const send = () => {
     if (!text.trim()) return;
-    addComment(post.id, text.trim(), user);
+    const body = text.trim();
     setText('');
+    addComment(post.id, body);
   };
 
   return (
@@ -106,16 +119,18 @@ function getStyles(colors) {
       alignSelf: 'center',
     },
     commentsTitle: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
       marginTop: SPACING.xl,
       marginBottom: SPACING.sm,
     },
     count: { color: colors.textMuted },
     more: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       textAlign: 'center',
       paddingVertical: SPACING.md,
@@ -132,7 +147,7 @@ function getStyles(colors) {
     },
     input: {
       flex: 1,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       color: colors.text,
       backgroundColor: colors.surfaceMuted,
@@ -155,6 +170,6 @@ function getStyles(colors) {
       justifyContent: 'space-between',
       paddingVertical: 4,
     },
-    joinText: { fontFamily: FONTS.semibold, fontSize: 14, color: colors.text },
+    joinText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.text },
   });
 }

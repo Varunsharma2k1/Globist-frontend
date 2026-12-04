@@ -16,7 +16,16 @@ export function formatCount(n) {
 export function placeBubbles(places) {
   return places.map((p) => {
     const { x, y } = project(p.lng, p.lat);
-    return { key: `p:${p.id}`, kind: 'place', id: p.id, label: p.name, count: p.count, x, y, place: p };
+    return {
+      key: `p:${p.id}`,
+      kind: 'place',
+      id: p.id,
+      label: p.name,
+      count: p.count,
+      x,
+      y,
+      place: p,
+    };
   });
 }
 
@@ -32,9 +41,14 @@ export function stateBubbles(places) {
   return [...byState.entries()]
     .filter(([id]) => STATE_BY_ID[id])
     .map(([id, s]) => ({
-      key: `s:${id}`, kind: 'state', id,
-      label: stateShortName(id), count: s.count, places: s.n,
-      x: STATE_BY_ID[id].cx, y: STATE_BY_ID[id].cy,
+      key: `s:${id}`,
+      kind: 'state',
+      id,
+      label: stateShortName(id),
+      count: s.count,
+      places: s.n,
+      x: STATE_BY_ID[id].cx,
+      y: STATE_BY_ID[id].cy,
     }));
 }
 
@@ -43,7 +57,10 @@ export function bubbleSize(b) {
   const B = MAP_THEME.bubble;
   if (b.kind === 'place') {
     // photo thumbnail (+ badge overlapping its bottom) with the name underneath
-    return { w: Math.max(B.thumbW + 8, b.label.length * B.nameSize * 0.58), h: B.thumbH + 10 + B.nameSize + 6 };
+    return {
+      w: Math.max(B.thumbW + 8, b.label.length * B.nameSize * 0.58),
+      h: B.thumbH + 10 + B.nameSize + 6,
+    };
   }
   const chars = b.label.length + formatCount(b.count).length + 3;
   return { w: chars * B.fontSize * 0.62 + B.paddingH * 2 + 14, h: B.height };
@@ -71,8 +88,13 @@ export function layoutBubbles(candidates, cam, viewW, viewH) {
   for (const b of sorted) {
     const r = bubbleRect(b, cam);
     if (r.x + r.w < -m || r.x > viewW + m || r.y + r.h < -m || r.y > viewH + m) continue;
-    const hit = placed.some(({ r: o }) =>
-      r.x < o.x + o.w + pad && r.x + r.w + pad > o.x && r.y < o.y + o.h + pad && r.y + r.h + pad > o.y);
+    const hit = placed.some(
+      ({ r: o }) =>
+        r.x < o.x + o.w + pad &&
+        r.x + r.w + pad > o.x &&
+        r.y < o.y + o.h + pad &&
+        r.y + r.h + pad > o.y
+    );
     if (!hit) placed.push({ b, r });
   }
   return placed.map((p) => p.b);

@@ -56,15 +56,17 @@ function getStyles(colors) {
       marginBottom: SPACING.md,
     },
     title: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
       marginBottom: SPACING.xs,
       textAlign: 'center',
     },
     subtitle: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       textAlign: 'center',
       marginBottom: SPACING.lg,
@@ -82,8 +84,9 @@ function getStyles(colors) {
       borderColor: colors.ink,
     },
     buttonText: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
     buttonTextPrimary: {

@@ -5,7 +5,14 @@ import Button from '../../../components/Button';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS, LAYOUT } from '../../../theme';
 
-export default function TripBottomBar({ price, priceNote, onBookPress }) {
+/** Price per person, the agency's struck-out "was" price (when higher) and GST note. */
+export default function TripBottomBar({
+  price,
+  originalPrice,
+  gstPercent,
+  priceNote,
+  onBookPress,
+}) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
@@ -13,14 +20,26 @@ export default function TripBottomBar({ price, priceNote, onBookPress }) {
   return (
     <View style={[styles.bottomBar, { height: 84 + insets.bottom, paddingBottom: insets.bottom }]}>
       <View style={styles.bottomBarInner}>
-        <View>
+        <View style={styles.priceCol}>
+          {Number.isFinite(price) && originalPrice > price ? (
+            <Text style={styles.wasPrice}>
+              ₹{originalPrice.toLocaleString()}{' '}
+              <Text style={styles.save}>
+                {Math.round(((originalPrice - price) / originalPrice) * 100)}% off
+              </Text>
+            </Text>
+          ) : null}
           {Number.isFinite(price) ? (
             <Text style={styles.priceVal}>
               ₹{price.toLocaleString()}
               <Text style={styles.priceUnit}> / person</Text>
             </Text>
           ) : null}
-          {priceNote ? <Text style={styles.priceLabel}>{priceNote}</Text> : null}
+          {priceNote || gstPercent ? (
+            <Text style={styles.priceLabel} numberOfLines={1}>
+              {[priceNote, gstPercent ? `+${gstPercent}% GST` : null].filter(Boolean).join(' · ')}
+            </Text>
+          ) : null}
         </View>
         <Button title="Book now" onPress={onBookPress} style={{ width: 150 }} />
       </View>
@@ -50,20 +69,32 @@ function getStyles(colors) {
       maxWidth: LAYOUT.contentMaxWidth,
       alignSelf: 'center',
     },
-    priceLabel: {
-      fontFamily: FONTS.body,
+    priceCol: { flexShrink: 1, marginRight: SPACING.sm },
+    wasPrice: {
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+      textDecorationLine: 'line-through',
+    },
+    save: { ...FONTS.semibold, color: colors.success, textDecorationLine: 'none' },
+    priceLabel: {
+      ...FONTS.body,
+      fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: 2,
     },
     priceVal: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
     priceUnit: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
   });

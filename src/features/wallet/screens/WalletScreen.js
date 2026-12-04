@@ -9,7 +9,7 @@ import { useTheme } from '../../../hooks/useTheme';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { SPACING, FONTS, LAYOUT } from '../../../theme';
 import { formatDay } from '../../booking/utils/departures';
-import { REEL_REWARD_CAP, REFERRAL_AFTER_COMPLETION } from '../utils/rewards';
+import { REFERRAL_AFTER_COMPLETION, rewardLabel } from '../utils/rewards';
 
 const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -17,6 +17,8 @@ const TX_TITLES = {
   reel: (tx) => `Tape reward · ${tx.agencyName || 'agency'}`,
   referral: (tx) => `Referral · ${tx.fromName || 'a traveller'} completed their trip`,
   redeem: () => 'Used for a trip booking',
+  refund: () => 'Returned: booking cancelled',
+  reversal: () => 'Taken back: booking cancelled',
 };
 
 /**
@@ -49,15 +51,15 @@ export default function WalletScreen({ navigation }) {
           <View style={styles.rule}>
             <Film size={16} color={colors.pastel.peach.fg} />
             <Text style={styles.ruleText}>
-              Post a reel tagging the agency after your trip: 2% of the booking, up to{' '}
-              {inr(REEL_REWARD_CAP)}. One tagged reel per trip.
+              Post a tape tagging the agency after your trip and earn a reward. One tagged tape per
+              trip.
             </Text>
           </View>
           <View style={styles.rule}>
             <Users size={16} color={colors.pastel.peach.fg} />
             <Text style={styles.ruleText}>
-              Someone books through your tagged reel: 0.5% of their booking
-              {REFERRAL_AFTER_COMPLETION ? ' once they complete the trip' : ''}.
+              Someone books a trip through your tape: you earn a reward
+              {REFERRAL_AFTER_COMPLETION ? ' once they complete it' : ''}.
             </Text>
           </View>
           <View style={styles.rule}>
@@ -75,7 +77,8 @@ export default function WalletScreen({ navigation }) {
               <Card key={`r-${booking._id}`}>
                 <Text style={styles.itemTitle}>{booking.trip?.title}</Text>
                 <Text style={styles.itemSub}>
-                  Post a reel tagging {booking.agency?.name || 'the agency'} to earn {inr(amount)}
+                  Post a tape tagging {booking.agency?.name || 'the agency'} to earn{' '}
+                  {rewardLabel(amount)}
                 </Text>
                 <Button
                   title="Post tape"
@@ -150,25 +153,38 @@ function getStyles(colors) {
       marginBottom: SPACING.md,
     },
     balanceLabel: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.inkContrast,
       opacity: 0.75,
       marginTop: SPACING.sm,
     },
-    balance: { fontFamily: FONTS.heading, fontSize: 28, color: colors.inkContrast, marginTop: 2 },
-    cardTitle: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink, marginBottom: 6 },
+    balance: {
+      ...FONTS.heading,
+      fontSize: 28,
+      lineHeight: 34,
+      color: colors.inkContrast,
+      marginTop: 2,
+    },
+    cardTitle: {
+      ...FONTS.heading,
+      fontSize: 14,
+      lineHeight: 19,
+      color: colors.ink,
+      marginBottom: 6,
+    },
     rule: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
-    ruleText: { flex: 1, fontFamily: FONTS.body, fontSize: 14, color: colors.text },
+    ruleText: { flex: 1, ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.text },
     sectionTitle: { marginTop: SPACING.sm, marginBottom: SPACING.sm },
     row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
     rowText: { flex: 1 },
-    itemTitle: { fontFamily: FONTS.semibold, fontSize: 14, color: colors.ink },
-    itemSub: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    itemTitle: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.ink },
+    itemSub: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2 },
     itemBtn: { marginTop: SPACING.sm, paddingVertical: SPACING.sm + 2 },
-    credit: { fontFamily: FONTS.heading, fontSize: 14, color: colors.success },
-    debit: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
-    pending: { fontFamily: FONTS.heading, fontSize: 14, color: colors.textMuted },
-    empty: { fontFamily: FONTS.body, fontSize: 14, color: colors.textMuted },
+    credit: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.success },
+    debit: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
+    pending: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+    empty: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
   });
 }

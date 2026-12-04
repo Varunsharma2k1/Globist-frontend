@@ -51,13 +51,15 @@ function getStyles(colors) {
       alignSelf: 'center',
     },
     priceLabel: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
     },
     priceVal: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
   });

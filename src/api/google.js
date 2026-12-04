@@ -1,4 +1,9 @@
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { ENV } from '../config/env';
+
+// Expo Go has no Google sign-in native code; don't even try to load it there
+// (the attempt logs a red TurboModuleRegistry error).
+const IN_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 /**
  * Native Google sign-in (@react-native-google-signin). The module is native
@@ -8,6 +13,7 @@ import { ENV } from '../config/env';
 let configured = false;
 
 function loadModule() {
+  if (IN_EXPO_GO) return null;
   try {
     // eslint-disable-next-line global-require
     return require('@react-native-google-signin/google-signin');
@@ -22,10 +28,14 @@ export class GoogleSignInError extends Error {}
 export async function getGoogleIdToken() {
   const mod = loadModule();
   if (!mod?.GoogleSignin) {
-    throw new GoogleSignInError('Google sign-in needs the development build (it does not work in Expo Go).');
+    throw new GoogleSignInError(
+      'Google sign-in needs the development build (it does not work in Expo Go).'
+    );
   }
   if (!ENV.GOOGLE_WEB_CLIENT_ID) {
-    throw new GoogleSignInError('Google sign-in is not configured (EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID).');
+    throw new GoogleSignInError(
+      'Google sign-in is not configured (EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID).'
+    );
   }
   const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = mod;
   if (!configured) {

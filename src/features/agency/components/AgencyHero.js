@@ -124,9 +124,9 @@ const styles = StyleSheet.create({
   },
   name: {
     flexShrink: 1,
-    fontFamily: FONTS.heading,
+    ...FONTS.heading,
     fontSize: 28,
-    letterSpacing: -0.4,
+    lineHeight: 34,
   },
   locationRow: {
     flexDirection: 'row',
@@ -135,7 +135,8 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
   },
   location: {
-    fontFamily: FONTS.body,
+    ...FONTS.body,
     fontSize: 14,
+    lineHeight: 19,
   },
 });

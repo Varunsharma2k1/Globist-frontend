@@ -112,8 +112,9 @@ const styles = StyleSheet.create({
     minWidth: 48,
   },
   actionCount: {
-    fontFamily: FONTS.semibold,
+    ...FONTS.semibold,
     fontSize: 12,
+    lineHeight: 16,
     color: '#FFFFFF',
     marginTop: 3,
     textShadowColor: 'rgba(0,0,0,0.4)',

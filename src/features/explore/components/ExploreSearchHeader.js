@@ -62,16 +62,17 @@ function getStyles(colors) {
       backgroundColor: colors.background,
     },
     eyebrow: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       letterSpacing: 1.6,
       color: colors.textMuted,
       marginBottom: SPACING.xs,
     },
     pageTitle: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 28,
-      letterSpacing: -0.5,
+      lineHeight: 34,
       color: colors.ink,
       marginBottom: SPACING.md,
     },
@@ -89,8 +90,9 @@ function getStyles(colors) {
       paddingVertical: SPACING.sm,
     },
     cancelText: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
   });

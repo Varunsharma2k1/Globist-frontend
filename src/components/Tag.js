@@ -31,7 +31,8 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xs,
   },
   text: {
-    fontFamily: FONTS.bold,
+    ...FONTS.bold,
     fontSize: 12,
+    lineHeight: 16,
   },
 });

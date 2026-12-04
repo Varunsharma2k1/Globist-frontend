@@ -17,7 +17,10 @@ function trimDecimal(n) {
 
 /** Instagram-style relative time: "now", "5m", "3h", "2d", "4w". */
 export function formatRelativeTime(timestamp) {
-  const minutes = Math.floor((Date.now() - timestamp) / 60000);
+  // Accepts ms, a Date or an ISO string (server dates); unknown -> nothing, never "NaNw".
+  const t = new Date(timestamp).getTime();
+  if (Number.isNaN(t)) return '';
+  const minutes = Math.floor((Date.now() - t) / 60000);
   if (minutes < 1) return 'now';
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
@@ -34,12 +37,6 @@ export function initialsOf(name) {
   const parts = clean.split(/[\s._-]+/).filter(Boolean);
   if (parts.length === 1) return parts[0][0].toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
-
-export function formatCreatorTier(tier) {
-  if (!tier) return 'Creator';
-  if (/creator/i.test(tier)) return tier;
-  return `${tier.charAt(0).toUpperCase()}${tier.slice(1)} Creator`;
 }
 
 /**

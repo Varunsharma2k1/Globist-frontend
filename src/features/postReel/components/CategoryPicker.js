@@ -38,8 +38,9 @@ export default function CategoryPicker({ value, onChange }) {
 function getStyles(colors) {
   return StyleSheet.create({
     sectionLabel: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
       marginBottom: SPACING.xs,
     },
@@ -61,8 +62,9 @@ function getStyles(colors) {
       backgroundColor: colors.ink,
     },
     typeText: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.ink,
     },
     typeTextActive: {

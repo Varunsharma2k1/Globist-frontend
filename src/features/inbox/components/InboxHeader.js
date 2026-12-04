@@ -46,8 +46,9 @@ function getStyles(colors) {
       borderBottomColor: colors.divider,
     },
     headerTitle: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 28,
+      lineHeight: 34,
       color: colors.ink,
       marginBottom: SPACING.md,
     },
@@ -68,8 +69,9 @@ function getStyles(colors) {
       backgroundColor: colors.ink,
     },
     tabBtnText: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
     },
     tabBtnTextActive: {
@@ -88,8 +90,9 @@ function getStyles(colors) {
       backgroundColor: 'rgba(255,255,255,0.25)',
     },
     badgeText: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.white,
     },
   });

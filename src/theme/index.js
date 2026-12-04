@@ -1,4 +1,7 @@
 import { Platform } from 'react-native';
+import { type } from './apple';
+
+export * from './apple';
 
 // Two full palettes, same shape, so any screen can switch between them by
 // swapping which object it reads from (via useTheme()) without touching
@@ -14,14 +17,14 @@ const SHARED = {
   errorBg: 'rgba(226, 75, 74, 0.12)',
   verified: '#1D9BF0', // blue tick for verified agencies
   pastel: {
-    mountain: { bg: '#DFE9DA', fg: '#3F5C3A' },
+    mountain: { bg: '#E9E9EE', fg: '#3A3A3C' },
     beach: { bg: '#DBE6F2', fg: '#2F4D6E' },
     desert: { bg: '#F8E6C2', fg: '#7A5A1E' },
     luxury: { bg: '#F0EAE0', fg: '#6B5A3E' },
     peach: { bg: '#FBE9DD', fg: '#8A4A26' },
   },
   reelTone: {
-    mountain: '#1B2A18',
+    mountain: '#1C1C1E',
     beach: '#141F2B',
     desert: '#2B2013',
     luxury: '#211C16',
@@ -29,56 +32,42 @@ const SHARED = {
   },
 };
 
-// Minimal brand palette from the TripTape logo, 60/30/10:
-//   60% neutral base (background/surface), 30% deep green ink (text,
-//   primary buttons), 10% gold accent (active states, small highlights).
-// Text hierarchy comes from opacity of the ink, not extra colours.
+// Apple-style neutral system: white and iOS system grays carry the UI,
+// near-black is the primary (text, buttons, icons), and the brand gold is the
+// only accent, used sparingly. Colour comes from the travel photos and tapes.
 export const LIGHT_COLORS = {
   ...SHARED,
   mode: 'light',
   background: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceMuted: '#F7F4EF', // warm cream tint (logo background)
-  text: 'rgba(23, 39, 30, 0.88)',
-  textMuted: 'rgba(23, 39, 30, 0.56)',
-  ink: '#17271E', // TripTape deep green
+  surfaceMuted: '#F2F2F7', // iOS systemGray6
+  text: 'rgba(0, 0, 0, 0.85)',
+  textMuted: 'rgba(60, 60, 67, 0.6)', // iOS secondaryLabel
+  ink: '#1C1C1E',
   inkContrast: '#FFFFFF', // text/icon color to use on top of an `ink`-filled surface
-  accent: '#B8955A', // TripTape gold — use sparingly (≈10%)
+  accent: '#B8955A',
   accentSoft: 'rgba(184, 149, 90, 0.12)',
-  divider: 'rgba(23, 39, 30, 0.08)',
+  divider: 'rgba(60, 60, 67, 0.12)',
 };
 
 export const DARK_COLORS = {
   ...SHARED,
   mode: 'dark',
-  background: '#0E1411',
-  surface: '#151D18',
-  surfaceMuted: '#1C2620',
-  text: 'rgba(247, 244, 239, 0.88)',
-  textMuted: 'rgba(247, 244, 239, 0.56)',
-  ink: '#F7F4EF', // "ink" = primary emphasis fill; inverted in dark mode (cream-on-green-black)
-  inkContrast: '#0E1411',
+  background: '#000000',
+  surface: '#1C1C1E',
+  surfaceMuted: '#2C2C2E',
+  text: 'rgba(255, 255, 255, 0.9)',
+  textMuted: 'rgba(235, 235, 245, 0.6)',
+  ink: '#FFFFFF', // inverted in dark mode (light-on-dark)
+  inkContrast: '#000000',
   accent: '#CDAE77',
   accentSoft: 'rgba(205, 174, 119, 0.14)',
-  divider: 'rgba(247, 244, 239, 0.08)',
+  divider: 'rgba(235, 235, 245, 0.12)',
 };
 
 // Back-compat static export — anything importing COLORS directly (instead
 // of via useTheme()) keeps working and renders in the light palette.
 export const COLORS = LIGHT_COLORS;
-
-// Maps trip/region category strings to a pastel token above.
-export const CATEGORY_PASTEL = {
-  Mountains: 'mountain',
-  Mountain: 'mountain',
-  Treks: 'mountain',
-  Beaches: 'beach',
-  Beach: 'beach',
-  Backwaters: 'beach',
-  Deserts: 'desert',
-  Desert: 'desert',
-  Luxury: 'luxury',
-};
 
 // 8-point grid. Related things sit closer; groups are ~2× further apart.
 export const SPACING = {
@@ -105,26 +94,27 @@ export const FONT_SIZE = {
   display: 28,
 };
 
-// Named font-family per weight — always paired with the exact matching
-// weight's font file, never with a separate `fontWeight` style override.
-// Android (unlike iOS) won't synthesize bold/semibold from a Regular custom
-// font file, so mixing e.g. FONTS.body with fontWeight:'700' silently falls
-// back to the system font on Android while iOS fakes it — this is why type
-// weight differences were invisible on Android. Use FONTS.semibold/bold/
-// heading directly instead of layering fontWeight on FONTS.body.
-// Typeface: Inter — clean geometric sans with big LIGHT headlines and tight
-// tracking (editorial look). `display` is for large titles; the other tokens keep
-// their old roles so every screen picks up the new font automatically.
-// Minimal type: ONE family, TWO weights — Regular (400) and SemiBold (600).
-// Old token names are kept so every screen maps onto the two weights.
+// Typeface: the platform system font (SF Pro on iOS, Roboto on Android),
+// as Apple recommends. Each token is a style fragment — spread it:
+//   { ...FONTS.heading, fontSize: 16 }
+// System fonts carry every weight natively on both platforms, so the weight
+// lives in the token (no custom font files needed).
+// SF applies size-specific tracking by itself; see theme/apple.js for
+// line heights (`leading`) and the Android tracking fallback.
+const systemFace = (fontWeight) => ({
+  fontFamily: Platform.select({ ios: 'System', android: 'sans-serif', default: 'System' }),
+  fontWeight,
+});
 export const FONTS = {
-  display: 'Inter_600SemiBold',  // large titles (h1/h2)
-  heading: 'Inter_600SemiBold',  // emphasis: buttons, numbers, card titles
-  bold: 'Inter_600SemiBold',
-  semibold: 'Inter_600SemiBold',
-  body: 'Inter_400Regular',
-  light: 'Inter_400Regular',
-  mono: Platform.select({ ios: 'Courier', android: 'monospace', default: 'monospace' }),
+  display: systemFace('700'), // large titles (h1/h2)
+  heading: systemFace('600'), // emphasis: buttons, numbers, card titles
+  bold: systemFace('600'),
+  semibold: systemFace('600'),
+  body: systemFace('400'),
+  light: systemFace('400'),
+  mono: {
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
 };
 
 export const LAYOUT = {
@@ -135,7 +125,7 @@ export const LAYOUT = {
 // tokens that bake in colors. Call via useTheme() to get theme-aware
 // versions; the static SHADOW/TYPOGRAPHY exports below remain as light-mode
 // fallbacks for any call site not yet using the hook.
-// Soft, green-tinted shadow (never harsh grey/black on light surfaces).
+// Soft, wide, very light shadow.
 export const buildShadow = (colors) => ({
   shadowColor: colors.mode === 'dark' ? '#000000' : colors.ink,
   shadowOffset: { width: 0, height: 8 },
@@ -145,12 +135,12 @@ export const buildShadow = (colors) => ({
 });
 
 export const buildTypography = (colors) => ({
-  h1: { fontFamily: FONTS.display, fontSize: FONT_SIZE.display, lineHeight: 34, letterSpacing: -0.6, color: colors.ink },
-  h2: { fontFamily: FONTS.display, fontSize: FONT_SIZE.display, lineHeight: 34, letterSpacing: -0.6, color: colors.ink },
-  h3: { fontFamily: FONTS.semibold, fontSize: FONT_SIZE.title, lineHeight: 24, letterSpacing: -0.2, color: colors.ink },
-  body: { fontFamily: FONTS.body, fontSize: FONT_SIZE.body, lineHeight: 20, color: colors.text },
-  caption: { fontFamily: FONTS.body, fontSize: FONT_SIZE.caption, lineHeight: 16, color: colors.textMuted },
-  button: { fontFamily: FONTS.semibold, fontSize: FONT_SIZE.body, letterSpacing: 0.1, color: colors.inkContrast },
+  h1: { ...FONTS.display, ...type(FONT_SIZE.display), color: colors.ink },
+  h2: { ...FONTS.display, ...type(FONT_SIZE.display), color: colors.ink },
+  h3: { ...FONTS.semibold, ...type(FONT_SIZE.title), color: colors.ink },
+  body: { ...FONTS.body, ...type(FONT_SIZE.body), color: colors.text },
+  caption: { ...FONTS.body, ...type(FONT_SIZE.caption), color: colors.textMuted },
+  button: { ...FONTS.semibold, fontSize: FONT_SIZE.body, color: colors.inkContrast },
 });
 
 export const SHADOW = buildShadow(LIGHT_COLORS);

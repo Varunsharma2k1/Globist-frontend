@@ -110,7 +110,6 @@ export default function IndiaMapScreen({ navigation }) {
     setSelectedState(id);
     setSelectedPlace(null);
     const camera = cameraRef.current;
-    const insets = insetsRef.current;
     const st = STATE_BY_ID[id];
     if (!camera) return;
     // Centre the whole state (its outline box) in the area below the header, fitted with padding.
@@ -235,6 +234,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     alignItems: 'center',
   },
-  title: { fontFamily: FONTS.heading, fontSize: 14, color: MAP_THEME.buttonText },
-  subtitle: { fontFamily: FONTS.body, fontSize: 12, color: MAP_THEME.sheetMuted },
+  title: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: MAP_THEME.buttonText },
+  subtitle: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: MAP_THEME.sheetMuted },
 });

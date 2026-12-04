@@ -3,6 +3,7 @@ import { View, Text, Image, StyleSheet } from 'react-native';
 import { Medal } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
+import { absoluteMediaUrl } from '../../../utils/mediaUrl';
 
 // Explorer tier → medal colour.
 const TIER_COLOR = { bronze: '#CD7F32', silver: '#A8A9AD', gold: '#E0A800', elite: '#7C5CFF' };
@@ -20,7 +21,7 @@ export default function ProfileCard({ user }) {
     <View style={styles.profileCard}>
       <View style={styles.avatarCircle}>
         {user?.avatar ? (
-          <Image source={{ uri: user.avatar }} style={styles.avatarImage} />
+          <Image source={{ uri: absoluteMediaUrl(user.avatar) }} style={styles.avatarImage} />
         ) : (
           <Text style={styles.avatarInitial}>{initial}</Text>
         )}
@@ -70,13 +71,15 @@ function getStyles(colors) {
       height: '100%',
     },
     avatarInitial: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 28,
+      lineHeight: 34,
       color: colors.pastel.peach.fg,
     },
     name: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
     tagRow: {
@@ -92,8 +95,9 @@ function getStyles(colors) {
       borderRadius: RADIUS.pill,
     },
     roleBadgeText: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
       letterSpacing: 0.3,
     },

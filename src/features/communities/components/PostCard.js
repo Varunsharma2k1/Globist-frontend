@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Image, Pressable, Share, StyleSheet } from 'react-native';
 import { MessageCircle, Share2 } from 'lucide-react-native';
 import VotePill from './VotePill';
-import { useCommunities } from '../../../hooks/useCommunities';
+import { useCommunityActions } from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 import { compact, timeAgo } from '../utils/format';
@@ -18,7 +18,7 @@ const toneFor = (flair = '') =>
  */
 export default function PostCard({ post, community, full, onPress, onComment }) {
   const { colors } = useTheme();
-  const { vote } = useCommunities();
+  const { vote } = useCommunityActions();
   const styles = getStyles(colors);
   const tone = colors.pastel[toneFor(post.flair)];
 
@@ -93,14 +93,14 @@ function getStyles(colors) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontFamily: FONTS.heading, fontSize: 14 },
-    meta: { flex: 1, fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
-    metaStrong: { fontFamily: FONTS.semibold, color: colors.text },
+    avatarText: { ...FONTS.heading, fontSize: 14, lineHeight: 19 },
+    meta: { flex: 1, ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+    metaStrong: { ...FONTS.semibold, color: colors.text },
     flair: { paddingHorizontal: SPACING.sm, paddingVertical: 2, borderRadius: RADIUS.pill },
-    flairText: { fontFamily: FONTS.semibold, fontSize: 12 },
-    title: { fontFamily: FONTS.bold, fontSize: 18, lineHeight: 24, color: colors.ink },
+    flairText: { ...FONTS.semibold, fontSize: 12, lineHeight: 16 },
+    title: { ...FONTS.bold, fontSize: 18, lineHeight: 24, color: colors.ink },
     body: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 20,
       color: colors.textMuted,
@@ -120,6 +120,6 @@ function getStyles(colors) {
       marginTop: SPACING.md,
     },
     action: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-    actionText: { fontFamily: FONTS.semibold, fontSize: 14, color: colors.textMuted },
+    actionText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.textMuted },
   });
 }

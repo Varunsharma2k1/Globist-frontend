@@ -21,7 +21,10 @@ function SeaLabel({ sea, camera }) {
   const style = useAnimatedStyle(() => ({
     // fully visible when zoomed out, gone by ~1.6 px per map unit
     opacity: Math.max(0, Math.min(1, (1.6 - scale.value) / 0.7)),
-    transform: [{ translateX: sea.x * scale.value + tx.value }, { translateY: sea.y * scale.value + ty.value }],
+    transform: [
+      { translateX: sea.x * scale.value + tx.value },
+      { translateY: sea.y * scale.value + ty.value },
+    ],
   }));
   return (
     <Animated.View style={[styles.anchor, style]} pointerEvents="none">
@@ -35,10 +38,24 @@ export default function OceanLabels({ camera }) {
 }
 
 const styles = StyleSheet.create({
-  anchor: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
+  anchor: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   text: {
-    position: 'absolute', width: 160, textAlign: 'center',
-    fontFamily: FONTS.semibold, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase',
+    position: 'absolute',
+    width: 160,
+    textAlign: 'center',
+    ...FONTS.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
     color: MAP_THEME.oceanLabel,
   },
 });

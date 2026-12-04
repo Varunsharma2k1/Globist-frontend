@@ -6,6 +6,7 @@ import {
   addBooking,
   addReel,
   completeBooking,
+  cancelBooking,
   settleFinishedTrips,
 } from '../features/wallet/utils/ledger';
 
@@ -59,6 +60,11 @@ export const TripLedgerProvider = ({ children }) => {
     [commit]
   );
 
+  const cancelTrip = useCallback(
+    (bookingId) => commit(cancelBooking(ledgerRef.current, bookingId)),
+    [commit]
+  );
+
   /** @returns {{ reel, reward }} — throws if the tagged booking isn't eligible */
   const postReel = useCallback(
     (details) => {
@@ -70,8 +76,8 @@ export const TripLedgerProvider = ({ children }) => {
   );
 
   const value = useMemo(
-    () => ({ ledger, ready, bookTrip, markTripCompleted, postReel }),
-    [ledger, ready, bookTrip, markTripCompleted, postReel]
+    () => ({ ledger, ready, bookTrip, markTripCompleted, cancelTrip, postReel }),
+    [ledger, ready, bookTrip, markTripCompleted, cancelTrip, postReel]
   );
 
   return <TripLedgerContext.Provider value={value}>{children}</TripLedgerContext.Provider>;

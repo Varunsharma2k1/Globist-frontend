@@ -7,8 +7,9 @@ import { SPACING, FONTS, RADIUS } from '../../../theme';
 export function getSharedRowStyles(colors) {
   return StyleSheet.create({
     sectionTitle: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 12,
+      lineHeight: 16,
       letterSpacing: 1,
       textTransform: 'uppercase',
       color: colors.textMuted,
@@ -33,13 +34,15 @@ export function getSharedRowStyles(colors) {
       minWidth: 0,
     },
     rowLabel: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
     rowSub: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: 2,
     },

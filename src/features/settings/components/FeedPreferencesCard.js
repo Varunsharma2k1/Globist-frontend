@@ -8,6 +8,7 @@ import { SPACING, FONTS, RADIUS } from '../../../theme';
 import { getSharedRowStyles } from './sharedRowStyles';
 import SettingsSectionLabel from './SettingsSectionLabel';
 
+/** Not shown in Settings any more; kept because ThemePickerModal reuses its option styles. */
 /**
  * The "Feed Preferences" segmented card — For You / Chronological, selected
  * option filled solid ink with a checkmark.
@@ -86,16 +87,18 @@ function getStyles(colors) {
       backgroundColor: colors.ink,
     },
     feedOptionLabel: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
     },
     feedOptionLabelActive: {
       color: colors.inkContrast,
     },
     feedOptionSub: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: 2,
     },

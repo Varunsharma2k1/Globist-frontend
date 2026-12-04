@@ -68,16 +68,16 @@ function getStyles(colors) {
     },
     stat: { alignItems: 'center', gap: 4 },
     tapesValue: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    tapesNumber: { fontFamily: FONTS.bold, fontSize: 18, color: colors.ink },
-    statLabel: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
+    tapesNumber: { ...FONTS.bold, fontSize: 18, lineHeight: 23, color: colors.ink },
+    statLabel: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
     note: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 22,
       color: colors.text,
       marginTop: SPACING.xs,
     },
     contactRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: SPACING.sm },
-    contact: { fontFamily: FONTS.body, fontSize: 14, color: colors.text },
+    contact: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.text },
   });
 }

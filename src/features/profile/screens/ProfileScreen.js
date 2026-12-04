@@ -1,5 +1,6 @@
-import React from 'react';
-import { View, Text, ScrollView, Pressable, Alert, Linking, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Alert, StyleSheet } from 'react-native';
+import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import {
   UserCircle2,
   Briefcase,
@@ -19,25 +20,26 @@ import { useTripLedger } from '../../../hooks/useTripLedger';
 import { useBookedTripsCount } from '../hooks/useBookedTripsCount';
 import { useMyReels } from '../hooks/useMyReels';
 import { useAvatarPicker } from '../hooks/useAvatarPicker';
+import { useMyFollowCounts } from '../hooks/useMyFollowCounts';
 import { SPACING, LAYOUT, FONTS, RADIUS } from '../../../theme';
-import { getMenuItems } from '../data/menuItems';
 import ProfileHeaderBar from '../components/ProfileHeaderBar';
 import ProfileCard from '../components/ProfileCard';
-import ProfileStatsCard from '../components/ProfileStatsCard';
-import ProfileMenuList from '../components/ProfileMenuList';
+import AgencyDashboard from '../../agency/components/AgencyDashboard';
+import { useMyAgency } from '../../agency/hooks/useMyAgency';
 import ProfileHero from '../components/ProfileHero';
-import { SectionTitle, QuickAccessGrid, RowGroup } from '../components/ProfileSections';
+import { QuickAccessGrid, RowGroup } from '../components/ProfileSections';
+import ProfilePressable from '../components/ProfilePressable';
+import { PROFILE_TYPE } from '../components/profileDesign';
 
-const SUPPORT_EMAIL = 'support@triptape.app';
-const APP_VERSION = '1.0.0';
+import { APP_VERSION } from '../../settings/data/settingsGroups';
 
 /**
  * ProfileScreen — card layout:
  *   "Profile" title · green greeting card (avatar, Hi <name> 👋, bio, real
  *   Trips / Tapes counts) · Quick access (My trips, Saved, My tapes, Wallet)
  *   · Preferences (Edit profile, Settings) · Support (Help, About) · Log out.
- * Every number is real. Guests see a sign-in prompt; agency accounts keep
- * their management menu.
+ * Every number is real. Guests see a sign-in prompt; agency accounts get
+ * their business dashboard (AgencyDashboard).
  */
 export default function ProfileScreen({ navigation }) {
   const { colors, typography } = useTheme();
@@ -47,14 +49,33 @@ export default function ProfileScreen({ navigation }) {
   const tripsCount = useBookedTripsCount();
   const { reels } = useMyReels();
   const avatar = useAvatarPicker();
+  const follow = useMyFollowCounts();
+  const myAgency = useMyAgency(user?.role === 'agency');
+  // Header floats over the content (translucent); scroll drives its hairline.
+  const scrollY = useSharedValue(0);
+  const [headerH, setHeaderH] = useState(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const scrollProps = {
+    onScroll,
+    scrollEventThrottle: 16,
+    scrollIndicatorInsets: { top: headerH },
+  };
+  // Profile-local section heading (shared SectionTitle is left untouched).
+  const Section = ({ children }) => (
+    <Text style={styles.sectionTitle} accessibilityRole="header">
+      {children}
+    </Text>
+  );
 
   if (user?.isGuest) {
     return (
       <View style={styles.container}>
-        <ProfileHeaderBar onOpenSettings={() => navigation.navigate('Settings')} />
-        <View style={styles.guest}>
+        <ProfileHeaderBar onHeight={setHeaderH} />
+        <View style={[styles.guest, { paddingTop: headerH }]}>
           <UserCircle2 size={56} color={colors.textMuted} strokeWidth={1.25} />
-          <Text style={[typography.h3, { marginTop: SPACING.md }]}>
+          <Text style={styles.guestTitle} accessibilityRole="header">
             You&apos;re browsing as a guest
           </Text>
           <Text style={[typography.body, styles.guestBody]}>
@@ -70,23 +91,30 @@ export default function ProfileScreen({ navigation }) {
     );
   }
 
-  // Agency accounts keep their management menu (packages, payments, tagged tapes).
+  // Agency accounts get their business dashboard (real data from /api/agency).
   if (user?.role === 'agency') {
-    const ledgerCounts = { tripsCount, walletBalance: wallet.balance };
-    const menuItems = getMenuItems(navigation, logout, user?.role, user?._id, ledgerCounts);
     return (
       <View style={styles.container}>
-        <ProfileHeaderBar onOpenSettings={() => navigation.navigate('Settings')} />
-        <ScrollView contentContainerStyle={styles.agencyContent}>
+        <Animated.ScrollView
+          {...scrollProps}
+          contentContainerStyle={[styles.agencyContent, { paddingTop: headerH + SPACING.sm }]}
+        >
           <ProfileCard user={user} />
-          <ProfileStatsCard
-            stats={user?.stats}
-            role={user?.role}
-            userId={user?._id}
-            {...ledgerCounts}
+          <AgencyDashboard
+            navigation={navigation}
+            agency={myAgency.agency}
+            stats={myAgency.stats}
+            loading={myAgency.loading}
+            error={myAgency.error}
+            onRetry={myAgency.reload}
+            logout={logout}
           />
-          <ProfileMenuList items={menuItems} />
-        </ScrollView>
+        </Animated.ScrollView>
+        <ProfileHeaderBar
+          onOpenSettings={() => navigation.navigate('Settings')}
+          scrollY={scrollY}
+          onHeight={setHeaderH}
+        />
       </View>
     );
   }
@@ -155,50 +183,60 @@ export default function ProfileScreen({ navigation }) {
       id: 'help',
       Icon: LifeBuoy,
       title: 'Help & support',
-      sub: 'Get help with trips and payments',
-      onPress: () =>
-        Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=TripTape%20help`).catch(() =>
-          Alert.alert('Help & support', `Write to us at ${SUPPORT_EMAIL}`)
-        ),
+      sub: 'FAQs, contact us, report a problem',
+      onPress: go('HelpCenter'),
     },
     {
       id: 'about',
       Icon: Info,
       title: 'About TripTape',
       sub: `Version ${APP_VERSION}`,
-      onPress: () =>
-        Alert.alert('TripTape', `Real travel tapes from real trips.\nVersion ${APP_VERSION}`),
+      onPress: go('About'),
     },
   ];
 
   return (
     <View style={styles.container}>
-      <ProfileHeaderBar onOpenSettings={go('Settings')} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <Animated.ScrollView
+        {...scrollProps}
+        contentContainerStyle={[styles.content, { paddingTop: headerH + SPACING.sm }]}
+        showsVerticalScrollIndicator={false}
+      >
         <ProfileHero
           user={user}
           trips={tripsCount}
           tapes={reels.length}
           onPressTrips={go('ProfileTrips', { kind: 'booked' })}
           onPressTapes={go('MyReels')}
+          followers={follow.followers}
+          following={follow.following}
+          onPressFollowers={go('FollowList', { userId: user?._id, kind: 'followers' })}
+          onPressFollowing={go('FollowList', { userId: user?._id, kind: 'following' })}
           onPressAvatar={avatar.open}
           avatarUploading={avatar.uploading}
         />
 
-        <SectionTitle>Quick access</SectionTitle>
+        <Section>Quick access</Section>
         <QuickAccessGrid items={quickAccess} />
 
-        <SectionTitle>Preferences</SectionTitle>
+        <Section>Preferences</Section>
         <RowGroup rows={preferences} />
 
-        <SectionTitle>Support</SectionTitle>
+        <Section>Support</Section>
         <RowGroup rows={support} />
 
-        <Pressable onPress={confirmLogout} style={styles.logout} accessibilityRole="button">
-          <LogOut size={18} color={colors.ink} />
+        <ProfilePressable
+          onPress={confirmLogout}
+          style={styles.logout}
+          accessibilityRole="button"
+          accessibilityLabel="Log out"
+        >
+          <LogOut size={18} color={colors.error} />
           <Text style={styles.logoutText}>Log out</Text>
-        </Pressable>
-      </ScrollView>
+        </ProfilePressable>
+      </Animated.ScrollView>
+      {/* Rendered last so it sits above the scrolling content. */}
+      <ProfileHeaderBar onOpenSettings={go('Settings')} scrollY={scrollY} onHeight={setHeaderH} />
     </View>
   );
 }
@@ -211,7 +249,6 @@ function getStyles(colors) {
     },
     content: {
       paddingHorizontal: SPACING.lg,
-      paddingTop: SPACING.sm,
       paddingBottom: SPACING.xxl,
       width: '100%',
       maxWidth: LAYOUT.contentMaxWidth,
@@ -219,28 +256,59 @@ function getStyles(colors) {
     },
     agencyContent: {
       paddingHorizontal: SPACING.lg,
-      paddingVertical: SPACING.lg,
+      paddingBottom: SPACING.lg,
       width: '100%',
       maxWidth: LAYOUT.contentMaxWidth,
       alignSelf: 'center',
       gap: SPACING.lg,
     },
-    actions: {
+    // Same card shape as the groups above; centred red label, as in iOS Settings.
+    logout: {
       flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
       gap: SPACING.sm,
-      marginTop: SPACING.md,
+      marginTop: SPACING.lg,
+      minHeight: 56,
+      borderRadius: RADIUS.lg,
+      backgroundColor: colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.divider,
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: colors.mode === 'dark' ? 0 : 0.05,
+      shadowRadius: 16,
+      elevation: colors.mode === 'dark' ? 0 : 1,
+    },
+    logoutText: { ...FONTS.heading, ...PROFILE_TYPE.body, color: colors.error },
+    // Size-specific tracking; extra top space separates groups more than items.
+    sectionTitle: {
+      ...FONTS.heading,
+      ...PROFILE_TYPE.sectionTitle,
+      color: colors.ink,
+      marginTop: SPACING.xl,
       marginBottom: SPACING.sm,
     },
-    actionBtn: { flex: 1, paddingVertical: SPACING.sm + 2 },
-    tabBody: { paddingTop: SPACING.md },
-    flush: { paddingTop: 2 },
+    guestTitle: {
+      ...FONTS.display,
+      ...PROFILE_TYPE.sectionTitle,
+      color: colors.ink,
+      textAlign: 'center',
+      marginTop: SPACING.md,
+    },
     guest: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       padding: SPACING.xl,
     },
-    guestBody: { textAlign: 'center', marginTop: SPACING.xs, fontFamily: FONTS.body },
+    guestBody: {
+      textAlign: 'center',
+      marginTop: SPACING.xs,
+      ...FONTS.body,
+      ...PROFILE_TYPE.body,
+      color: colors.text,
+    },
     guestBtn: { width: '100%', maxWidth: LAYOUT.contentMaxWidth, marginTop: SPACING.md },
   });
 }

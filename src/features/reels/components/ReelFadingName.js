@@ -51,8 +51,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   name: {
-    fontFamily: FONTS.heading,
+    ...FONTS.heading,
     fontSize: 14,
+    lineHeight: 19,
     color: '#FFFFFF',
     textShadowColor: 'rgba(0,0,0,0.45)',
     textShadowOffset: { width: 0, height: 1 },

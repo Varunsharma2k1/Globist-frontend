@@ -79,13 +79,15 @@ function getStyles(colors) {
       gap: SPACING.xs,
     },
     uploadEmptyText: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
     uploadHint: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       opacity: 0.8,
     },
@@ -106,8 +108,9 @@ function getStyles(colors) {
       borderRadius: RADIUS.pill,
     },
     mediaActionText: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       color: '#FFFFFF',
     },
   });

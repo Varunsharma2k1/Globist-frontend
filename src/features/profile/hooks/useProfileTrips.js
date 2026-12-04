@@ -13,12 +13,20 @@ import { buildTravelerBooking, otherBackendBookings } from '../utils/travelerBoo
  *   other server bookings;
  * - saved: the user's ♡ wishlist from the server.
  */
+// Last server result per user + kind, kept for the app session so revisits
+// render instantly (stale-while-revalidate); a background fetch refreshes it.
+const cache = new Map();
+
 export function useProfileTrips(kind) {
   const { user } = useAuth();
   const { myBookings } = useTripLedger();
-  const [saved, setSaved] = useState([]);
-  const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `${user?._id || 'guest'}:${kind}`;
+  const cached = cache.get(cacheKey);
+  const [saved, setSaved] = useState(kind === 'saved' ? cached || [] : []);
+  const [bookings, setBookings] = useState(kind === 'saved' ? [] : cached || []);
+  // Spinner only on the very first load; booked trips from the on-device
+  // ledger are already available, so they never need one.
+  const [loading, setLoading] = useState(!cached && !(kind === 'booked' && myBookings.length));
 
   useEffect(() => {
     let active = true;
@@ -26,10 +34,12 @@ export function useProfileTrips(kind) {
       try {
         if (kind === 'saved') {
           const list = await getWishlist();
+          cache.set(cacheKey, list);
           if (active) setSaved(list);
         } else {
-          const list = await getMyBookings().catch(() => []);
-          if (active) setBookings(list);
+          const list = await getMyBookings().catch(() => null);
+          if (list) cache.set(cacheKey, list);
+          if (active && list) setBookings(list);
         }
       } catch (error) {
         console.warn('[useProfileTrips] Failed to load trips:', error?.message);
@@ -40,7 +50,7 @@ export function useProfileTrips(kind) {
     return () => {
       active = false;
     };
-  }, [kind]);
+  }, [kind, cacheKey]);
 
   // Saved: plain trips. Booked: each trip with its invoice details.
   const trips = useMemo(() => {

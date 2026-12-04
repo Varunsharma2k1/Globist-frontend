@@ -12,7 +12,7 @@ export const CONFIG = {
   API_BASE_URL: ENV.API_BASE_URL,
   API_TIMEOUT: ENV.API_TIMEOUT,
   APP_NAME: 'TripTape',
-  DEFAULT_DEMO_VIDEO: ENV.DEFAULT_DEMO_VIDEO,
+  APP_ENV: ENV.APP_ENV, // 'development' | 'production'
 };
 
 /**
@@ -28,6 +28,6 @@ export const STORAGE_KEYS = {
   THEME_MODE: 'triptape_theme_mode',
   EXPLORE_RECENTS: 'triptape_explore_recents',
   COMMUNITIES: 'triptape_communities',
-  AGENCY_PROFILES: 'triptape_agency_profiles',
   TRIP_LEDGER: 'triptape_trip_ledger',
+  TASTE: 'triptape_taste',
 };

@@ -47,7 +47,8 @@ export default function PaymentHistoryScreen({ navigation }) {
               {x.package.name}
             </Text>
             <Text style={styles.meta}>
-              {x.travelers} traveller{x.travelers > 1 ? 's' : ''} · Travel {formatDate(x.travelDate)}
+              {x.travelers} traveller{x.travelers > 1 ? 's' : ''} · Travel{' '}
+              {formatDate(x.travelDate)}
             </Text>
             <View style={styles.rowBottom}>
               <Text style={styles.meta}>
@@ -91,12 +92,18 @@ function getStyles(colors) {
       paddingVertical: SPACING.md,
       paddingHorizontal: SPACING.sm + 2,
     },
-    summaryValue: { fontFamily: FONTS.heading, fontSize: 18, color: colors.ink },
-    summaryLabel: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    summaryValue: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
+    summaryLabel: {
+      ...FONTS.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
     rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    name: { fontFamily: FONTS.heading, fontSize: 18, color: colors.ink, flex: 1 },
-    pkg: { fontFamily: FONTS.semibold, fontSize: 14, color: colors.text, marginTop: 2 },
-    meta: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    name: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink, flex: 1 },
+    pkg: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.text, marginTop: 2 },
+    meta: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2 },
     rowBottom: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -107,6 +114,6 @@ function getStyles(colors) {
       borderTopColor: colors.divider,
     },
     amountWrap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-    amount: { fontFamily: FONTS.heading, fontSize: 18, color: colors.ink },
+    amount: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
   });
 }

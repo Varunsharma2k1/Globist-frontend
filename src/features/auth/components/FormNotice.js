@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
-    fontFamily: FONTS.body,
+    ...FONTS.body,
     fontSize: 14,
     lineHeight: 18,
   },

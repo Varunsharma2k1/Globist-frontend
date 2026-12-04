@@ -35,14 +35,13 @@ function getStyles(colors) {
       alignItems: 'center',
     },
     appName: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 34,
       lineHeight: 40,
-      letterSpacing: -0.8,
       color: colors.ink,
     },
     subHeader: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 18,
       color: colors.textMuted,

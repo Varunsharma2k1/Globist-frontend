@@ -4,8 +4,9 @@ import { ArrowLeft } from 'lucide-react-native';
 import { SPACING, FONTS } from '../theme';
 import { useTheme } from '../hooks/useTheme';
 import { useTopInset } from '../hooks/useTopInset';
+import PressableScale from './PressableScale';
 
-export default function Header({ title, onBack, rightElement }) {
+export default function Header({ title, onBack, rightElement, onPressTitle }) {
   const topInset = useTopInset();
   const { colors } = useTheme();
   return (
@@ -21,15 +22,40 @@ export default function Header({ title, onBack, rightElement }) {
       ]}
     >
       {onBack ? (
-        <TouchableOpacity onPress={onBack} style={styles.backBtn}>
+        <PressableScale
+          onPress={onBack}
+          style={styles.backBtn}
+          scaleTo={0.9}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
           <ArrowLeft size={22} color={colors.ink} />
-        </TouchableOpacity>
+        </PressableScale>
       ) : (
         <View style={styles.placeholder} />
       )}
-      <Text style={[styles.title, { color: colors.ink }]} numberOfLines={1}>
-        {title}
-      </Text>
+      {onPressTitle ? (
+        <TouchableOpacity
+          onPress={onPressTitle}
+          style={styles.titleBtn}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${title}'s profile`}
+        >
+          <Text style={[styles.title, { color: colors.ink }]} numberOfLines={1}>
+            {title}
+          </Text>
+        </TouchableOpacity>
+      ) : (
+        <Text
+          style={[styles.title, { color: colors.ink }]}
+          numberOfLines={1}
+          accessibilityRole="header"
+        >
+          {title}
+        </Text>
+      )}
       <View style={styles.rightContainer}>
         {rightElement || <View style={styles.placeholder} />}
       </View>
@@ -44,20 +70,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.md,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   backBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     justifyContent: 'center',
     alignItems: 'center',
   },
   title: {
-    fontFamily: FONTS.heading,
+    ...FONTS.heading,
     fontSize: 18,
+    lineHeight: 23,
     flex: 1,
     textAlign: 'center',
   },
+  titleBtn: { flex: 1, height: 40, justifyContent: 'center' },
   rightContainer: {
     width: 40,
     alignItems: 'flex-end',

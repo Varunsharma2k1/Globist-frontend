@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Calendar, Users, MapPin, ChevronRight } from 'lucide-react-native';
 import Card from '../../../components/Card';
 import Tag from '../../../components/Tag';
@@ -36,11 +37,22 @@ export default function BookedTripCard({ booking, onPress, children }) {
   return (
     <Card onPress={onPress} style={styles.card}>
       <View style={styles.imageWrap}>
-        <Image source={{ uri: getCoverImage(trip) }} style={styles.image} />
+        <Image
+          source={{ uri: getCoverImage(trip) }}
+          style={styles.image}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          transition={0}
+          recyclingKey={booking._id}
+        />
         <View style={styles.statusWrap}>
           <View style={styles.statusTags}>
-            <Tag label={status.label} variant={status.variant} />
-            {tripStatus ? (
+            {booking.cancelled ? (
+              <Tag label="CANCELLED" variant="default" />
+            ) : (
+              <Tag label={status.label} variant={status.variant} />
+            )}
+            {tripStatus && !booking.cancelled ? (
               <Tag
                 label={tripStatus === 'completed' ? 'COMPLETED' : 'UPCOMING'}
                 variant={tripStatus === 'completed' ? 'default' : 'primary'}
@@ -112,10 +124,10 @@ function getStyles(colors) {
       alignItems: 'flex-start',
       gap: SPACING.sm,
     },
-    name: { flex: 1, fontFamily: FONTS.heading, fontSize: 18, color: colors.ink },
+    name: { flex: 1, ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-    meta: { fontFamily: FONTS.body, fontSize: 14, color: colors.textMuted },
-    agencyName: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 14, color: colors.ink },
+    meta: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+    agencyName: { flexShrink: 1, ...FONTS.bold, fontSize: 14, lineHeight: 19, color: colors.ink },
     tags: { flexDirection: 'row', flexWrap: 'wrap', marginTop: SPACING.sm },
     footer: {
       flexDirection: 'row',

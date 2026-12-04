@@ -1,8 +1,10 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
+import ProfilePressable from './ProfilePressable';
+import { PROFILE_TYPE } from './profileDesign';
 
 export default function ProfileMenuList({ items }) {
   const { colors } = useTheme();
@@ -11,17 +13,20 @@ export default function ProfileMenuList({ items }) {
   return (
     <View style={styles.menuCard}>
       {items.map((item, index) => (
-        <TouchableOpacity
+        <ProfilePressable
           key={item.id}
           style={[styles.menuRow, index < items.length - 1 && styles.menuRowDivider]}
           onPress={item.onPress}
-          activeOpacity={0.7}
+          scale={1}
+          highlightColor={colors.surfaceMuted}
+          accessibilityRole="button"
+          accessibilityLabel={item.count != null ? `${item.label}, ${item.count}` : item.label}
         >
           <item.icon size={21} color={colors.pastel.peach.fg} strokeWidth={1.8} />
           <Text style={styles.menuLabel}>{item.label}</Text>
           {item.count != null && <Text style={styles.menuCount}>{item.count}</Text>}
           <ChevronRight size={18} color={colors.textMuted} />
-        </TouchableOpacity>
+        </ProfilePressable>
       ))}
     </View>
   );
@@ -47,18 +52,18 @@ function getStyles(colors) {
       paddingVertical: SPACING.md,
     },
     menuRowDivider: {
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.divider,
     },
     menuCount: {
-      fontFamily: FONTS.semibold,
-      fontSize: 14,
+      ...FONTS.semibold,
+      ...PROFILE_TYPE.subhead,
       color: colors.textMuted,
     },
     menuLabel: {
       flex: 1,
-      fontFamily: FONTS.semibold,
-      fontSize: 18,
+      ...FONTS.semibold,
+      ...PROFILE_TYPE.headline,
       color: colors.ink,
     },
   });

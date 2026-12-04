@@ -1,0 +1,122 @@
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import {
+  Heart,
+  MessageCircle,
+  UserPlus,
+  Plane,
+  PartyPopper,
+  Flame,
+  CalendarCheck,
+  CalendarX,
+  Star,
+  UserX,
+  MessageSquareReply,
+} from 'lucide-react-native';
+import { getNotifications, markNotificationsRead } from '../../../api/notifications';
+import { refreshInboxBadge } from '../../../hooks/useInboxBadge';
+import { formatRelativeTime } from '../../reels/utils/reelFormat';
+
+const COPY = {
+  like: { icon: Heart, tone: 'error', text: (n) => `${n.who} liked your tape${n.place}.` },
+  comment: { icon: MessageCircle, tone: 'ink', text: (n) => `${n.who} commented: "${n.text}"` },
+  follow: {
+    icon: UserPlus,
+    tone: 'success',
+    text: (n) => `${n.who} started following your travels.`,
+  },
+  booking: { icon: Plane, tone: 'verified', text: (n) => `You're going! ${n.text} is booked.` },
+  // Surprise moments: the server writes the full sentence.
+  milestone: { icon: PartyPopper, tone: 'accent', text: (n) => n.text },
+  trending: { icon: Flame, tone: 'error', text: (n) => n.text },
+  // Agency side: someone booked one of your trips.
+  new_booking: {
+    icon: CalendarCheck,
+    tone: 'success',
+    text: (n) => `New booking 🎉 ${n.who} booked ${n.text}.`,
+  },
+  booking_cancelled: {
+    icon: CalendarX,
+    tone: 'error',
+    text: (n) =>
+      `${n.who} cancelled your ${n.text} booking. Any points you used are back in your wallet.`,
+  },
+  // Traveller side: a trip just ended. Tapping opens the rating sheet.
+  rate_trip: { icon: Star, tone: 'accent', text: (n) => `How was ${n.text}? Tap to rate it ⭐` },
+  // Agency side: a traveller cancelled; their seats are back on sale.
+  traveller_cancelled: {
+    icon: UserX,
+    tone: 'error',
+    text: (n) => `${n.who} cancelled their ${n.text} booking. Their seats are free again.`,
+  },
+  // Traveller side: the agency answered their review.
+  rating_reply: {
+    icon: MessageSquareReply,
+    tone: 'ink',
+    text: (n) => `${n.who} replied to your review: “${n.text}”`,
+  },
+};
+
+/**
+ * Inbox → Notifications from the server (likes, comments, follows,
+ * bookings). Refreshes when the Inbox is opened; `markRead()` clears the
+ * unread dots once you've looked.
+ */
+export function useNotifications(signedIn, colors) {
+  const [raw, setRaw] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!signedIn) {
+        setRaw([]);
+        return undefined;
+      }
+      let alive = true;
+      setLoading(true);
+      getNotifications()
+        .then((list) => alive && setRaw(list))
+        .catch(() => {})
+        .finally(() => alive && setLoading(false));
+      return () => {
+        alive = false;
+      };
+    }, [signedIn])
+  );
+
+  const markRead = useCallback(() => {
+    if (!raw.some((n) => !n.read)) return;
+    markNotificationsRead()
+      .then(refreshInboxBadge)
+      .catch(() => {});
+    setRaw((list) => list.map((n) => ({ ...n, read: true })));
+  }, [raw]);
+
+  const notifications = raw
+    .filter((n) => COPY[n.type])
+    .map((n) => {
+      const c = COPY[n.type];
+      const place = n.reel?.location ? ` from ${n.reel.location.split(',')[0]}` : '';
+      return {
+        id: n._id,
+        icon: c.icon,
+        tone: colors[c.tone],
+        text: c.text({ who: n.actor?.name || 'Someone', text: n.text, place }),
+        time: formatRelativeTime(new Date(n.createdAt).getTime()),
+        unread: !n.read,
+        actor: n.actor,
+        rate:
+          n.type === 'rate_trip' && n.booking?._id
+            ? {
+                bookingId: String(n.booking._id),
+                tripName: n.booking.trip?.name || 'your trip',
+                agencyName: n.booking.agency?.name || '',
+              }
+            : null,
+      };
+    });
+
+  return { notifications, loading, markRead };
+}
+
+export default useNotifications;

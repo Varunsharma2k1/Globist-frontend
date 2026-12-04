@@ -9,18 +9,23 @@
  */
 
 import { withTripExtras } from '../data/trips';
+import { absoluteMediaUrl } from '../utils/mediaUrl';
 
 export function normalizeTrip(rawTrip) {
   if (!rawTrip) return rawTrip;
   // Frontend-only detail (room-sharing prices, richer itinerary, ...) — see
-  // src/data/trips.
+  // src/data/trips (room-sharing prices).
   const trip = withTripExtras(rawTrip);
   // Cheapest room-sharing option first; `price` is the "starting from" rate.
   const occupancyPricing = [...(trip.occupancyPricing || [])].sort(
     (a, b) => a.pricePerPerson - b.pricePerPerson
   );
+  // The agency's own photos; the first is the cover everywhere the trip shows.
+  const photos = (trip.photos || []).map(absoluteMediaUrl);
   return {
     ...trip,
+    photos,
+    imageUrl: photos[0] || trip.imageUrl,
     title: trip.name,
     price: occupancyPricing.length ? occupancyPricing[0].pricePerPerson : trip.pricePerPerson,
     occupancyPricing,

@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { View, Animated, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Animated, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { ArrowLeft, Heart } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS } from '../../../theme';
 import { getCoverImage } from '../../../data/coverImages';
 import { useTopInset } from '../../../hooks/useTopInset';
+import PhotoCarousel from './PhotoCarousel';
 
 const HERO_HEIGHT = 300;
 
@@ -13,8 +14,9 @@ const HERO_HEIGHT = 300;
 const PASTEL_FOR = { beach: 'beach', snow: 'beach', desert: 'desert' };
 
 /**
- * Full-bleed cover photo at the top of the trip page — the same photo the
- * trip's Explore card shows — with a floating back button.
+ * Top of the trip page: the agency's photos as a looping carousel, or (for
+ * trips without photos) the same cover the trip's Explore card shows, with
+ * floating back and save buttons.
  */
 export default function TripDetailHero({ trip, onBack, saved, onToggleSave }) {
   const { colors } = useTheme();
@@ -23,10 +25,14 @@ export default function TripDetailHero({ trip, onBack, saved, onToggleSave }) {
   const fade = useRef(new Animated.Value(0)).current;
   const pastel = colors.pastel[PASTEL_FOR[trip.imageType] || 'mountain'];
   const uri = getCoverImage(trip);
+  const { width } = useWindowDimensions();
+  const photos = trip.photos || [];
 
   return (
     <View style={[styles.hero, { height: HERO_HEIGHT + topInset, backgroundColor: pastel.bg }]}>
-      {uri && !failed ? (
+      {photos.length ? (
+        <PhotoCarousel photos={photos} width={width} height={HERO_HEIGHT + topInset} />
+      ) : uri && !failed ? (
         <Animated.Image
           source={{ uri }}
           style={[StyleSheet.absoluteFill, { opacity: fade }]}

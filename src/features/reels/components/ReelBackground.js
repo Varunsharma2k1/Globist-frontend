@@ -61,8 +61,9 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '20deg' }],
   },
   mediaTitle: {
-    fontFamily: FONTS.mono,
+    ...FONTS.mono,
     fontSize: 12,
+    lineHeight: 16,
     letterSpacing: 1,
     color: 'rgba(255,255,255,0.6)',
     marginTop: SPACING.md,

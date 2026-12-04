@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getWishlist, toggleWishlist } from '../../../api/trips';
 import { useAuth } from '../../../hooks/useAuth';
-import haptics from '../../../utils/haptics';
 
 const isServerTrip = (id) => /^[a-f0-9]{24}$/.test(String(id || ''));
 
@@ -29,7 +28,6 @@ export function useSavedTrip(tripId) {
   const toggle = useCallback(async () => {
     const next = !saved;
     setSaved(next);
-    haptics.select();
     try {
       setSaved(await toggleWishlist(tripId));
     } catch {

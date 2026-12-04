@@ -3,7 +3,6 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Map, Clapperboard, MessageSquareText } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS } from '../../../theme';
-import haptics from '../../../utils/haptics';
 
 export const AGENCY_TABS = [
   { key: 'trips', label: 'Trips', Icon: Map },
@@ -26,7 +25,6 @@ export default function AgencyTabs({ active, onChange, tabs = AGENCY_TABS }) {
             key={key}
             style={styles.tab}
             onPress={() => {
-              if (!selected) haptics.select();
               onChange(key);
             }}
             accessibilityRole="tab"
@@ -60,8 +58,8 @@ function getStyles(colors) {
       gap: 6,
       paddingVertical: SPACING.sm + 2,
     },
-    label: { fontFamily: FONTS.semibold, fontSize: 14 },
-    labelActive: { fontFamily: FONTS.bold },
+    label: { ...FONTS.semibold, fontSize: 14, lineHeight: 19 },
+    labelActive: { ...FONTS.bold },
     indicator: { height: 2, width: '70%', borderRadius: 1, backgroundColor: 'transparent' },
   });
 }

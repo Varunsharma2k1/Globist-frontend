@@ -4,10 +4,9 @@ import { Plane, Star, Compass } from 'lucide-react-native';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 
 /**
- * Full-width "Book Trip" bar pinned to the bottom of every reel: the agency
- * running the trip, its location + starting price, and the CTA. Reels with
- * no agency attached get an "Explore" variant instead, so every reel still
- * has a booking path.
+ * Full-width "Book Trip" bar at the bottom of a tape tagged to an agency:
+ * the agency, its location + starting price, and the CTA. Untagged tapes
+ * don't show it (see ReelItem).
  */
 export default function ReelBookingBar({ agency, location, pending, onPress, onAgencyPress }) {
   const hasAgency = Boolean(agency);
@@ -111,8 +110,9 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    fontFamily: FONTS.bold,
+    ...FONTS.bold,
     fontSize: 14,
+    lineHeight: 19,
     color: '#FFFFFF',
   },
   rating: {
@@ -121,13 +121,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   ratingText: {
-    fontFamily: FONTS.semibold,
+    ...FONTS.semibold,
     fontSize: 12,
+    lineHeight: 16,
     color: 'rgba(255,255,255,0.85)',
   },
   meta: {
-    fontFamily: FONTS.body,
+    ...FONTS.body,
     fontSize: 12,
+    lineHeight: 16,
     color: 'rgba(255,255,255,0.7)',
     marginTop: 1,
   },
@@ -141,8 +143,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ctaText: {
-    fontFamily: FONTS.heading,
+    ...FONTS.heading,
     fontSize: 14,
+    lineHeight: 19,
     color: '#161311',
   },
 });

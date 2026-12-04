@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { getMyBookings } from '../../../api';
-import { useAuth } from '../../../hooks/useAuth';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { otherBackendBookings } from '../utils/travelerBookings';
 
@@ -11,7 +10,6 @@ import { otherBackendBookings } from '../utils/travelerBookings';
  * Backend bookings are refetched whenever the profile comes into focus.
  */
 export function useBookedTripsCount() {
-  const { user } = useAuth();
   const { myBookings } = useTripLedger();
   const [backendBookings, setBackendBookings] = useState([]);
 

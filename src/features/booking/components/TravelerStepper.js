@@ -38,8 +38,9 @@ function getStyles(colors) {
       marginBottom: SPACING.md,
     },
     stepperLabel: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
       marginBottom: SPACING.xs,
     },
@@ -61,8 +62,9 @@ function getStyles(colors) {
       alignItems: 'center',
     },
     stepperValue: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
   });

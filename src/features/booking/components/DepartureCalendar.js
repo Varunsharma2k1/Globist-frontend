@@ -119,8 +119,10 @@ export default function DepartureCalendar({ dates, value, onChange, tripDays, in
       <View style={styles.footer}>
         <CalendarDays size={14} color={colors.textMuted} />
         <Text style={styles.footerText}>
-          Fixed departures every {intervalDays} days · next on{' '}
-          {formatDay(dates[0], { year: false })}
+          {intervalDays
+            ? `Fixed departures every ${intervalDays} days`
+            : `${dates.length} departure${dates.length > 1 ? 's' : ''} available`}{' '}
+          · next on {formatDay(dates[0], { year: false })}
         </Text>
       </View>
     </Card>
@@ -144,7 +146,7 @@ function getStyles(colors) {
       alignItems: 'center',
       backgroundColor: colors.surfaceMuted,
     },
-    monthLabel: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
+    monthLabel: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
     grid: { flexDirection: 'row', flexWrap: 'wrap' },
     cell: {
       width: `${100 / 7}%`,
@@ -154,8 +156,9 @@ function getStyles(colors) {
     },
     weekday: {
       height: 28,
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       textAlign: 'center',
       textAlignVertical: 'center',
@@ -167,7 +170,7 @@ function getStyles(colors) {
       marginTop: SPACING.sm,
     },
     legendDot: { width: 10, height: 10, borderRadius: 5, marginLeft: SPACING.xs },
-    legendText: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
+    legendText: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
     footer: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -177,7 +180,7 @@ function getStyles(colors) {
       borderTopWidth: 1,
       borderTopColor: colors.divider,
     },
-    footerText: { flex: 1, fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
-    empty: { fontFamily: FONTS.body, fontSize: 14, color: colors.textMuted },
+    footerText: { flex: 1, ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+    empty: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
   });
 }

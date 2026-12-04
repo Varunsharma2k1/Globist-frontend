@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import ReelItem from '../../../components/ReelItem';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { useTheme } from '../../../hooks/useTheme';
 import { useReelsFeed } from '../hooks/useReelsFeed';
@@ -11,7 +12,6 @@ import { useInfiniteReelPaging } from '../hooks/useInfiniteReelPaging';
 import { tabBarHeightFor } from '../../../navigation/GlassTabBar';
 import { useReelBooking } from '../hooks/useReelBooking';
 import { useTabSwipe } from '../hooks/useTabSwipe';
-import { ReelEngagementProvider } from '../context/ReelEngagementContext';
 import ReelsHeaderOverlay from '../components/ReelsHeaderOverlay';
 import ReelsEmptyState from '../components/ReelsEmptyState';
 
@@ -75,17 +75,15 @@ export default function ReelsScreen({ navigation }) {
 
   const handleToggleMute = useCallback(() => setMuted((v) => !v), []);
 
+  const openProfile = useOpenProfile();
   const handleCreatorPress = useCallback(
-    (reel) => {
-      navigation.navigate('CreatorProfile', {
-        creator: {
-          ...reel.user,
-          creatorHandle: reel.creatorHandle,
-          creatorTier: reel.creatorTier,
-        },
-      });
-    },
-    [navigation]
+    (reel) =>
+      openProfile({
+        ...reel.user,
+        creatorHandle: reel.creatorHandle,
+        creatorTier: reel.creatorTier,
+      }),
+    [openProfile]
   );
 
   const handleAgencyPress = useCallback(
@@ -133,6 +131,8 @@ export default function ReelsScreen({ navigation }) {
     if (!reelHeight) return null;
     return (
       <FlatList
+        // Remount if the number of reels changes, so the loop's start position stays right.
+        key={reels.length}
         ref={listRef}
         style={{ height: reelHeight }}
         data={loopedReels}
@@ -153,13 +153,12 @@ export default function ReelsScreen({ navigation }) {
         viewabilityConfig={viewabilityConfig}
         windowSize={3}
         maxToRenderPerBatch={2}
-        removeClippedSubviews
       />
     );
   };
 
   return (
-    <ReelEngagementProvider>
+    <>
       <View style={styles.backdrop}>
         <Animated.View
           style={[styles.container, { transform: [{ translateX }] }]}
@@ -167,12 +166,17 @@ export default function ReelsScreen({ navigation }) {
           {...panHandlers}
         >
           {renderFeed()}
-          <ReelsHeaderOverlay
-            onPressPost={() => requireAuth({ name: 'PostReel' }) && navigation.navigate('PostReel')}
-          />
+          {/* Agency accounts don't post tapes (their travellers do). */}
+          {user?.role === 'agency' ? null : (
+            <ReelsHeaderOverlay
+              onPressPost={() =>
+                requireAuth({ name: 'PostReel' }) && navigation.navigate('PostReel')
+              }
+            />
+          )}
         </Animated.View>
       </View>
-    </ReelEngagementProvider>
+    </>
   );
 }
 

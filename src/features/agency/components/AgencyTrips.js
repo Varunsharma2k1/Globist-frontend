@@ -47,6 +47,12 @@ function getStyles(colors) {
   return StyleSheet.create({
     section: { marginBottom: SPACING.lg },
     list: { marginTop: SPACING.sm, gap: SPACING.md },
-    empty: { fontFamily: FONTS.body, fontSize: 14, color: colors.textMuted, marginTop: SPACING.xs },
+    empty: {
+      ...FONTS.body,
+      fontSize: 14,
+      lineHeight: 19,
+      color: colors.textMuted,
+      marginTop: SPACING.xs,
+    },
   });
 }

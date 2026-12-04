@@ -17,18 +17,19 @@ It works in Expo Go. Skia, Reanimated and Gesture Handler are all included in Ex
 
 ## How it works
 
-| Piece | File | Notes |
-|---|---|---|
-| Map asset | `data/indiaMap.json` | Pre-projected state paths, ~260 KB. See `scripts/india-map/README.md` |
-| Geometry | `geo/mapGeometry.js` | `project(lng, lat)`, Skia paths parsed **once**, state hit-testing |
-| Theme / config | `config/mapTheme.js` | Colours, border widths, bubble style, zoom limits, split threshold |
-| Data | `hooks/usePlaces.js` | Mock data now, your API later (see below) |
-| Camera + gestures | `hooks/useMapCamera.js` | Pan with momentum, pinch, double-tap, drag limits, camera flights. Runs on the UI thread |
-| Map drawing | `components/IndiaMapCanvas.js` | Skia: states, borders, selected-state glow, pins |
-| Bubbles | `components/CountBubble.js`, `utils/bubbles.js` | Group by state, compact counts, viewport culling, collision hiding |
-| Place card | `components/PlaceSheet.js` | Name, state, count, placeholder image |
+| Piece             | File                                            | Notes                                                                                    |
+| ----------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Map asset         | `data/indiaMap.json`                            | Pre-projected state paths, ~260 KB. See `scripts/india-map/README.md`                    |
+| Geometry          | `geo/mapGeometry.js`                            | `project(lng, lat)`, Skia paths parsed **once**, state hit-testing                       |
+| Theme / config    | `config/mapTheme.js`                            | Colours, border widths, bubble style, zoom limits, split threshold                       |
+| Data              | `hooks/usePlaces.js`                            | Mock data now, your API later (see below)                                                |
+| Camera + gestures | `hooks/useMapCamera.js`                         | Pan with momentum, pinch, double-tap, drag limits, camera flights. Runs on the UI thread |
+| Map drawing       | `components/IndiaMapCanvas.js`                  | Skia: states, borders, selected-state glow, pins                                         |
+| Bubbles           | `components/CountBubble.js`, `utils/bubbles.js` | Group by state, compact counts, viewport culling, collision hiding                       |
+| Place card        | `components/PlaceSheet.js`                      | Name, state, count, placeholder image                                                    |
 
 **Gestures:**
+
 - Drag to pan, with momentum.
 - Pinch to zoom around your fingers.
 - Double-tap to zoom ×2. At max zoom, a double-tap goes back to all of India.
@@ -38,8 +39,9 @@ It works in Expo Go. Skia, Reanimated and Gesture Handler are all included in Ex
 - The ⤢ button returns to all of India.
 
 **Bubbles:**
+
 - At first you only see one light bubble per state ("Himachal · 540 tapes"). No places are pinned yet.
-- Tap a state: the camera glides into it and only that state's top places (`MAP_CONFIG.trendingLimit`, by tape count) get a pin and a bubble ("Manali  121 tapes"). Other states' bubbles and pins disappear.
+- Tap a state: the camera glides into it and only that state's top places (`MAP_CONFIG.trendingLimit`, by tape count) get a pin and a bubble ("Manali 121 tapes"). Other states' bubbles and pins disappear.
 - Tap the sea or the ⤢ button to clear the selection.
 - Only bubbles inside the viewport are rendered. Where two overlap, the lower count is hidden.
 - Bubbles stay the same size on screen while you zoom.
