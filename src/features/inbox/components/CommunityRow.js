@@ -3,7 +3,7 @@ import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { useCommunityData } from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
 import { getSharedInboxRowStyles } from './sharedInboxRowStyles';
-import { compact, membersLabel } from '../../communities/utils/format';
+import { membersLabel } from '../../communities/utils/format';
 
 /** A joined community in the Inbox; opens its page. */
 export default function CommunityRow({ community, onPress }) {

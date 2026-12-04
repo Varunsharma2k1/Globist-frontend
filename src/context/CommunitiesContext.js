@@ -87,8 +87,15 @@ export const CommunitiesProvider = ({ children }) => {
   }, [localVotes]);
 
   const refreshMembership = useCallback(() => {
-    api.getCommunityStats().then(setStats).catch(() => {});
-    if (signedIn) api.getJoinedCommunities().then(setJoined).catch(() => {});
+    api
+      .getCommunityStats()
+      .then(setStats)
+      .catch(() => {});
+    if (signedIn)
+      api
+        .getJoinedCommunities()
+        .then(setJoined)
+        .catch(() => {});
     else setJoined([]);
   }, [signedIn]);
 
@@ -101,7 +108,11 @@ export const CommunitiesProvider = ({ children }) => {
   // Keep members / online fresh while the app is open.
   useEffect(() => {
     const t = setInterval(() => {
-      if (AppState.currentState === 'active') api.getCommunityStats().then(setStats).catch(() => {});
+      if (AppState.currentState === 'active')
+        api
+          .getCommunityStats()
+          .then(setStats)
+          .catch(() => {});
     }, 30000);
     return () => clearInterval(t);
   }, []);
@@ -146,7 +157,10 @@ export const CommunitiesProvider = ({ children }) => {
       });
       try {
         await (wasJoined ? api.leaveCommunity(id) : api.joinCommunity(id));
-        api.getCommunityStats().then(setStats).catch(() => {});
+        api
+          .getCommunityStats()
+          .then(setStats)
+          .catch(() => {});
       } catch (e) {
         refreshMembership(); // roll back to the server's truth
         throw e;
@@ -163,20 +177,27 @@ export const CommunitiesProvider = ({ children }) => {
       }
       return next;
     });
-    setDetails((prev) => (prev[postId] ? { ...prev, [postId]: { ...prev[postId], ...patch(prev[postId]) } } : prev));
+    setDetails((prev) =>
+      prev[postId] ? { ...prev, [postId]: { ...prev[postId], ...patch(prev[postId]) } } : prev
+    );
   }, []);
 
   /** direction: 1 (up) or -1 (down); tapping the active one clears it. */
   const vote = useCallback(
     async (postId, direction) => {
       if (!isServerId(postId)) {
-        setLocalVotes((prev) => ({ ...prev, [postId]: prev[postId] === direction ? 0 : direction }));
+        setLocalVotes((prev) => ({
+          ...prev,
+          [postId]: prev[postId] === direction ? 0 : direction,
+        }));
         return;
       }
       requireSignIn();
       const current =
         details[postId]?.serverVote ??
-        Object.values(posts).flat().find((p) => p.id === postId)?.serverVote ??
+        Object.values(posts)
+          .flat()
+          .find((p) => p.id === postId)?.serverVote ??
         0;
       const value = current === direction ? 0 : direction;
       patchPost(postId, (p) => ({ serverVote: value, score: p.score + (value - p.serverVote) }));
@@ -203,9 +224,13 @@ export const CommunitiesProvider = ({ children }) => {
   const addComment = useCallback(
     async (postId, text) => {
       requireSignIn();
-      if (!isServerId(postId)) throw new Error('This is a sample post. Comments are open on posts from members.');
+      if (!isServerId(postId))
+        throw new Error('This is a sample post. Comments are open on posts from members.');
       const c = toComment(await api.addCommunityComment(postId, text));
-      patchPost(postId, (p) => ({ commentCount: p.commentCount + 1, comments: [...p.comments, c] }));
+      patchPost(postId, (p) => ({
+        commentCount: p.commentCount + 1,
+        comments: [...p.comments, c],
+      }));
       setDetails((prev) => {
         const d = prev[postId];
         // patchPost already added it when the detail exists; make sure it is there once.
@@ -232,7 +257,21 @@ export const CommunitiesProvider = ({ children }) => {
       loadPost,
       refreshMembership,
     }),
-    [signedIn, joined, stats, posts, details, localVotes, toggleJoin, vote, addPost, addComment, loadPosts, loadPost, refreshMembership]
+    [
+      signedIn,
+      joined,
+      stats,
+      posts,
+      details,
+      localVotes,
+      toggleJoin,
+      vote,
+      addPost,
+      addComment,
+      loadPosts,
+      loadPost,
+      refreshMembership,
+    ]
   );
 
   return <CommunitiesContext.Provider value={value}>{children}</CommunitiesContext.Provider>;

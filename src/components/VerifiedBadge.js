@@ -37,7 +37,8 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   label: {
-    fontFamily: FONTS.semibold,
+    ...FONTS.semibold,
     fontSize: 12,
+    lineHeight: 16,
   },
 });

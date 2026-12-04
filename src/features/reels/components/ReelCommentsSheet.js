@@ -31,6 +31,7 @@ export default function ReelCommentsSheet({
   onPostComment,
   onClose,
   currentUserName,
+  onOpenUser,
 }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -78,7 +79,7 @@ export default function ReelCommentsSheet({
             ref={listRef}
             data={comments}
             keyExtractor={(c) => c.id}
-            renderItem={({ item }) => <ReelCommentRow comment={item} />}
+            renderItem={({ item }) => <ReelCommentRow comment={item} onOpenUser={onOpenUser} />}
             style={styles.commentsList}
             contentContainerStyle={styles.commentsContent}
             keyboardShouldPersistTaps="handled"
@@ -156,8 +157,9 @@ function getStyles(colors) {
       borderBottomColor: colors.divider,
     },
     sheetTitle: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
     commentsList: {
@@ -172,13 +174,15 @@ function getStyles(colors) {
       paddingVertical: SPACING.xl,
     },
     emptyTitle: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
     emptyText: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       marginTop: SPACING.xs,
     },
@@ -198,7 +202,7 @@ function getStyles(colors) {
       borderRadius: RADIUS.pill,
       paddingHorizontal: SPACING.md,
       paddingVertical: SPACING.sm + 2,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       color: colors.ink,
     },

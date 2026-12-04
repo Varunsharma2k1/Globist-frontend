@@ -40,8 +40,9 @@ function getStyles(colors) {
       justifyContent: 'center',
     },
     headerTitle: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
   });

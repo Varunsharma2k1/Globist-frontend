@@ -12,7 +12,7 @@ import { MAP_W, MAP_H } from '../geo/mapGeometry';
 import { usePlaces } from '../hooks/usePlaces';
 import { formatCount } from '../utils/bubbles';
 import IndiaMapCanvas from './IndiaMapCanvas';
-import { getTapeStats } from '../../../api/reels';
+import * as catalog from '../../../cache/catalog';
 
 const CARD_HEIGHT = 230;
 const NO_PINS = [];
@@ -36,28 +36,37 @@ export default function IndiaMapTeaserCard({ navigation }) {
   const camera = useMemo(() => ({ scale, tx, ty }), [scale, tx, ty]);
 
   const statesWithPlaces = useMemo(() => new Set(places.map((p) => p.state)), [places]);
-  // Real numbers from MongoDB (playable tapes + distinct tagged locations).
-  const [stats, setStats] = useState(null);
+  // Real numbers (playable tapes + distinct tagged locations), preloaded
+  // during the splash; refreshed here, kept as-is when offline.
+  const [stats, setStats] = useState(() => catalog.peek('tapeStats') || null);
   useEffect(() => {
     let alive = true;
-    getTapeStats()
+    catalog
+      .load('tapeStats')
       .then((data) => alive && setStats(data))
-      .catch(() => {}); // offline: the line just stays hidden
+      .catch(() => {}); // offline with no snapshot: the line stays hidden
+    const unsubscribe = catalog.subscribe((key) => {
+      if (key === 'tapeStats' && alive) setStats(catalog.peek('tapeStats'));
+    });
     return () => {
       alive = false;
+      unsubscribe();
     };
   }, []);
 
   return (
     <View style={styles.wrap}>
-      <Pressable
-        onPress={() => navigation.navigate('IndiaMap')}
-        style={[styles.card, shadow]}
-      >
-        <IndiaMapCanvas camera={camera} statesWithPlaces={statesWithPlaces} places={NO_PINS} pinKey="" borderScale={s0} />
+      <Pressable onPress={() => navigation.navigate('IndiaMap')} style={[styles.card, shadow]}>
+        <IndiaMapCanvas
+          camera={camera}
+          statesWithPlaces={statesWithPlaces}
+          places={NO_PINS}
+          pinKey=""
+          borderScale={s0}
+        />
         <View style={[styles.text, { width: textWidth }]} pointerEvents="none">
           <Text style={styles.kicker}>LIVE MAP</Text>
-          <Text style={styles.title}>What's happening across India</Text>
+          <Text style={styles.title}>What’s happening across India</Text>
           {stats ? (
             <Text style={styles.stat}>
               {formatCount(stats.spots)} {stats.spots === 1 ? 'spot' : 'spots'} ·{' '}
@@ -65,7 +74,7 @@ export default function IndiaMapTeaserCard({ navigation }) {
             </Text>
           ) : null}
           <View style={styles.cta}>
-            <Text style={styles.ctaText}>Explore map  ›</Text>
+            <Text style={styles.ctaText}>Explore map ›</Text>
           </View>
         </View>
       </Pressable>
@@ -76,10 +85,29 @@ export default function IndiaMapTeaserCard({ navigation }) {
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg },
   card: { height: CARD_HEIGHT, borderRadius: RADIUS.md, overflow: 'hidden' },
-  text: { position: 'absolute', left: SPACING.md, top: SPACING.md, bottom: SPACING.md, justifyContent: 'center' },
-  kicker: { fontFamily: FONTS.semibold, fontSize: 12, letterSpacing: 1.2, color: '#EE8A65' },
-  title: { fontFamily: FONTS.heading, fontSize: 18, color: MAP_THEME.sheetText, marginTop: 4 },
-  stat: { fontFamily: FONTS.body, fontSize: 14, color: MAP_THEME.sheetMuted, marginTop: 6 },
-  cta: { alignSelf: 'flex-start', marginTop: SPACING.md, backgroundColor: MAP_THEME.bubble.badgeBackground, borderRadius: RADIUS.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  ctaText: { fontFamily: FONTS.heading, fontSize: 14, color: MAP_THEME.bubble.badgeText },
+  text: {
+    position: 'absolute',
+    left: SPACING.md,
+    top: SPACING.md,
+    bottom: SPACING.md,
+    justifyContent: 'center',
+  },
+  kicker: { ...FONTS.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, color: '#EE8A65' },
+  title: {
+    ...FONTS.heading,
+    fontSize: 18,
+    lineHeight: 23,
+    color: MAP_THEME.sheetText,
+    marginTop: 4,
+  },
+  stat: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: MAP_THEME.sheetMuted, marginTop: 6 },
+  cta: {
+    alignSelf: 'flex-start',
+    marginTop: SPACING.md,
+    backgroundColor: MAP_THEME.bubble.badgeBackground,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  ctaText: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: MAP_THEME.bubble.badgeText },
 });

@@ -3,10 +3,14 @@ import { createBooking } from '../../../api';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { defaultOccupancy, priceForOccupancy } from '../../../data/occupancy';
-import { departureDates, departureInterval, durationDays, tripEndDate } from '../utils/departures';
-import haptics from '../../../utils/haptics';
+import {
+  departureDates,
+  departureInterval,
+  durationDays,
+  toLocalDay,
+  tripEndDate,
+} from '../utils/departures';
 
-const SERVICE_FEE_RATE = 0.03;
 const MIN_TRAVELERS = 1;
 const MAX_TRAVELERS = 8;
 // How long the simulated payment "processes" before succeeding.
@@ -29,15 +33,18 @@ const isServerTrip = (t) => /^[a-f0-9]{24}$/.test(String(t?._id || ''));
  * @param {Object} [referral] - reel attribution from route params (see
  *   buildReferral in features/reels/utils); absent for direct bookings
  * @param {string} [initialOccupancy] - room sharing picked on the trip page
+ * @param {string} [initialDate] - 'YYYY-MM-DD' batch tapped on the trip page
  */
-export function useBookingForm(trip, referral, initialOccupancy) {
+export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
   const { user } = useAuth();
   const { bookTrip, wallet } = useTripLedger();
 
   const departures = useMemo(() => departureDates(trip), [trip]);
   const [travelers, setTravelers] = useState(1);
   const [occupancy, setOccupancy] = useState(initialOccupancy || defaultOccupancy(trip));
-  const [date, setDate] = useState(departures[0] || null);
+  const [date, setDate] = useState(
+    (initialDate && departures.includes(initialDate) ? initialDate : departures[0]) || null
+  );
   const [phone, setPhone] = useState(user?.phone || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -46,8 +53,12 @@ export function useBookingForm(trip, referral, initialOccupancy) {
 
   const pricePerPerson = priceForOccupancy(trip, occupancy) || 18000;
   const subtotal = pricePerPerson * travelers;
-  const serviceFee = Math.round(subtotal * SERVICE_FEE_RATE);
-  const totalPrice = subtotal + serviceFee;
+  // TripTape's fee, as the server charges it (sent with the trip; 0% at launch).
+  const feePercent = Number(trip?.platformFeePercent) || 0;
+  const serviceFee = Math.round((subtotal * feePercent) / 100);
+  const gstPercent = trip?.gstPercent || 0; // set by the agency, charged on the trip price
+  const gst = Math.round((subtotal * gstPercent) / 100);
+  const totalPrice = subtotal + gst + serviceFee;
   const walletBalance = Math.max(0, wallet.balance);
   const walletUsed = useWallet ? Math.min(walletBalance, totalPrice) : 0;
   const amountToPay = totalPrice - walletUsed;
@@ -91,7 +102,6 @@ export function useBookingForm(trip, referral, initialOccupancy) {
         new Promise((resolve) => setTimeout(resolve, PAYMENT_DELAY_MS)),
       ]);
       if (serverTrip && !backendBooking) {
-        haptics.error();
         setError(
           serverError?.response?.data?.message ||
             (serverError?.response
@@ -109,10 +119,12 @@ export function useBookingForm(trip, referral, initialOccupancy) {
         travelersCount: travelers,
         occupancy: occupancy || null,
         pricePerPerson,
+        // The server's numbers are what's charged; local ones only for device-only trips.
         subtotal,
-        serviceFee,
-        totalPrice,
-        walletUsed,
+        serviceFee: backendBooking?.platformFee ?? serviceFee,
+        gst: backendBooking?.taxAmount ?? gst,
+        totalPrice: backendBooking?.totalPrice ?? totalPrice,
+        walletUsed: Math.min(walletUsed, backendBooking?.totalPrice ?? totalPrice),
         phone,
         referral: referral
           ? {
@@ -122,8 +134,9 @@ export function useBookingForm(trip, referral, initialOccupancy) {
             }
           : null,
         backendId: backendBooking?._id || null,
+        // Rupee amounts from the server (the rates never reach the app).
+        rewards: backendBooking?.rewards || null,
       });
-      haptics.success();
       setConfirmedBooking(booking);
     } finally {
       setLoading(false);
@@ -132,8 +145,12 @@ export function useBookingForm(trip, referral, initialOccupancy) {
 
   return {
     departures,
-    intervalDays: departureInterval(trip),
-    tripDays: durationDays(trip),
+    // Agency batches aren't evenly spaced, and each has its own end date.
+    intervalDays: trip?.departures?.length ? null : departureInterval(trip),
+    tripDays:
+      date && endDate
+        ? Math.round((toLocalDay(endDate) - toLocalDay(date)) / 86400000) + 1
+        : durationDays(trip),
     travelers,
     adjustTravelers,
     occupancy,
@@ -149,6 +166,9 @@ export function useBookingForm(trip, referral, initialOccupancy) {
     pricePerPerson,
     subtotal,
     serviceFee,
+    gst,
+    gstPercent,
+    feePercent,
     totalPrice,
     walletBalance,
     useWallet,

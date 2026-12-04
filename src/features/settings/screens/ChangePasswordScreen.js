@@ -9,7 +9,6 @@ import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView
 import { changePassword } from '../../../api/auth';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
-import haptics from '../../../utils/haptics';
 import { SPACING, LAYOUT, FONTS } from '../../../theme';
 
 const MIN = 8;
@@ -49,7 +48,6 @@ export default function ChangePasswordScreen({ navigation }) {
         currentPassword: current || undefined,
         newPassword: next,
       });
-      haptics.success();
       await updateUser({ hasPassword: true });
       const others = res?.otherDevicesSignedOut;
       Alert.alert(
@@ -60,7 +58,6 @@ export default function ChangePasswordScreen({ navigation }) {
         [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
     } catch (error) {
-      haptics.error();
       Alert.alert(
         "Couldn't update",
         error.response?.data?.message || 'Check your connection and try again.'
@@ -147,18 +144,25 @@ function getStyles(colors) {
       alignSelf: 'center',
     },
     intro: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 20,
       color: colors.textMuted,
       marginBottom: SPACING.lg,
     },
     problem: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.error,
       marginTop: -SPACING.xs,
     },
-    note: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted, marginTop: SPACING.sm },
+    note: {
+      ...FONTS.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+      marginTop: SPACING.sm,
+    },
   });
 }

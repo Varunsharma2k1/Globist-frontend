@@ -4,7 +4,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { uploadAvatar } from '../../../api/media';
 import { updateProfile } from '../../../api/auth';
 import { useAuth } from '../../../hooks/useAuth';
-import haptics from '../../../utils/haptics';
 
 /**
  * Change / remove the profile photo. Picks a photo (square crop), uploads it
@@ -37,9 +36,7 @@ export function useAvatarPicker() {
     try {
       const url = await uploadAvatar(result.assets[0]);
       await save(url);
-      haptics.success();
     } catch (error) {
-      haptics.error();
       Alert.alert(
         "Couldn't update photo",
         error.response?.data?.message || error.message || 'Check your connection and try again.'

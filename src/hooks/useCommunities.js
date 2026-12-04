@@ -41,7 +41,9 @@ export const useCommunityData = () => {
       onlineCount,
       getPostById: (id) => {
         if (details[id]) return fromServer(details[id]);
-        const s = Object.values(posts).flat().find((p) => p.id === id);
+        const s = Object.values(posts)
+          .flat()
+          .find((p) => p.id === id);
         if (s) return fromServer(s);
         const p = COMMUNITY_POSTS.find((x) => x.id === id);
         return p ? starter(p) : null;
@@ -73,17 +75,21 @@ export const useCommunityActions = () => {
   const ctx = useCommunities();
 
   return useMemo(() => {
-    const guard = (fn) => async (...args) => {
-      if (!requireAuth(null)) return undefined;
-      try {
-        return await fn(...args);
-      } catch (e) {
-        const msg =
-          e?.response?.data?.message || (e && !e.isAxiosError && e.message) || 'Please try again.';
-        Alert.alert('Something went wrong', msg);
-        return undefined;
-      }
-    };
+    const guard =
+      (fn) =>
+      async (...args) => {
+        if (!requireAuth(null)) return undefined;
+        try {
+          return await fn(...args);
+        } catch (e) {
+          const msg =
+            e?.response?.data?.message ||
+            (e && !e.isAxiosError && e.message) ||
+            'Please try again.';
+          Alert.alert('Something went wrong', msg);
+          return undefined;
+        }
+      };
     return {
       toggleJoin: guard(ctx.toggleJoin),
       vote: guard(ctx.vote),

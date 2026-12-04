@@ -25,18 +25,10 @@ export default function BottomTabNavigator() {
       screenOptions={{ headerShown: false }}
     >
       <Tab.Screen name="HomeTab" component={Home} options={{ tabBarLabel: 'Home' }} />
-      <Tab.Screen
-        name="ExploreTab"
-        component={Explore}
-        options={{ tabBarLabel: 'Explore' }}
-      />
+      <Tab.Screen name="ExploreTab" component={Explore} options={{ tabBarLabel: 'Explore' }} />
       <Tab.Screen name="ReelsTab" component={ReelsScreen} options={{ tabBarLabel: 'Tapes' }} />
       <Tab.Screen name="InboxTab" component={Inbox} options={{ tabBarLabel: 'Inbox' }} />
-      <Tab.Screen
-        name="ProfileTab"
-        component={Profile}
-        options={{ tabBarLabel: 'Profile' }}
-      />
+      <Tab.Screen name="ProfileTab" component={Profile} options={{ tabBarLabel: 'Profile' }} />
     </Tab.Navigator>
   );
 }

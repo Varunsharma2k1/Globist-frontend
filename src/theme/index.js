@@ -1,4 +1,7 @@
 import { Platform } from 'react-native';
+import { type } from './apple';
+
+export * from './apple';
 
 // Two full palettes, same shape, so any screen can switch between them by
 // swapping which object it reads from (via useTheme()) without touching
@@ -66,19 +69,6 @@ export const DARK_COLORS = {
 // of via useTheme()) keeps working and renders in the light palette.
 export const COLORS = LIGHT_COLORS;
 
-// Maps trip/region category strings to a pastel token above.
-export const CATEGORY_PASTEL = {
-  Mountains: 'mountain',
-  Mountain: 'mountain',
-  Treks: 'mountain',
-  Beaches: 'beach',
-  Beach: 'beach',
-  Backwaters: 'beach',
-  Deserts: 'desert',
-  Desert: 'desert',
-  Luxury: 'luxury',
-};
-
 // 8-point grid. Related things sit closer; groups are ~2× further apart.
 export const SPACING = {
   xs: 4,
@@ -104,26 +94,27 @@ export const FONT_SIZE = {
   display: 28,
 };
 
-// Named font-family per weight — always paired with the exact matching
-// weight's font file, never with a separate `fontWeight` style override.
-// Android (unlike iOS) won't synthesize bold/semibold from a Regular custom
-// font file, so mixing e.g. FONTS.body with fontWeight:'700' silently falls
-// back to the system font on Android while iOS fakes it — this is why type
-// weight differences were invisible on Android. Use FONTS.semibold/bold/
-// heading directly instead of layering fontWeight on FONTS.body.
-// Typeface: Inter — clean geometric sans with big LIGHT headlines and tight
-// tracking (editorial look). `display` is for large titles; the other tokens keep
-// their old roles so every screen picks up the new font automatically.
-// Minimal type: ONE family, TWO weights — Regular (400) and SemiBold (600).
-// Old token names are kept so every screen maps onto the two weights.
+// Typeface: the platform system font (SF Pro on iOS, Roboto on Android),
+// as Apple recommends. Each token is a style fragment — spread it:
+//   { ...FONTS.heading, fontSize: 16 }
+// System fonts carry every weight natively on both platforms, so the weight
+// lives in the token (no custom font files needed).
+// SF applies size-specific tracking by itself; see theme/apple.js for
+// line heights (`leading`) and the Android tracking fallback.
+const systemFace = (fontWeight) => ({
+  fontFamily: Platform.select({ ios: 'System', android: 'sans-serif', default: 'System' }),
+  fontWeight,
+});
 export const FONTS = {
-  display: 'Inter_600SemiBold',  // large titles (h1/h2)
-  heading: 'Inter_600SemiBold',  // emphasis: buttons, numbers, card titles
-  bold: 'Inter_600SemiBold',
-  semibold: 'Inter_600SemiBold',
-  body: 'Inter_400Regular',
-  light: 'Inter_400Regular',
-  mono: Platform.select({ ios: 'Courier', android: 'monospace', default: 'monospace' }),
+  display: systemFace('700'), // large titles (h1/h2)
+  heading: systemFace('600'), // emphasis: buttons, numbers, card titles
+  bold: systemFace('600'),
+  semibold: systemFace('600'),
+  body: systemFace('400'),
+  light: systemFace('400'),
+  mono: {
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  },
 };
 
 export const LAYOUT = {
@@ -144,12 +135,12 @@ export const buildShadow = (colors) => ({
 });
 
 export const buildTypography = (colors) => ({
-  h1: { fontFamily: FONTS.display, fontSize: FONT_SIZE.display, lineHeight: 34, letterSpacing: -0.6, color: colors.ink },
-  h2: { fontFamily: FONTS.display, fontSize: FONT_SIZE.display, lineHeight: 34, letterSpacing: -0.6, color: colors.ink },
-  h3: { fontFamily: FONTS.semibold, fontSize: FONT_SIZE.title, lineHeight: 24, letterSpacing: -0.2, color: colors.ink },
-  body: { fontFamily: FONTS.body, fontSize: FONT_SIZE.body, lineHeight: 20, color: colors.text },
-  caption: { fontFamily: FONTS.body, fontSize: FONT_SIZE.caption, lineHeight: 16, color: colors.textMuted },
-  button: { fontFamily: FONTS.semibold, fontSize: FONT_SIZE.body, letterSpacing: 0.1, color: colors.inkContrast },
+  h1: { ...FONTS.display, ...type(FONT_SIZE.display), color: colors.ink },
+  h2: { ...FONTS.display, ...type(FONT_SIZE.display), color: colors.ink },
+  h3: { ...FONTS.semibold, ...type(FONT_SIZE.title), color: colors.ink },
+  body: { ...FONTS.body, ...type(FONT_SIZE.body), color: colors.text },
+  caption: { ...FONTS.body, ...type(FONT_SIZE.caption), color: colors.textMuted },
+  button: { ...FONTS.semibold, fontSize: FONT_SIZE.body, color: colors.inkContrast },
 });
 
 export const SHADOW = buildShadow(LIGHT_COLORS);

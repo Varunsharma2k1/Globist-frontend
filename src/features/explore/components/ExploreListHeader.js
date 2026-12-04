@@ -45,8 +45,9 @@ export default function ExploreListHeader({
 function getStyles(colors) {
   return StyleSheet.create({
     count: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       letterSpacing: 1.4,
       color: colors.textMuted,
       marginBottom: SPACING.sm + 4,

@@ -8,7 +8,7 @@ import Card from '../../../components/Card';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS, LAYOUT } from '../../../theme';
 import { formatDay, formatDaysNights } from '../utils/departures';
-import { reelReward } from '../../wallet/utils/rewards';
+import { reelReward, rewardLabel } from '../../wallet/utils/rewards';
 
 /**
  * Shown once "Book now" succeeds: payment successful + trip booked, the
@@ -67,8 +67,8 @@ export default function BookingConfirmedView({ booking, onViewTrips, onGoHome })
           <Film size={18} color={colors.pastel.peach.fg} />
           <Text style={styles.earnText}>
             After your trip, post a reel tagging {booking.agency?.name || 'the agency'} and earn{' '}
-            <Text style={styles.earnStrong}>₹{reelReward(booking).toLocaleString('en-IN')}</Text> in
-            your TripTape wallet.
+            <Text style={styles.earnStrong}>{rewardLabel(reelReward(booking))}</Text> in your
+            TripTape wallet.
           </Text>
         </View>
 
@@ -99,19 +99,20 @@ function getStyles(colors) {
       marginTop: SPACING.lg,
       marginBottom: SPACING.md,
     },
-    paid: { fontFamily: FONTS.bold, fontSize: 14, color: colors.success },
-    title: { fontFamily: FONTS.heading, fontSize: 18, color: colors.ink, marginTop: 4 },
+    paid: { ...FONTS.bold, fontSize: 14, lineHeight: 19, color: colors.success },
+    title: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink, marginTop: 4 },
     trip: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       marginTop: SPACING.xs,
       textAlign: 'center',
     },
     card: { width: '100%', marginTop: SPACING.lg },
     row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-    rowLabel: { fontFamily: FONTS.body, fontSize: 14, color: colors.textMuted },
-    rowVal: { fontFamily: FONTS.semibold, fontSize: 14, color: colors.ink },
+    rowLabel: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+    rowVal: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.ink },
     earn: {
       flexDirection: 'row',
       gap: SPACING.sm,
@@ -121,8 +122,14 @@ function getStyles(colors) {
       padding: SPACING.md,
       marginBottom: SPACING.md,
     },
-    earnText: { flex: 1, fontFamily: FONTS.body, fontSize: 14, color: colors.pastel.peach.fg },
-    earnStrong: { fontFamily: FONTS.heading },
+    earnText: {
+      flex: 1,
+      ...FONTS.body,
+      fontSize: 14,
+      lineHeight: 19,
+      color: colors.pastel.peach.fg,
+    },
+    earnStrong: { ...FONTS.heading },
     btn: { width: '100%', marginTop: SPACING.sm },
   });
 }

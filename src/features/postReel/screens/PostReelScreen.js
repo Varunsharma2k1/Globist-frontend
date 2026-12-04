@@ -5,6 +5,7 @@ import Header from '../../../components/Header';
 import Input from '../../../components/Input';
 import Button from '../../../components/Button';
 import { useTheme } from '../../../hooks/useTheme';
+import { useAuth } from '../../../hooks/useAuth';
 import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView';
 import { SPACING, LAYOUT } from '../../../theme';
 import { usePostReelForm } from '../hooks/usePostReelForm';
@@ -24,7 +25,31 @@ import ReelPreviewModal from '../components/ReelPreviewModal';
  * usePostReelForm; each visual section is its own component (see
  * ../components) — this file is just the layout.
  */
+/** Tapes come from travellers who went on a trip; agency accounts can't post them. */
 export default function PostReelScreen({ navigation, route }) {
+  const { user } = useAuth();
+  if (user?.role === 'agency') return <AgencyCantPost navigation={navigation} />;
+  return <PostReelForm navigation={navigation} route={route} />;
+}
+
+function AgencyCantPost({ navigation }) {
+  const { colors, typography } = useTheme();
+  const styles = getStyles(colors, typography);
+  return (
+    <View style={styles.container}>
+      <Header title="Post a tape" onBack={() => navigation.goBack()} />
+      <View style={{ padding: SPACING.xl, gap: SPACING.sm }}>
+        <Text style={typography.h3}>Tapes come from your travellers</Text>
+        <Text style={[typography.body, { color: colors.textMuted }]}>
+          Agency accounts can’t post tapes. When travellers finish a trip with you and post a tape,
+          it shows on your page.
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function PostReelForm({ navigation, route }) {
   const { colors, typography } = useTheme();
   const styles = getStyles(colors, typography);
   const insets = useSafeAreaInsets();
@@ -67,7 +92,6 @@ export default function PostReelScreen({ navigation, route }) {
           onChangeText={form.setLocation}
           placeholder="e.g. Dharamshala, Himachal Pradesh"
         />
-
 
         <CategoryPicker value={form.imageType} onChange={form.setImageType} />
 

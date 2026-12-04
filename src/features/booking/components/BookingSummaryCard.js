@@ -72,14 +72,16 @@ function getStyles(colors) {
       marginRight: SPACING.xs,
     },
     daysText: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.ink,
     },
     summaryLoc: {
       flexShrink: 1,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
     agencyRow: {
@@ -89,19 +91,22 @@ function getStyles(colors) {
       marginTop: SPACING.sm,
     },
     byLabel: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
     agencyName: {
       flexShrink: 1,
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
     summaryPrice: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
       marginTop: SPACING.sm,
     },
@@ -112,8 +117,9 @@ function getStyles(colors) {
       marginTop: SPACING.sm,
     },
     referralText: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
     },
   });

@@ -110,8 +110,9 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    fontFamily: FONTS.bold,
+    ...FONTS.bold,
     fontSize: 14,
+    lineHeight: 19,
     color: '#FFFFFF',
   },
   rating: {
@@ -120,13 +121,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   ratingText: {
-    fontFamily: FONTS.semibold,
+    ...FONTS.semibold,
     fontSize: 12,
+    lineHeight: 16,
     color: 'rgba(255,255,255,0.85)',
   },
   meta: {
-    fontFamily: FONTS.body,
+    ...FONTS.body,
     fontSize: 12,
+    lineHeight: 16,
     color: 'rgba(255,255,255,0.7)',
     marginTop: 1,
   },
@@ -140,8 +143,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ctaText: {
-    fontFamily: FONTS.heading,
+    ...FONTS.heading,
     fontSize: 14,
+    lineHeight: 19,
     color: '#161311',
   },
 });

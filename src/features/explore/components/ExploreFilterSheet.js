@@ -145,14 +145,16 @@ function getStyles(colors) {
       marginBottom: SPACING.md,
     },
     sectionLabel: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
       marginBottom: SPACING.sm + 2,
     },
     note: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       marginBottom: SPACING.sm,
     },
@@ -174,8 +176,9 @@ function getStyles(colors) {
       paddingHorizontal: SPACING.xs,
     },
     clearText: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
       textDecorationLine: 'underline',
     },
@@ -187,8 +190,9 @@ function getStyles(colors) {
       backgroundColor: colors.ink,
     },
     applyText: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.inkContrast,
     },
   });

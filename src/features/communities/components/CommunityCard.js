@@ -56,14 +56,20 @@ function getStyles(colors) {
     },
     thumb: { width: 72, height: 72, borderRadius: RADIUS.sm, backgroundColor: colors.surfaceMuted },
     main: { flex: 1 },
-    name: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
+    name: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
     tagline: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
       lineHeight: 16,
       color: colors.textMuted,
       marginTop: 2,
     },
-    stats: { fontFamily: FONTS.semibold, fontSize: 12, color: colors.textMuted, marginTop: 5 },
+    stats: {
+      ...FONTS.semibold,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+      marginTop: 5,
+    },
   });
 }

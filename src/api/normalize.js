@@ -9,6 +9,7 @@
  */
 
 import { withTripExtras } from '../data/trips';
+import { absoluteMediaUrl } from '../utils/mediaUrl';
 
 export function normalizeTrip(rawTrip) {
   if (!rawTrip) return rawTrip;
@@ -19,8 +20,12 @@ export function normalizeTrip(rawTrip) {
   const occupancyPricing = [...(trip.occupancyPricing || [])].sort(
     (a, b) => a.pricePerPerson - b.pricePerPerson
   );
+  // The agency's own photos; the first is the cover everywhere the trip shows.
+  const photos = (trip.photos || []).map(absoluteMediaUrl);
   return {
     ...trip,
+    photos,
+    imageUrl: photos[0] || trip.imageUrl,
     title: trip.name,
     price: occupancyPricing.length ? occupancyPricing[0].pricePerPerson : trip.pricePerPerson,
     occupancyPricing,

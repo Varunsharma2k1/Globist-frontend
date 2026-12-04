@@ -31,9 +31,9 @@ export default function BookingScreen({ route, navigation }) {
   const { colors, typography } = useTheme();
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
-  const { trip, referral, occupancy } = route.params || {};
+  const { trip, referral, occupancy, date } = route.params || {};
 
-  const form = useBookingForm(trip, referral, occupancy);
+  const form = useBookingForm(trip, referral, occupancy, date);
 
   if (form.confirmedBooking) {
     return (
@@ -128,6 +128,9 @@ export default function BookingScreen({ route, navigation }) {
           occupancyLabel={form.occupancy ? OCCUPANCY_LABELS[form.occupancy] : null}
           subtotal={form.subtotal}
           serviceFee={form.serviceFee}
+          feePercent={form.feePercent}
+          gst={form.gst}
+          gstPercent={form.gstPercent}
           totalPrice={form.totalPrice}
           walletUsed={form.walletUsed}
           amountToPay={form.amountToPay}
@@ -158,8 +161,9 @@ function getStyles(colors) {
       alignSelf: 'center',
     },
     hint: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       marginTop: 2,
       marginBottom: SPACING.sm,
@@ -171,8 +175,9 @@ function getStyles(colors) {
     returnCol: { backgroundColor: colors.pastel.peach.bg },
     returnText: { color: colors.pastel.peach.fg },
     tripLength: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: SPACING.xs,
       marginBottom: SPACING.lg,
@@ -183,11 +188,12 @@ function getStyles(colors) {
       borderRadius: 12,
       padding: SPACING.sm + 4,
     },
-    dateLabel: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
-    dateVal: { fontFamily: FONTS.bold, fontSize: 14, color: colors.ink, marginTop: 2 },
+    dateLabel: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+    dateVal: { ...FONTS.bold, fontSize: 14, lineHeight: 19, color: colors.ink, marginTop: 2 },
     error: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.error,
       marginBottom: SPACING.md,
     },

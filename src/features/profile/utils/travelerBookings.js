@@ -51,6 +51,7 @@ export function buildTravelerBooking({ user, trip, booking, index = 0 }) {
     bookedOn: booking?.createdAt?.slice(0, 10) || iso(Date.now() - (index + 1) * 6 * DAY),
     paymentMethod: booking?.paymentMethod || ['UPI', 'Credit Card', 'Net Banking'][h % 3],
     status: booking?.status === 'cancelled' ? 'refunded' : 'paid',
+    bookingStatus: booking?.status || null, // confirmed / completed / cancelled (server or device)
     ...splitGst(total),
     trip: pkgTrip,
   };

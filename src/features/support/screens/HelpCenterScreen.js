@@ -14,7 +14,6 @@ import { Search, ChevronDown, Mail, Flag } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView';
 import { useTheme } from '../../../hooks/useTheme';
-import haptics from '../../../utils/haptics';
 import { SPACING, LAYOUT, FONTS, RADIUS } from '../../../theme';
 import { FAQ_SECTIONS, SUPPORT_EMAIL } from '../data/faqs';
 
@@ -37,7 +36,6 @@ export default function HelpCenterScreen({ navigation }) {
 
   const toggle = (key) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    haptics.select();
     setOpen((cur) => (cur === key ? null : key));
   };
 
@@ -132,7 +130,7 @@ function getStyles(colors) {
       maxWidth: LAYOUT.contentMaxWidth,
       alignSelf: 'center',
     },
-    title: { fontFamily: FONTS.heading, fontSize: 28, letterSpacing: -0.5, color: colors.ink },
+    title: { ...FONTS.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
     search: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -145,14 +143,15 @@ function getStyles(colors) {
     },
     searchInput: {
       flex: 1,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       color: colors.text,
       paddingVertical: SPACING.sm,
     },
     section: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 12,
+      lineHeight: 16,
       letterSpacing: 1,
       textTransform: 'uppercase',
       color: colors.textMuted,
@@ -167,15 +166,15 @@ function getStyles(colors) {
     item: { paddingVertical: SPACING.md },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
     qRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-    q: { flex: 1, fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
+    q: { flex: 1, ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
     a: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 20,
       color: colors.textMuted,
       marginTop: SPACING.sm,
     },
-    sub: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    sub: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2 },
     contact: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -183,8 +182,9 @@ function getStyles(colors) {
       paddingVertical: SPACING.md,
     },
     none: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       marginTop: SPACING.lg,
       textAlign: 'center',

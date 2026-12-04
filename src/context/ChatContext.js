@@ -152,22 +152,19 @@ export function ChatProvider({ children }) {
     return () => sub.remove();
   }, []);
 
-  const sendMessage = useCallback(
-    async (conversationId, text, clientId = newClientId()) => {
-      const socket = socketRef.current;
-      let message;
-      try {
-        ({ message } = await emitWithAck(socket, 'message:send', { conversationId, text, clientId }));
-      } catch (e) {
-        if (e.message !== 'offline' && e.message !== 'timeout') throw e;
-        // Socket unavailable: same clientId over REST, so no duplicate if the
-        // socket attempt actually landed.
-        message = await postMessage(conversationId, { text, clientId });
-      }
-      return message;
-    },
-    []
-  );
+  const sendMessage = useCallback(async (conversationId, text, clientId = newClientId()) => {
+    const socket = socketRef.current;
+    let message;
+    try {
+      ({ message } = await emitWithAck(socket, 'message:send', { conversationId, text, clientId }));
+    } catch (e) {
+      if (e.message !== 'offline' && e.message !== 'timeout') throw e;
+      // Socket unavailable: same clientId over REST, so no duplicate if the
+      // socket attempt actually landed.
+      message = await postMessage(conversationId, { text, clientId });
+    }
+    return message;
+  }, []);
 
   const markRead = useCallback(async (conversationId) => {
     setConversations((prev) =>
@@ -222,8 +219,23 @@ export function ChatProvider({ children }) {
       upsertConversation,
       newClientId,
     }),
-    [userId, connected, conversations, loading, error, unreadTotal, typing, online, refresh,
-      subscribe, sendMessage, markRead, sendTyping, queryPresence, upsertConversation]
+    [
+      userId,
+      connected,
+      conversations,
+      loading,
+      error,
+      unreadTotal,
+      typing,
+      online,
+      refresh,
+      subscribe,
+      sendMessage,
+      markRead,
+      sendTyping,
+      queryPresence,
+      upsertConversation,
+    ]
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

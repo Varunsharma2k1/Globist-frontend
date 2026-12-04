@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import PressableScale from './PressableScale';
 import { RADIUS, SPACING, FONTS } from '../theme';
 import { useTheme } from '../hooks/useTheme';
-import haptics from '../utils/haptics';
 
 export default function Button({
   title,
@@ -18,19 +18,18 @@ export default function Button({
   const isOutline = variant === 'outline';
 
   return (
-    <TouchableOpacity
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ busy: loading, disabled: loading }}
       style={[
         styles.button,
         isPrimary && { backgroundColor: colors.ink },
         isOutline && { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.ink },
         style,
       ]}
-      onPress={(e) => {
-        haptics.tap();
-        onPress?.(e);
-      }}
+      onPress={onPress}
       disabled={loading}
-      activeOpacity={0.8}
     >
       {loading ? (
         <View style={styles.loadingRow}>
@@ -60,7 +59,7 @@ export default function Button({
           {title}
         </Text>
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
@@ -69,12 +68,14 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.md - 2,
     paddingHorizontal: SPACING.lg,
     borderRadius: RADIUS.pill,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   text: {
-    fontFamily: FONTS.heading,
+    ...FONTS.heading,
     fontSize: 14,
+    lineHeight: 19,
   },
 });

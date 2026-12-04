@@ -5,7 +5,8 @@ export const getCommunityStats = async () => (await client.get('/communities/sta
 export const getJoinedCommunities = async () => (await client.get('/communities/mine')).data;
 export const joinCommunity = (slug) => client.put(`/communities/${slug}/join`);
 export const leaveCommunity = (slug) => client.delete(`/communities/${slug}/join`);
-export const getCommunityPosts = async (slug) => (await client.get(`/communities/${slug}/posts`)).data;
+export const getCommunityPosts = async (slug) =>
+  (await client.get(`/communities/${slug}/posts`)).data;
 export const createCommunityPost = async (slug, post) =>
   (await client.post(`/communities/${slug}/posts`, post)).data;
 export const getCommunityPost = async (id) => (await client.get(`/communities/posts/${id}`)).data;

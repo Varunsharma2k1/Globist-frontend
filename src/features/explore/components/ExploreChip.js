@@ -53,8 +53,9 @@ function getStyles(colors) {
       borderColor: colors.ink,
     },
     text: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
     },
     textActive: {

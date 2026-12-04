@@ -80,13 +80,14 @@ export function addBooking(state, { user, trip, walletUsed = 0, ...details }) {
 }
 
 /**
- * Pays the 0.5% referral to the traveller whose reel a booking came through
+ * Pays the referral reward (amount from the server) to the traveller whose reel a booking came through
  * (never to the booker themself). Paid at most once per booking.
  */
 function payReferral(state, bookingId) {
   const booking = state.bookings.find((b) => b._id === bookingId);
   const ref = booking?.referral;
   if (!ref?.referredBy || ref.referredBy === booking.userId || booking.referralPaid) return state;
+  if (!referralReward(booking)) return state; // nothing earned: no ₹0 entry
 
   return {
     ...state,
@@ -126,6 +127,35 @@ export function completeBooking(state, bookingId) {
   return payReferral(next, bookingId);
 }
 
+/**
+ * Cancels an upcoming booking: wallet points spent on it come back, and any
+ * referral credit it earned someone is taken back (a cancelled trip never
+ * happened). Only confirmed, not-yet-started bookings. Idempotent.
+ */
+export function cancelBooking(state, bookingId) {
+  const booking = state.bookings.find((b) => b._id === bookingId);
+  if (!booking || booking.status !== 'confirmed') return state;
+  const now = new Date().toISOString();
+  const reversals = state.transactions
+    .filter((t) => t.bookingId === bookingId && t.amount)
+    .map((t) => ({
+      _id: newId('TX'),
+      type: t.type === 'redeem' ? 'refund' : 'reversal',
+      userId: t.userId,
+      amount: -t.amount,
+      bookingId,
+      tripTitle: t.tripTitle,
+      createdAt: now,
+    }));
+  return {
+    ...state,
+    bookings: state.bookings.map((b) =>
+      b._id === bookingId ? { ...b, status: 'cancelled', cancelledAt: now } : b
+    ),
+    transactions: [...reversals, ...state.transactions],
+  };
+}
+
 /** Completes every confirmed booking whose last trip day is in the past. */
 export function settleFinishedTrips(state) {
   const today = todayIso();
@@ -146,7 +176,7 @@ export function reelLinkProblem(booking, user) {
 /**
  * Adds a reel. When `bookingId` is given the reel is tagged to that
  * booking's agency + trip: it must be a completed trip of the poster's that
- * has no reel yet, and the poster earns 2% (capped) in their wallet.
+ * has no reel yet, and the poster earns the booking's tape reward.
  * Untagged reels have no limit and earn nothing.
  *
  * @returns {{ state, reel, reward: number }}
@@ -182,7 +212,7 @@ export function addReel(state, { user, bookingId, ...fields }) {
     bookings: booking
       ? state.bookings.map((b) => (b._id === booking._id ? { ...b, reelId: reel._id } : b))
       : state.bookings,
-    transactions: booking
+    transactions: reward
       ? [
           {
             _id: newId('TX'),
@@ -210,7 +240,8 @@ export function walletFor(state, userId) {
   // Bookings made through this user's reels whose trip hasn't finished yet.
   const pendingReferrals = state.bookings
     .filter((b) => b.referral?.referredBy === userId && b.status === 'confirmed' && !b.referralPaid)
-    .map((b) => ({ booking: b, amount: referralReward(b) }));
+    .map((b) => ({ booking: b, amount: referralReward(b) }))
+    .filter((r) => r.amount > 0);
 
   // Completed trips of theirs that can still earn a reel reward.
   const unclaimedReels = state.bookings

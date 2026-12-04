@@ -55,8 +55,9 @@ function getStyles(colors) {
       marginBottom: SPACING.lg,
     },
     label: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       letterSpacing: 1.4,
       color: colors.textMuted,
       marginBottom: SPACING.sm + 4,
@@ -85,13 +86,15 @@ function getStyles(colors) {
       backgroundColor: 'rgba(0, 0, 0, 0.28)',
     },
     name: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: '#FFFFFF',
     },
     count: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: 'rgba(255, 255, 255, 0.85)',
       marginTop: 2,
     },

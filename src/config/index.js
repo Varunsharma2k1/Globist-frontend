@@ -28,6 +28,6 @@ export const STORAGE_KEYS = {
   THEME_MODE: 'triptape_theme_mode',
   EXPLORE_RECENTS: 'triptape_explore_recents',
   COMMUNITIES: 'triptape_communities',
-  AGENCY_PROFILES: 'triptape_agency_profiles',
   TRIP_LEDGER: 'triptape_trip_ledger',
+  TASTE: 'triptape_taste',
 };

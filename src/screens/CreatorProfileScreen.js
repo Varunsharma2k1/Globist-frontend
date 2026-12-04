@@ -1,13 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  ActivityIndicator,
-  StyleSheet,
-  useWindowDimensions,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapPin, MessageCircle, Clapperboard } from 'lucide-react-native';
@@ -15,6 +7,8 @@ import Header from '../components/Header';
 import ProfileHero from '../features/profile/components/ProfileHero';
 import { SectionTitle } from '../features/profile/components/ProfileSections';
 import ReelGridTile from '../features/profile/components/ReelGridTile';
+import FadeIn from '../components/FadeIn';
+import Skeleton from '../components/Skeleton';
 import { getPublicProfile } from '../api/follows';
 import { getUserReels } from '../api/reels';
 import { useFollow, isServerUserId } from '../context/FollowContext';
@@ -50,6 +44,11 @@ export default function CreatorProfileScreen({ route, navigation }) {
   const { meId, isFollowing, toggle } = useFollow();
   const { requireAuth } = useRequireAuth(navigation);
   const isMe = real && String(creatorId) === meId;
+
+  // Your own profile lives in the Profile tab (with edit, wallet, trips…).
+  useEffect(() => {
+    if (isMe) navigation.navigate('MainTabs', { screen: 'ProfileTab' });
+  }, [isMe, navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -157,14 +156,21 @@ export default function CreatorProfileScreen({ route, navigation }) {
         <SectionTitle>Tapes</SectionTitle>
 
         {reels === null ? (
-          <ActivityIndicator color={colors.ink} style={{ marginTop: SPACING.lg }} />
+          // Tile-shaped placeholders hold the layout, so the grid doesn't jump in.
+          <View style={styles.grid}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={styles.tile}>
+                <Skeleton width={tileWidth} height={Math.round((tileWidth * 4) / 3)} radius={0} />
+              </View>
+            ))}
+          </View>
         ) : !reels.length ? (
-          <View style={[styles.card, styles.empty]}>
+          <FadeIn style={[styles.card, styles.empty]}>
             <Clapperboard size={24} color={colors.textMuted} strokeWidth={1.5} />
             <Text style={styles.emptyText}>When {first} posts a tape, it shows up here.</Text>
-          </View>
+          </FadeIn>
         ) : (
-          <View style={styles.grid}>
+          <FadeIn style={styles.grid}>
             {reels.map((reel, index) => (
               <View key={reel._id} style={styles.tile}>
                 <ReelGridTile
@@ -184,7 +190,7 @@ export default function CreatorProfileScreen({ route, navigation }) {
                 </ReelGridTile>
               </View>
             ))}
-          </View>
+          </FadeIn>
         )}
       </ScrollView>
     </View>
@@ -231,7 +237,7 @@ function getStyles(colors) {
       shadowOpacity: 0,
       elevation: 0,
     },
-    actionText: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
+    actionText: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
     tile: { overflow: 'hidden' }, // sharp rectangles, no rounded corners
     placeTag: {
@@ -247,11 +253,18 @@ function getStyles(colors) {
       borderRadius: RADIUS.pill,
       backgroundColor: 'rgba(0,0,0,0.45)',
     },
-    placeTagText: { flexShrink: 1, fontFamily: FONTS.heading, fontSize: 12, color: '#FFFFFF' },
+    placeTagText: {
+      flexShrink: 1,
+      ...FONTS.heading,
+      fontSize: 12,
+      lineHeight: 16,
+      color: '#FFFFFF',
+    },
     empty: { alignItems: 'center', gap: SPACING.sm, padding: SPACING.lg },
     emptyText: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       textAlign: 'center',
     },

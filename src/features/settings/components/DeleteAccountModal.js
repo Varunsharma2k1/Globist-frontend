@@ -12,7 +12,6 @@ import {
 import { TriangleAlert } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { useAuth } from '../../../hooks/useAuth';
-import haptics from '../../../utils/haptics';
 import { SPACING, FONTS, RADIUS } from '../../../theme';
 import { getSharedModalStyles } from './sharedModalStyles';
 
@@ -45,10 +44,8 @@ export default function DeleteAccountModal({ visible, onClose }) {
     setError(null);
     try {
       await deleteAccount(googleOnly ? { confirm: 'DELETE' } : { password: value });
-      haptics.success();
       close();
     } catch (e) {
-      haptics.error();
       setError(e.response?.data?.message || 'Could not delete. Check your connection.');
     } finally {
       setBusy(false);
@@ -117,10 +114,16 @@ function getStyles(colors) {
       borderRadius: RADIUS.md,
       backgroundColor: colors.surfaceMuted,
       color: colors.text,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
     },
-    error: { alignSelf: 'stretch', fontFamily: FONTS.heading, fontSize: 12, color: colors.error },
+    error: {
+      alignSelf: 'stretch',
+      ...FONTS.heading,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.error,
+    },
     actions: { flexDirection: 'row', gap: SPACING.sm + 2, marginTop: 4, alignSelf: 'stretch' },
     btn: {
       flex: 1,
@@ -131,6 +134,6 @@ function getStyles(colors) {
     },
     cancel: { borderWidth: 1, borderColor: colors.divider },
     delete: { backgroundColor: colors.error },
-    btnText: { fontFamily: FONTS.heading, fontSize: 14 },
+    btnText: { ...FONTS.heading, fontSize: 14, lineHeight: 19 },
   });
 }

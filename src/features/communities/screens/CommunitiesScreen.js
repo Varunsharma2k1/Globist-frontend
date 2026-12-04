@@ -124,7 +124,7 @@ function getStyles(colors) {
     },
     searchInput: {
       flex: 1,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       color: colors.text,
       paddingVertical: 12,
@@ -141,10 +141,11 @@ function getStyles(colors) {
       borderRadius: RADIUS.pill,
       marginRight: SPACING.sm,
     },
-    chipText: { fontFamily: FONTS.semibold, fontSize: 14 },
+    chipText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19 },
     section: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
       marginTop: SPACING.lg,
       marginBottom: SPACING.sm + 2,
@@ -153,7 +154,7 @@ function getStyles(colors) {
     joined: { width: 84, marginRight: SPACING.md, alignItems: 'center' },
     joinedImage: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surfaceMuted },
     joinedName: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
       lineHeight: 14,
       color: colors.text,
@@ -161,8 +162,9 @@ function getStyles(colors) {
       marginTop: 6,
     },
     empty: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       textAlign: 'center',
       paddingVertical: SPACING.xl,

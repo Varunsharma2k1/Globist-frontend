@@ -16,7 +16,13 @@
  *  - Every value is checked for NaN/Infinity before it reaches Skia.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSharedValue, withDecay, withTiming, cancelAnimation, Easing } from 'react-native-reanimated';
+import {
+  useSharedValue,
+  withDecay,
+  withTiming,
+  cancelAnimation,
+  Easing,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Gesture } from 'react-native-gesture-handler';
 import { MAP_W, MAP_H, project } from '../geo/mapGeometry';
@@ -64,7 +70,11 @@ function cameraForLngLatBox(box, vw, vh) {
   const nw = project(box.west, box.north);
   const se = project(box.east, box.south);
   const pad = MAP_CONFIG.fitPadding;
-  const s = clampScale(Math.min((vw - pad * 2) / (se.x - nw.x), (vh - pad * 2) / (se.y - nw.y)), vw, vh);
+  const s = clampScale(
+    Math.min((vw - pad * 2) / (se.x - nw.x), (vh - pad * 2) / (se.y - nw.y)),
+    vw,
+    vh
+  );
   return {
     s,
     x: clampAxis(vw / 2 - ((nw.x + se.x) / 2) * s, s, MAP_W, vw),
@@ -101,7 +111,10 @@ export function useMapCamera({ viewW, viewH, onTap, onCameraChange }) {
   const camRef = useRef(onCameraChange);
   tapRef.current = onTap;
   camRef.current = onCameraChange;
-  const emitTap = useCallback((x, y, s, ox, oy) => tapRef.current?.(x, y, { scale: s, tx: ox, ty: oy }), []);
+  const emitTap = useCallback(
+    (x, y, s, ox, oy) => tapRef.current?.(x, y, { scale: s, tx: ox, ty: oy }),
+    []
+  );
   const emitCamera = useCallback((s, ox, oy) => camRef.current?.({ scale: s, tx: ox, ty: oy }), []);
 
   // Apply the opening view (Himachal) once the view is measured.
@@ -118,19 +131,23 @@ export function useMapCamera({ viewW, viewH, onTap, onCameraChange }) {
   }, [viewW, viewH]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- Animated camera moves (called from JS; uses the measured size, not shared reads) ----
-  const flyTo = useCallback((s, x, y) => {
-    const W = viewW, H = viewH;
-    if (!W || !H || !ok(s) || !ok(x) || !ok(y)) return;
-    const cs = clampScale(s, W, H);
-    const cx = clampAxis(x, cs, MAP_W, W);
-    const cy = clampAxis(y, cs, MAP_H, H);
-    const cfg = { duration: MAP_CONFIG.flyDuration, easing: EASE };
-    scale.value = withTiming(cs, cfg);
-    tx.value = withTiming(cx, cfg);
-    ty.value = withTiming(cy, cfg);
-    // lay bubbles out for the destination once the flight lands
-    setTimeout(() => emitCamera(cs, cx, cy), MAP_CONFIG.flyDuration);
-  }, [viewW, viewH]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flyTo = useCallback(
+    (s, x, y) => {
+      const W = viewW,
+        H = viewH;
+      if (!W || !H || !ok(s) || !ok(x) || !ok(y)) return;
+      const cs = clampScale(s, W, H);
+      const cx = clampAxis(x, cs, MAP_W, W);
+      const cy = clampAxis(y, cs, MAP_H, H);
+      const cfg = { duration: MAP_CONFIG.flyDuration, easing: EASE };
+      scale.value = withTiming(cs, cfg);
+      tx.value = withTiming(cx, cfg);
+      ty.value = withTiming(cy, cfg);
+      // lay bubbles out for the destination once the flight lands
+      setTimeout(() => emitCamera(cs, cx, cy), MAP_CONFIG.flyDuration);
+    },
+    [viewW, viewH]
+  ); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Fly back to the whole-India view. */
   const reset = useCallback(() => {
@@ -144,16 +161,23 @@ export function useMapCamera({ viewW, viewH, onTap, onCameraChange }) {
    * space, e.g. the state's visual centre) landing in the middle of the area
    * below the header (`topInset` px).
    */
-  const flyToBBox = useCallback((bbox, { center, topInset = 0, maxZoom = MAP_CONFIG.stateZoomMax } = {}) => {
-    if (!viewW || !viewH) return;
-    const [x0, y0, x1, y1] = bbox;
-    const pad = MAP_CONFIG.stateZoomPadding;
-    const availH = viewH - topInset;
-    const base = baseScaleFor(viewW, viewH);
-    const s = Math.min((viewW - pad * 2) / (x1 - x0), (availH - pad * 2) / (y1 - y0), base * maxZoom);
-    const [cx, cy] = center || [(x0 + x1) / 2, (y0 + y1) / 2];
-    flyTo(s, viewW / 2 - cx * s, topInset + availH / 2 - cy * s);
-  }, [viewW, viewH, flyTo]);
+  const flyToBBox = useCallback(
+    (bbox, { center, topInset = 0, maxZoom = MAP_CONFIG.stateZoomMax } = {}) => {
+      if (!viewW || !viewH) return;
+      const [x0, y0, x1, y1] = bbox;
+      const pad = MAP_CONFIG.stateZoomPadding;
+      const availH = viewH - topInset;
+      const base = baseScaleFor(viewW, viewH);
+      const s = Math.min(
+        (viewW - pad * 2) / (x1 - x0),
+        (availH - pad * 2) / (y1 - y0),
+        base * maxZoom
+      );
+      const [cx, cy] = center || [(x0 + x1) / 2, (y0 + y1) / 2];
+      flyTo(s, viewW / 2 - cx * s, topInset + availH / 2 - cy * s);
+    },
+    [viewW, viewH, flyTo]
+  );
 
   // ---- Gestures (UI thread) --------------------------------------------------
   const gesture = useMemo(() => {
@@ -166,19 +190,23 @@ export function useMapCamera({ viewW, viewH, onTap, onCameraChange }) {
       .minDistance(4)
       .averageTouches(true)
       .onBegin(() => {
-        cancelAnimation(scale); cancelAnimation(tx); cancelAnimation(ty);
+        cancelAnimation(scale);
+        cancelAnimation(tx);
+        cancelAnimation(ty);
         panSkip.value = 1;
       })
       .onUpdate((e) => {
         // incremental movement; skip frames where finger count changes or a pinch is running
         if (panSkip.value === 1 || pinching.value === 1) {
-          lastPanX.value = e.translationX; lastPanY.value = e.translationY;
+          lastPanX.value = e.translationX;
+          lastPanY.value = e.translationY;
           panSkip.value = pinching.value;
           return;
         }
         const dx = e.translationX - lastPanX.value;
         const dy = e.translationY - lastPanY.value;
-        lastPanX.value = e.translationX; lastPanY.value = e.translationY;
+        lastPanX.value = e.translationX;
+        lastPanY.value = e.translationY;
         if (!ok(dx) || !ok(dy)) return;
         const s = scale.value;
         tx.value = clampAxis(tx.value + dx, s, MAP_W, vw.value);
@@ -190,22 +218,38 @@ export function useMapCamera({ viewW, viewH, onTap, onCameraChange }) {
         const d = MAP_CONFIG.decayDeceleration;
         const vx = ok(e.velocityX) ? e.velocityX : 0;
         const vy = ok(e.velocityY) ? e.velocityY : 0;
-        tx.value = withDecay({ velocity: vx, deceleration: d, clamp: [axisLo(s, MAP_W, vw.value), axisHi(s, MAP_W, vw.value)] });
-        ty.value = withDecay({ velocity: vy, deceleration: d, clamp: [axisLo(s, MAP_H, vh.value), axisHi(s, MAP_H, vh.value)] }, (finished) => {
-          if (finished) notify();
+        tx.value = withDecay({
+          velocity: vx,
+          deceleration: d,
+          clamp: [axisLo(s, MAP_W, vw.value), axisHi(s, MAP_W, vw.value)],
         });
+        ty.value = withDecay(
+          {
+            velocity: vy,
+            deceleration: d,
+            clamp: [axisLo(s, MAP_H, vh.value), axisHi(s, MAP_H, vh.value)],
+          },
+          (finished) => {
+            if (finished) notify();
+          }
+        );
       });
 
     const pinch = Gesture.Pinch()
       .onStart((e) => {
         pinching.value = 1;
-        cancelAnimation(scale); cancelAnimation(tx); cancelAnimation(ty);
-        pS.value = scale.value; pTx.value = tx.value; pTy.value = ty.value;
+        cancelAnimation(scale);
+        cancelAnimation(tx);
+        cancelAnimation(ty);
+        pS.value = scale.value;
+        pTx.value = tx.value;
+        pTy.value = ty.value;
         pFx.value = ok(e.focalX) ? e.focalX : vw.value / 2;
         pFy.value = ok(e.focalY) ? e.focalY : vh.value / 2;
       })
       .onUpdate((e) => {
-        if (pinching.value !== 1 || !ok(e.scale) || e.scale <= 0 || !ok(e.focalX) || !ok(e.focalY)) return;
+        if (pinching.value !== 1 || !ok(e.scale) || e.scale <= 0 || !ok(e.focalX) || !ok(e.focalY))
+          return;
         // the map point that was under the fingers stays under the (moving) fingers
         const mx = (pFx.value - pTx.value) / pS.value;
         const my = (pFy.value - pTy.value) / pS.value;
@@ -229,7 +273,8 @@ export function useMapCamera({ viewW, viewH, onTap, onCameraChange }) {
       .numberOfTaps(2)
       .onEnd((e, success) => {
         if (!success) return;
-        const W = vw.value, H = vh.value;
+        const W = vw.value,
+          H = vh.value;
         const base = baseScaleFor(W, H);
         const atMax = scale.value >= base * MAP_CONFIG.maxZoom * 0.98;
         const s = atMax ? base : clampScale(scale.value * MAP_CONFIG.doubleTapZoomFactor, W, H);

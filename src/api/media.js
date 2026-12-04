@@ -1,6 +1,7 @@
 import { uploadAsync, FileSystemUploadType, getInfoAsync } from 'expo-file-system/legacy';
 import { requireOptionalNativeModule } from 'expo';
 import client from './client';
+import { absoluteMediaUrl } from '../utils/mediaUrl';
 
 /**
  * Reel upload pipeline (server: /api/media, see server/docs/ARCHITECTURE.md):
@@ -27,7 +28,7 @@ async function getUploadUrl(contentType) {
 }
 
 async function putFile(fileUri, { uploadUrl, headers }, onProgress) {
-  const res = await uploadAsync(uploadUrl, fileUri, {
+  const res = await uploadAsync(absoluteMediaUrl(uploadUrl), fileUri, {
     httpMethod: 'PUT',
     uploadType: FileSystemUploadType.BINARY_CONTENT,
     headers,
@@ -86,14 +87,16 @@ const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
  * and importing it there throws — so check first and fall back to the picked
  * (already cropped and compressed) file.
  */
-async function shrinkAvatar({ uri, mimeType }) {
+async function shrinkAvatar(asset) {
+  return shrinkImage(asset, AVATAR_SIZE);
+}
+
+async function shrinkImage({ uri, mimeType }, width) {
   if (!requireOptionalNativeModule('ExpoImageManipulator')) {
     return { uri, contentType: mimeType || 'image/jpeg' };
   }
   const { ImageManipulator, SaveFormat } = require('expo-image-manipulator');
-  const rendered = await ImageManipulator.manipulate(uri)
-    .resize({ width: AVATAR_SIZE })
-    .renderAsync();
+  const rendered = await ImageManipulator.manipulate(uri).resize({ width }).renderAsync();
   const small = await rendered.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
   return { uri: small.uri, contentType: 'image/jpeg' };
 }
@@ -114,7 +117,34 @@ export async function uploadAvatar(asset) {
     contentType: file.contentType,
     size,
   });
-  const res = await uploadAsync(target.uploadUrl, file.uri, {
+  const res = await uploadAsync(absoluteMediaUrl(target.uploadUrl), file.uri, {
+    httpMethod: 'PUT',
+    uploadType: FileSystemUploadType.BINARY_CONTENT,
+    headers: target.headers,
+  });
+  if (res.status < 200 || res.status >= 300) throw new Error(`Upload failed (${res.status})`);
+  return target.publicUrl;
+}
+
+const TRIP_PHOTO_WIDTH = 1600; // sharp on any phone, ~200–400 KB as JPEG
+const TRIP_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+
+/**
+ * A photo for one of the agency's trips: resized, uploaded straight to R2
+ * with a size-locked presigned URL. Returns the URL to save on the trip.
+ * @param {{ uri: string, mimeType?: string }} asset - picked image
+ */
+export async function uploadTripPhoto(asset) {
+  const file = await shrinkImage(asset, TRIP_PHOTO_WIDTH);
+  const { size } = await getInfoAsync(file.uri);
+  if (!AVATAR_TYPES.includes(file.contentType) || size > TRIP_PHOTO_MAX_BYTES) {
+    throw new Error('Pick JPEG or PNG photos under 8 MB.');
+  }
+  const { data: target } = await client.post('/media/trip-photo-upload-url', {
+    contentType: file.contentType,
+    size,
+  });
+  const res = await uploadAsync(absoluteMediaUrl(target.uploadUrl), file.uri, {
     httpMethod: 'PUT',
     uploadType: FileSystemUploadType.BINARY_CONTENT,
     headers: target.headers,

@@ -3,7 +3,6 @@ import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../../components/Header';
 import { useTheme } from '../../../hooks/useTheme';
-import haptics from '../../../utils/haptics';
 import { SPACING, LAYOUT, FONTS, RADIUS } from '../../../theme';
 import { TERMS, PRIVACY, LEGAL_UPDATED } from '../data/legal';
 
@@ -29,7 +28,6 @@ export default function LegalScreen({ navigation, route }) {
             <Pressable
               key={t.key}
               onPress={() => {
-                if (t.key !== tab) haptics.select();
                 setTab(t.key);
               }}
               style={[styles.segItem, tab === t.key && styles.segOn]}
@@ -77,19 +75,20 @@ function getStyles(colors) {
       borderRadius: RADIUS.pill,
     },
     segOn: { backgroundColor: colors.mode === 'dark' ? colors.surface : '#FFFFFF' },
-    segText: { fontFamily: FONTS.heading, fontSize: 14, color: colors.textMuted },
+    segText: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.textMuted },
     content: { ...centred, padding: SPACING.lg },
-    title: { fontFamily: FONTS.heading, fontSize: 28, letterSpacing: -0.5, color: colors.ink },
+    title: { ...FONTS.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
     updated: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: SPACING.xs,
     },
     block: { marginTop: SPACING.lg },
-    h: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
+    h: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
     p: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 22,
       color: colors.text,

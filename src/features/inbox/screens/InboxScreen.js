@@ -8,10 +8,13 @@ import { SPACING, LAYOUT, FONTS } from '../../../theme';
 import { useChat } from '../../../hooks/useChat';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { useNotifications } from '../hooks/useNotifications';
+import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import InboxHeader from '../components/InboxHeader';
 import NotificationRow from '../components/NotificationRow';
 import ChatRow from '../components/ChatRow';
 import CommunityRow from '../components/CommunityRow';
+import RateTripSheet from '../../ratings/components/RateTripSheet';
+import { useMyRatings } from '../../ratings/hooks/useMyRatings';
 
 /**
  * InboxScreen Component
@@ -45,6 +48,10 @@ export default function InboxScreen() {
   const chat = useChat();
   const { isSignedIn, requireAuth } = useRequireAuth(navigation);
   const { notifications, loading: notifLoading, markRead } = useNotifications(isSignedIn, colors);
+  // "How was your trip?" rows open the rating sheet (pre-filled if already rated).
+  const { ratings, remember } = useMyRatings();
+  const [rateTarget, setRateTarget] = useState(null);
+  const openProfile = useOpenProfile();
 
   // Looking at the Notifications tab clears its unread dots.
   React.useEffect(() => {
@@ -99,9 +106,11 @@ export default function InboxScreen() {
               key={n.id}
               notification={n}
               onPress={
-                n.actor?._id
-                  ? () => navigation.navigate('CreatorProfile', { creator: n.actor })
-                  : undefined
+                n.rate
+                  ? () => setRateTarget({ ...n.rate, ...ratings[n.rate.bookingId] })
+                  : n.actor?._id
+                    ? () => openProfile(n.actor)
+                    : undefined
               }
             />
           ))}
@@ -158,6 +167,7 @@ export default function InboxScreen() {
           </>
         )}
       </ScrollView>
+      <RateTripSheet target={rateTarget} onClose={() => setRateTarget(null)} onSaved={remember} />
     </View>
   );
 }
@@ -171,16 +181,17 @@ function getStyles(colors) {
     empty: { alignItems: 'center', paddingVertical: SPACING.xl, paddingHorizontal: SPACING.lg },
     emptyTitle: {
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
       marginBottom: SPACING.xs,
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
     },
     emptyBody: {
       fontSize: 14,
       color: colors.textMuted,
       textAlign: 'center',
       lineHeight: 20,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
     },
     content: {
       padding: SPACING.md,

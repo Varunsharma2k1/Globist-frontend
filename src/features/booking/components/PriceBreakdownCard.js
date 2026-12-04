@@ -10,6 +10,9 @@ export default function PriceBreakdownCard({
   occupancyLabel,
   subtotal,
   serviceFee,
+  feePercent = 0,
+  gst = 0,
+  gstPercent = 0,
   totalPrice,
   walletUsed = 0,
   amountToPay = totalPrice,
@@ -27,8 +30,14 @@ export default function PriceBreakdownCard({
         </Text>
         <Text style={styles.breakdownVal}>₹{subtotal.toLocaleString()}</Text>
       </View>
+      {gst > 0 ? (
+        <View style={styles.breakdownRow}>
+          <Text style={styles.breakdownLabel}>GST ({gstPercent}%)</Text>
+          <Text style={styles.breakdownVal}>₹{gst.toLocaleString()}</Text>
+        </View>
+      ) : null}
       <View style={styles.breakdownRow}>
-        <Text style={styles.breakdownLabel}>Service Fee (3%)</Text>
+        <Text style={styles.breakdownLabel}>TripTape fee ({feePercent}%)</Text>
         <Text style={styles.breakdownVal}>₹{serviceFee.toLocaleString()}</Text>
       </View>
       {walletUsed > 0 ? (
@@ -61,8 +70,9 @@ function getStyles(colors) {
       marginTop: SPACING.sm,
     },
     breakdownTitle: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
       marginBottom: SPACING.md,
     },
@@ -72,13 +82,15 @@ function getStyles(colors) {
       marginBottom: SPACING.xs,
     },
     breakdownLabel: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
     breakdownVal: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
     },
     totalRow: {
@@ -88,13 +100,15 @@ function getStyles(colors) {
       marginTop: SPACING.sm,
     },
     totalLabel: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
     totalVal: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
   });

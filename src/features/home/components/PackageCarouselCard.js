@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Star } from 'lucide-react-native';
 import { getCoverImage } from '../../../data/coverImages';
 import { useTheme } from '../../../hooks/useTheme';
@@ -18,7 +19,13 @@ export default function PackageCarouselCard({ trip, onPress, width }) {
       accessibilityRole="button"
       accessibilityLabel={trip.title}
     >
-      <Image source={{ uri: getCoverImage(trip) }} style={styles.image} resizeMode="cover" />
+      <Image
+        source={{ uri: getCoverImage(trip) }}
+        style={styles.image}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        transition={0}
+      />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={2}>
           {trip.title}
@@ -56,16 +63,16 @@ function getStyles(colors) {
     },
     image: { width: '100%', height: 170, backgroundColor: colors.surfaceMuted },
     body: { padding: SPACING.md - 2 },
-    title: { fontFamily: FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
-    place: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted, marginTop: 4 },
+    title: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
+    place: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 4 },
     footer: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: SPACING.sm + 2,
     },
-    price: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
-    priceUnit: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
+    price: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
+    priceUnit: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
     rating: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -75,6 +82,6 @@ function getStyles(colors) {
       paddingVertical: 3,
       borderRadius: RADIUS.pill,
     },
-    ratingText: { fontFamily: FONTS.semibold, fontSize: 12, color: colors.ink },
+    ratingText: { ...FONTS.semibold, fontSize: 12, lineHeight: 16, color: colors.ink },
   });
 }

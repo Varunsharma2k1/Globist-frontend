@@ -16,7 +16,11 @@ import Header from '../../../components/Header';
 import PostCard from '../components/PostCard';
 import CommentRow from '../components/CommentRow';
 import JoinButton from '../components/JoinButton';
-import { useCommunities, useCommunityActions, useCommunityData } from '../../../hooks/useCommunities';
+import {
+  useCommunities,
+  useCommunityActions,
+  useCommunityData,
+} from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
 import { getCommunity } from '../../../data/communities';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
@@ -115,16 +119,18 @@ function getStyles(colors) {
       alignSelf: 'center',
     },
     commentsTitle: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
       marginTop: SPACING.xl,
       marginBottom: SPACING.sm,
     },
     count: { color: colors.textMuted },
     more: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       textAlign: 'center',
       paddingVertical: SPACING.md,
@@ -141,7 +147,7 @@ function getStyles(colors) {
     },
     input: {
       flex: 1,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       color: colors.text,
       backgroundColor: colors.surfaceMuted,
@@ -164,6 +170,6 @@ function getStyles(colors) {
       justifyContent: 'space-between',
       paddingVertical: 4,
     },
-    joinText: { fontFamily: FONTS.semibold, fontSize: 14, color: colors.text },
+    joinText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.text },
   });
 }

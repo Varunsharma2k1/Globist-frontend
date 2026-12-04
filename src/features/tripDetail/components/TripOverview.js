@@ -8,11 +8,13 @@ import {
   Users,
   Route,
   CalendarDays,
+  MapPinned,
 } from 'lucide-react-native';
 import VerifiedBadge from '../../../components/VerifiedBadge';
 import RatingSummary from '../../../components/RatingSummary';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
+import { durationDays } from '../../booking/utils/departures';
 
 const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -34,12 +36,19 @@ export default function TripOverview({ trip, onAgencyPress }) {
     trip.startPoint && trip.endPoint ? `${trip.startPoint} → ${trip.endPoint}` : trip.startPoint;
   const groupSize = trip.groupSize?.max ? `${trip.groupSize.min || 1}–${trip.groupSize.max}` : null;
 
+  const days = durationDays(trip);
+  const nights = Number.isInteger(trip.nights) ? trip.nights : null;
+  const duration = trip.duration
+    ? `${days} Day${days > 1 ? 's' : ''}${nights !== null ? ` · ${nights} Night${nights === 1 ? '' : 's'}` : ''}`
+    : null;
+
   const facts = [
-    { icon: Clock, label: 'Duration', value: trip.duration },
+    { icon: Clock, label: 'Duration', value: duration },
     { icon: Gauge, label: 'Difficulty', value: capitalize(trip.difficulty) },
     { icon: Users, label: 'Group size', value: groupSize },
     { icon: Route, label: 'Start → End', value: route },
     { icon: CalendarDays, label: 'Next departure', value: formatDate(trip.nextSlot) },
+    { icon: MapPinned, label: 'Pickup point', value: trip.pickupPoint, wide: true },
   ].filter((f) => f.value);
 
   return (
@@ -74,16 +83,26 @@ export default function TripOverview({ trip, onAgencyPress }) {
 
       {facts.length ? (
         <View style={styles.facts}>
-          {facts.map(({ icon: Icon, label, value }) => (
-            <View key={label} style={styles.fact}>
+          {facts.map(({ icon: Icon, label, value, wide }) => (
+            <View key={label} style={[styles.fact, wide && styles.factWide]}>
               <Icon size={16} strokeWidth={1.75} color={colors.textMuted} />
               <View style={styles.factText}>
                 <Text style={styles.factLabel}>{label}</Text>
-                <Text style={styles.factValue} numberOfLines={1}>
+                <Text style={styles.factValue} numberOfLines={wide ? 2 : 1}>
                   {value}
                 </Text>
               </View>
             </View>
+          ))}
+        </View>
+      ) : null}
+
+      {trip.tags?.length ? (
+        <View style={styles.tags}>
+          {trip.tags.map((t) => (
+            <Text key={t} style={styles.tag}>
+              {t}
+            </Text>
           ))}
         </View>
       ) : null}
@@ -97,9 +116,9 @@ function getStyles(colors) {
       marginBottom: SPACING.lg,
     },
     title: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 28,
-      letterSpacing: -0.4,
+      lineHeight: 34,
       color: colors.ink,
     },
     locationRow: {
@@ -109,8 +128,9 @@ function getStyles(colors) {
       marginTop: SPACING.xs,
     },
     location: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
     agencyRow: {
@@ -124,14 +144,16 @@ function getStyles(colors) {
       borderColor: colors.divider,
     },
     byLabel: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
     agencyName: {
       flexShrink: 1,
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
     spacer: {
@@ -152,17 +174,32 @@ function getStyles(colors) {
       gap: SPACING.sm,
       padding: SPACING.sm,
     },
+    factWide: { width: '100%' },
+    tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: SPACING.md },
+    tag: {
+      ...FONTS.semibold,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.text,
+      paddingHorizontal: SPACING.sm + 2,
+      paddingVertical: 5,
+      borderRadius: RADIUS.pill,
+      backgroundColor: colors.surfaceMuted,
+      overflow: 'hidden',
+    },
     factText: {
       flex: 1,
     },
     factLabel: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
     },
     factValue: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
       marginTop: 1,
     },

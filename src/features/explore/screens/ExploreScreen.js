@@ -13,6 +13,17 @@ import ExploreTripCard from '../components/ExploreTripCard';
 import ExploreTripCardSkeleton from '../components/ExploreTripCardSkeleton';
 import ExploreEmptyState from '../components/ExploreEmptyState';
 import { getEmptyState } from '../utils/exploreEmptyState';
+import TripRail from '../../../components/TripRail';
+import * as catalog from '../../../cache/catalog';
+
+/** Highest-rated trips that aren't already in the list, so the list never just ends. */
+function moreToExplore(shown, limit = 8) {
+  const ids = new Set(shown.map((t) => t._id));
+  return (catalog.peek('trips') || [])
+    .filter((t) => !ids.has(t._id))
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+    .slice(0, limit);
+}
 
 const SKELETON_COUNT = 3;
 // A place with this many trips or fewer also offers the rest of its region.
@@ -137,9 +148,25 @@ export default function ExploreScreen({ navigation, route }) {
               count={count}
               onPress={() => selectDestination(parentRegion)}
             />
+          ) : count > 0 && !browsing ? (
+            <TripRail
+              title="More to explore"
+              subtitle="Popular trips beyond this list"
+              trips={moreToExplore(filteredTrips)}
+              onOpen={openTrip}
+            />
           ) : null
         }
-        ListEmptyComponent={<ExploreEmptyState {...getEmptyState(explore)} />}
+        ListEmptyComponent={
+          <View>
+            <ExploreEmptyState {...getEmptyState(explore)} />
+            <TripRail
+              title="Travellers are loving these"
+              trips={moreToExplore([])}
+              onOpen={openTrip}
+            />
+          </View>
+        }
         contentContainerStyle={styles.listContent}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"

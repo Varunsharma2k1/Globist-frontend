@@ -43,18 +43,18 @@ function getStyles(colors) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontFamily: FONTS.heading, fontSize: 12, color: colors.text },
+    avatarText: { ...FONTS.heading, fontSize: 12, lineHeight: 16, color: colors.text },
     main: { flex: 1 },
-    meta: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
-    metaStrong: { fontFamily: FONTS.semibold, color: colors.text },
+    meta: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+    metaStrong: { ...FONTS.semibold, color: colors.text },
     text: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 22,
       color: colors.text,
       marginTop: 4,
     },
     likes: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
-    likesText: { fontFamily: FONTS.semibold, fontSize: 12, color: colors.textMuted },
+    likesText: { ...FONTS.semibold, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   });
 }

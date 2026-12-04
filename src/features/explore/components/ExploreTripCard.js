@@ -133,9 +133,9 @@ function getStyles(colors) {
     },
     title: {
       flex: 1,
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 18,
-      letterSpacing: -0.2,
+      lineHeight: 23,
       color: colors.ink,
     },
     metaRow: {
@@ -145,12 +145,13 @@ function getStyles(colors) {
       marginBottom: SPACING.sm,
     },
     meta: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
     desc: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 19,
       color: colors.textMuted,
@@ -179,27 +180,31 @@ function getStyles(colors) {
     },
     agencyName: {
       flexShrink: 1,
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
     },
     priceBlock: {
       alignItems: 'flex-end',
     },
     priceNote: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: 1,
     },
     price: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
     priceUnit: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
     },
   });

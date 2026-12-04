@@ -1,6 +1,18 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Heart, MessageCircle, UserPlus, Plane } from 'lucide-react-native';
+import {
+  Heart,
+  MessageCircle,
+  UserPlus,
+  Plane,
+  PartyPopper,
+  Flame,
+  CalendarCheck,
+  CalendarX,
+  Star,
+  UserX,
+  MessageSquareReply,
+} from 'lucide-react-native';
 import { getNotifications, markNotificationsRead } from '../../../api/notifications';
 import { refreshInboxBadge } from '../../../hooks/useInboxBadge';
 import { formatRelativeTime } from '../../reels/utils/reelFormat';
@@ -8,8 +20,41 @@ import { formatRelativeTime } from '../../reels/utils/reelFormat';
 const COPY = {
   like: { icon: Heart, tone: 'error', text: (n) => `${n.who} liked your tape${n.place}.` },
   comment: { icon: MessageCircle, tone: 'ink', text: (n) => `${n.who} commented: "${n.text}"` },
-  follow: { icon: UserPlus, tone: 'success', text: (n) => `${n.who} started following you.` },
-  booking: { icon: Plane, tone: 'verified', text: (n) => `Your trip is booked: ${n.text}.` },
+  follow: {
+    icon: UserPlus,
+    tone: 'success',
+    text: (n) => `${n.who} started following your travels.`,
+  },
+  booking: { icon: Plane, tone: 'verified', text: (n) => `You're going! ${n.text} is booked.` },
+  // Surprise moments: the server writes the full sentence.
+  milestone: { icon: PartyPopper, tone: 'accent', text: (n) => n.text },
+  trending: { icon: Flame, tone: 'error', text: (n) => n.text },
+  // Agency side: someone booked one of your trips.
+  new_booking: {
+    icon: CalendarCheck,
+    tone: 'success',
+    text: (n) => `New booking 🎉 ${n.who} booked ${n.text}.`,
+  },
+  booking_cancelled: {
+    icon: CalendarX,
+    tone: 'error',
+    text: (n) =>
+      `${n.who} cancelled your ${n.text} booking. Any points you used are back in your wallet.`,
+  },
+  // Traveller side: a trip just ended. Tapping opens the rating sheet.
+  rate_trip: { icon: Star, tone: 'accent', text: (n) => `How was ${n.text}? Tap to rate it ⭐` },
+  // Agency side: a traveller cancelled; their seats are back on sale.
+  traveller_cancelled: {
+    icon: UserX,
+    tone: 'error',
+    text: (n) => `${n.who} cancelled their ${n.text} booking. Their seats are free again.`,
+  },
+  // Traveller side: the agency answered their review.
+  rating_reply: {
+    icon: MessageSquareReply,
+    tone: 'ink',
+    text: (n) => `${n.who} replied to your review: “${n.text}”`,
+  },
 };
 
 /**
@@ -60,6 +105,14 @@ export function useNotifications(signedIn, colors) {
         time: formatRelativeTime(new Date(n.createdAt).getTime()),
         unread: !n.read,
         actor: n.actor,
+        rate:
+          n.type === 'rate_trip' && n.booking?._id
+            ? {
+                bookingId: String(n.booking._id),
+                tripName: n.booking.trip?.name || 'your trip',
+                agencyName: n.booking.agency?.name || '',
+              }
+            : null,
       };
     });
 

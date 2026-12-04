@@ -3,7 +3,6 @@ import { Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { getReelComments, postReelComment, deleteReelComment } from '../../../api/reels';
 import { useReelEngagement } from '../context/ReelEngagementContext';
-import haptics from '../../../utils/haptics';
 
 const isServerId = (id) => /^[a-f0-9]{24}$/.test(String(id || ''));
 
@@ -11,6 +10,7 @@ const isServerId = (id) => /^[a-f0-9]{24}$/.test(String(id || ''));
 const toRow = (c, meId) => ({
   id: c._id,
   author: c.user?.username ? `@${c.user.username}` : c.user?.name || 'Traveller',
+  user: c.user?._id ? c.user : null, // tap the author -> their profile
   text: c.text,
   createdAt: new Date(c.createdAt).getTime(),
   isOwn: Boolean(meId && String(c.user?._id) === meId),
@@ -59,10 +59,8 @@ export function useReelComments(reel, open) {
       setComments((prev) => [toRow(saved, meId), ...prev]);
       engagement?.bumpComments(reelId, 1);
       setCommentText('');
-      haptics.success();
       return true;
     } catch (error) {
-      haptics.error();
       Alert.alert("Couldn't post", error.response?.data?.message || 'Check your connection.');
       return false;
     } finally {

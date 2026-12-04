@@ -4,7 +4,7 @@ import { CheckCircle2, Film, Clock } from 'lucide-react-native';
 import Button from '../../../components/Button';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS } from '../../../theme';
-import { reelReward } from '../../wallet/utils/rewards';
+import { reelReward, rewardLabel } from '../../wallet/utils/rewards';
 import { formatDay } from '../../booking/utils/departures';
 
 /**
@@ -18,7 +18,8 @@ import { formatDay } from '../../booking/utils/departures';
 export default function TripRewardActions({ booking, onPostReel, onDemoComplete }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
-  const reward = `₹${reelReward(booking).toLocaleString('en-IN')}`;
+  const amount = reelReward(booking);
+  const reward = rewardLabel(amount);
 
   if (booking.status === 'confirmed') {
     return (
@@ -44,7 +45,9 @@ export default function TripRewardActions({ booking, onPostReel, onDemoComplete 
       <View style={[styles.wrap, styles.row]}>
         <CheckCircle2 size={14} color={colors.success} />
         <Text style={[styles.note, { color: colors.success }]}>
-          Reel posted · {reward} added to your wallet
+          {amount
+            ? `Tape posted · ${reward} added to your wallet`
+            : 'Tape posted · reward added to your wallet'}
         </Text>
       </View>
     );
@@ -72,11 +75,12 @@ function getStyles(colors) {
       borderTopColor: colors.divider,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    note: { flex: 1, fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
+    note: { flex: 1, ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
     demoLink: { marginTop: SPACING.xs, alignSelf: 'flex-start', paddingVertical: 4 },
     demoText: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       textDecorationLine: 'underline',
     },

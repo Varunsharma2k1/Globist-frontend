@@ -1,5 +1,21 @@
 import client from './client';
-import { CONFIG } from '../config';
+import { absoluteMediaUrl } from '../utils/mediaUrl';
+
+/**
+ * In local development the server returns media as paths ("/uploads/…"),
+ * never with a machine's address in them; they're made absolute here against
+ * whichever server the app is talking to (see config/env).
+ */
+const withMedia = (r) => ({
+  ...r,
+  mediaUrl: absoluteMediaUrl(r.mediaUrl),
+  hlsUrl: absoluteMediaUrl(r.hlsUrl),
+  thumbnailUrl: absoluteMediaUrl(r.thumbnailUrl),
+  user:
+    r.user && typeof r.user === 'object'
+      ? { ...r.user, avatar: absoluteMediaUrl(r.user.avatar) }
+      : r.user,
+});
 
 /**
  * Travel Reels API Service
@@ -20,23 +36,8 @@ import { CONFIG } from '../config';
 export const getReels = async () => {
   const response = await client.get('/reels', { params: { limit: 30 } });
   const reels = response.data.reels || response.data || [];
-  return reels
-    .filter((r) => Boolean(r.mediaUrl))
-    .map((r) => ({ ...r, mediaUrl: resolveMediaUrl(r.mediaUrl) }));
+  return reels.filter((r) => Boolean(r.mediaUrl)).map(withMedia);
 };
-
-/**
- * The server may return either a relative path (e.g. /uploads/reels/x.mp4)
- * or an already-absolute URL. The video player needs an absolute URL, so
- * relative paths are resolved against the API's own origin.
- * @param {string} mediaUrl
- * @returns {string}
- */
-function resolveMediaUrl(mediaUrl) {
-  if (!mediaUrl || !mediaUrl.startsWith('/')) return mediaUrl;
-  const origin = CONFIG.API_BASE_URL.replace(/\/api\/?$/, '');
-  return `${origin}${mediaUrl}`;
-}
 
 /** Like / unlike (both safe to repeat). @returns {Promise<{liked, likes}>} */
 export const likeReel = async (reelId) => (await client.put(`/reels/${reelId}/like`)).data;
@@ -56,22 +57,15 @@ export const deleteReelComment = (commentId) => client.delete(`/reels/comments/$
  */
 export const getAgencyReels = async (agencyId) => {
   const response = await client.get(`/reels/agency/${agencyId}`);
-  return (response.data || []).map((r) => ({ ...r, mediaUrl: resolveMediaUrl(r.mediaUrl) }));
+  return (response.data || []).map(withMedia);
 };
 
 /** Live map numbers from MongoDB: { tapes, spots } (spots = distinct tagged locations). */
 export const getTapeStats = async () => (await client.get('/reels/stats')).data;
 
 /** The signed-in user's own tapes, newest first (incl. still processing). */
-export const getMyReels = async () =>
-  ((await client.get('/reels/mine')).data || []).map((r) => ({
-    ...r,
-    mediaUrl: resolveMediaUrl(r.mediaUrl),
-  }));
+export const getMyReels = async () => ((await client.get('/reels/mine')).data || []).map(withMedia);
 
 /** Someone's public tapes, newest first (their profile grid). */
 export const getUserReels = async (userId) =>
-  ((await client.get(`/reels/user/${userId}`)).data || []).map((r) => ({
-    ...r,
-    mediaUrl: resolveMediaUrl(r.mediaUrl),
-  }));
+  ((await client.get(`/reels/user/${userId}`)).data || []).map(withMedia);

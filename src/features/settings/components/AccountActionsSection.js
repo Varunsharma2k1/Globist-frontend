@@ -89,8 +89,9 @@ function getStyles(colors) {
       elevation: 2,
     },
     actionBtnText: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
   });

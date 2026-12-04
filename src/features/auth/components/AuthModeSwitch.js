@@ -24,13 +24,15 @@ function getStyles(colors) {
       alignItems: 'center',
     },
     switchText: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
     },
     switchHighlight: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
   });

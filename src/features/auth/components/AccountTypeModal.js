@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { Compass, Building2, Check } from 'lucide-react-native';
 import Button from '../../../components/Button';
 import { useAuth } from '../../../hooks/useAuth';
@@ -49,12 +49,10 @@ export default function AccountTypeModal() {
   };
 
   return (
-    <Modal
-      visible={Boolean(user?.needsAccountType)}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-    >
+    // An in-app overlay, not a <Modal>: a native Modal opened while the
+    // sign-in sheet is still closing can end up invisible on Android while
+    // still swallowing every touch, which froze the app after sign-up.
+    <View style={StyleSheet.absoluteFill} pointerEvents={user?.needsAccountType ? 'auto' : 'none'}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <Text style={styles.title}>
@@ -93,7 +91,7 @@ export default function AccountTypeModal() {
           />
         </View>
       </View>
-    </Modal>
+    </View>
   );
 }
 
@@ -114,13 +112,15 @@ function getStyles(colors) {
       alignSelf: 'center',
     },
     title: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.text,
     },
     subtitle: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       marginTop: SPACING.xs,
       marginBottom: SPACING.lg,
@@ -154,13 +154,15 @@ function getStyles(colors) {
       flex: 1,
     },
     optionLabel: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
     },
     optionDesc: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: 2,
     },

@@ -5,7 +5,8 @@ import * as tokenStore from '../../../api/tokenStore';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { publishReel } from '../../../api';
-import haptics from '../../../utils/haptics';
+import { requestRatingCheck } from '../../ratings/components/RatingGate';
+import { goHome } from '../../../navigation/navigationRef';
 
 const STAGE_LABEL = {
   uploading: 'Uploading video…',
@@ -132,18 +133,20 @@ export function usePostReelForm(navigation, initialBookingId) {
       });
 
       const stillProcessing = backendReel?.status === 'processing';
-      haptics.success();
-      Alert.alert(
-        stillProcessing ? 'Tape uploaded!' : 'Tape published!',
-        stillProcessing
-          ? "It's still processing and will show up in the feed in a minute."
-          : reward
-            ? `Thanks for tagging ${linkedBooking.agency?.name || 'the agency'}. ₹${reward.toLocaleString('en-IN')} has been added to your wallet.`
-            : 'Your tape is live in the feed.',
-        [{ text: 'OK', onPress: () => navigation.goBack() }]
-      );
+      const posted = stillProcessing
+        ? 'Tape uploaded! It shows in the feed in a minute.'
+        : 'Tape published!';
+      if (linkedBooking?.backendId) {
+        // A tape from a trip: rating that trip (stars + comment) is required
+        // before carrying on; then home. RatingGate shows the sheet.
+        const earned = reward ? ` ₹${reward.toLocaleString('en-IN')} added to your wallet.` : '';
+        requestRatingCheck({ intro: `${posted}${earned}`, onDone: goHome });
+      } else {
+        Alert.alert(posted, stillProcessing ? '' : 'Your tape is live in the feed.', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      }
     } catch (error) {
-      haptics.error();
       Alert.alert("Couldn't post tape", error.message || 'Please try again.');
     } finally {
       setLoading(false);

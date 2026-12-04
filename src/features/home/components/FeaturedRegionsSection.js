@@ -43,8 +43,9 @@ export default function FeaturedRegionsSection({ regions, loading, navigation })
 function getStyles(colors) {
   return StyleSheet.create({
     seeAll: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
     horizontalScroll: {

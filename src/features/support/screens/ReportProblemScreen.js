@@ -8,7 +8,6 @@ import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView
 import { client } from '../../../api';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
-import haptics from '../../../utils/haptics';
 import { APP_VERSION } from '../../settings/data/settingsGroups';
 import { SPACING, LAYOUT, FONTS, RADIUS } from '../../../theme';
 
@@ -46,12 +45,10 @@ export default function ReportProblemScreen({ navigation }) {
         platform: Platform.OS,
         appVersion: APP_VERSION,
       });
-      haptics.success();
       Alert.alert('Report sent', data.message, [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } catch (error) {
-      haptics.error();
       Alert.alert(
         "Couldn't send",
         error.response?.data?.message || 'Check your connection and try again.'
@@ -76,7 +73,6 @@ export default function ReportProblemScreen({ navigation }) {
               <Pressable
                 key={c.key}
                 onPress={() => {
-                  haptics.select();
                   setCategory(c.key);
                 }}
                 style={[styles.chip, active && styles.chipOn]}
@@ -136,7 +132,13 @@ function getStyles(colors) {
       maxWidth: LAYOUT.contentMaxWidth,
       alignSelf: 'center',
     },
-    label: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink, marginBottom: SPACING.sm },
+    label: {
+      ...FONTS.heading,
+      fontSize: 14,
+      lineHeight: 19,
+      color: colors.ink,
+      marginBottom: SPACING.sm,
+    },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.lg },
     chip: {
       paddingHorizontal: SPACING.md,
@@ -145,15 +147,16 @@ function getStyles(colors) {
       backgroundColor: colors.surfaceMuted,
     },
     chipOn: { backgroundColor: colors.ink },
-    chipText: { fontFamily: FONTS.heading, fontSize: 12, color: colors.ink },
+    chipText: { ...FONTS.heading, fontSize: 12, lineHeight: 16, color: colors.ink },
     counter: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       textAlign: 'right',
       marginTop: -SPACING.sm,
       marginBottom: SPACING.sm,
     },
-    note: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
+    note: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
   });
 }

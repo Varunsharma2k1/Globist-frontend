@@ -126,8 +126,9 @@ const styles = StyleSheet.create({
     marginRight: SPACING.sm,
   },
   avatarText: {
-    fontFamily: FONTS.bold,
+    ...FONTS.bold,
     fontSize: 14,
+    lineHeight: 19,
     color: '#FFFFFF',
   },
   tierBadgeWrap: {
@@ -148,15 +149,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.15)',
   },
   followText: {
-    fontFamily: FONTS.heading,
+    ...FONTS.heading,
     fontSize: 12,
+    lineHeight: 16,
     color: '#FFFFFF',
   },
   followingText: {
     color: 'rgba(255,255,255,0.8)',
   },
   caption: {
-    fontFamily: FONTS.body,
+    ...FONTS.body,
     fontSize: 14,
     color: '#FFFFFF',
     marginBottom: SPACING.sm,
@@ -178,8 +180,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   metaText: {
-    fontFamily: FONTS.body,
+    ...FONTS.body,
     fontSize: 12,
+    lineHeight: 16,
     color: 'rgba(255,255,255,0.8)',
     flexShrink: 1,
     ...TEXT_SHADOW,

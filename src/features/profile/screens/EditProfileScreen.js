@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Image, Pressable, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, Alert, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../../components/Header';
 import Input from '../../../components/Input';
@@ -8,9 +8,6 @@ import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView
 import { updateProfile } from '../../../api/auth';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
-import haptics from '../../../utils/haptics';
-import { absoluteMediaUrl } from '../../../utils/mediaUrl';
-import { useAvatarPicker } from '../hooks/useAvatarPicker';
 import { SPACING, LAYOUT, FONTS } from '../../../theme';
 
 const BIO_MAX = 160;
@@ -27,7 +24,6 @@ export default function EditProfileScreen({ navigation }) {
   const [username, setUsername] = useState(user?.username || '');
   const [website, setWebsite] = useState(user?.website || '');
   const [saving, setSaving] = useState(false);
-  const avatar = useAvatarPicker();
 
   const save = async () => {
     if (!name.trim()) {
@@ -43,10 +39,8 @@ export default function EditProfileScreen({ navigation }) {
       });
       const { wishlist, ...rest } = updated;
       await updateUser(rest);
-      haptics.success();
       navigation.goBack();
     } catch (error) {
-      haptics.error();
       Alert.alert(
         "Couldn't save",
         error.response?.data?.message || 'Check your connection and try again.'
@@ -134,7 +128,7 @@ function getStyles(colors) {
       justifyContent: 'center',
       overflow: 'hidden',
     },
-    photoInitial: { fontFamily: FONTS.heading, fontSize: 28, color: colors.ink },
+    photoInitial: { ...FONTS.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
     photoBusy: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: 'rgba(0,0,0,0.35)',
@@ -142,21 +136,24 @@ function getStyles(colors) {
       justifyContent: 'center',
     },
     photoLink: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
       marginTop: SPACING.sm,
     },
     hint: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: -SPACING.sm,
       marginBottom: SPACING.sm,
     },
     counter: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       textAlign: 'right',
       marginTop: -SPACING.sm,

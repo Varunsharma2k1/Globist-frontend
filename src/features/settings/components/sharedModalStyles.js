@@ -19,12 +19,13 @@ export function getSharedModalStyles(colors) {
       gap: SPACING.sm + 2,
     },
     modalTitle: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
+      lineHeight: 23,
       color: colors.ink,
     },
     modalBody: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       color: colors.textMuted,
       lineHeight: 19,

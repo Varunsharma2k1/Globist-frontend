@@ -15,6 +15,7 @@ import { SendHorizontal, BadgeCheck } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import { useTheme } from '../../../hooks/useTheme';
 import { useChat } from '../../../hooks/useChat';
+import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { SPACING } from '../../../theme';
 import { getStyles } from '../styles';
 import MessageBubble from '../components/MessageBubble';
@@ -38,6 +39,7 @@ export default function ChatThreadScreen({ route, navigation }) {
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
   const chat = useChat();
+  const openPerson = useOpenProfile();
   const { userId, subscribe, sendMessage, markRead, sendTyping, typing, online, connected } = chat;
 
   const params = route.params || {};
@@ -251,7 +253,7 @@ export default function ChatThreadScreen({ route, navigation }) {
   const openProfile = agencyRef?._id
     ? () => navigation.push('AgencyProfile', { agency: agencyRef })
     : other?._id
-      ? () => navigation.push('CreatorProfile', { creator: other })
+      ? () => openPerson(other)
       : undefined;
 
   return (

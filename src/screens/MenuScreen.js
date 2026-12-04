@@ -7,29 +7,39 @@ import Card from '../components/Card';
 import { SPACING, FONTS, LAYOUT } from '../theme';
 import { useTheme } from '../hooks/useTheme';
 import { useRequireAuth } from '../hooks/useRequireAuth';
+import { useAuth } from '../hooks/useAuth';
 
 export default function MenuScreen({ navigation }) {
   const { colors, typography } = useTheme();
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
   const { requireAuth } = useRequireAuth(navigation);
+  const { user } = useAuth();
+  const isAgency = user?.role === 'agency';
   const menuItems = [
     { icon: Film, title: 'Explore Tapes Feed', action: () => navigation.navigate('Reels') },
     { icon: Compass, title: 'Discover Destinations', action: () => navigation.navigate('Explore') },
-    { icon: Briefcase, title: 'My Booked Trips', action: () => navigation.navigate('ProfileTrips', { kind: 'booked' }) },
-    {
+    // Agencies don't post tapes, and don't book trips.
+    !isAgency && {
+      icon: Briefcase,
+      title: 'My Booked Trips',
+      action: () => navigation.navigate('ProfileTrips', { kind: 'booked' }),
+    },
+    !isAgency && {
       icon: Video,
       title: 'Post a Travel Tape',
       action: () => requireAuth({ name: 'PostReel' }) && navigation.navigate('PostReel'),
     },
     { icon: Phone, title: 'Customer Support & FAQ', action: () => {} },
     { icon: Lock, title: 'Privacy Policy & Terms', action: () => {} },
-  ];
+  ].filter(Boolean);
 
   return (
     <View style={styles.container}>
       <Header title="Settings & Menu" onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: SPACING.lg + insets.bottom }]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: SPACING.lg + insets.bottom }]}
+      >
         <Text style={[typography.h3, { marginBottom: SPACING.md }]}>App Navigation</Text>
 
         {menuItems.map((item, index) => {
@@ -56,45 +66,48 @@ export default function MenuScreen({ navigation }) {
 
 function getStyles(colors) {
   return StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: SPACING.lg,
-    width: '100%',
-    maxWidth: LAYOUT.contentMaxWidth,
-    alignSelf: 'center',
-  },
-  menuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  menuLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  itemTitle: {
-    fontFamily: FONTS.semibold,
-    fontSize: 14,
-    color: colors.ink,
-  },
-  footer: {
-    marginTop: SPACING.xl,
-    alignItems: 'center',
-  },
-  versionText: {
-    fontFamily: FONTS.semibold,
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  platformText: {
-    fontFamily: FONTS.body,
-    fontSize: 12,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      padding: SPACING.lg,
+      width: '100%',
+      maxWidth: LAYOUT.contentMaxWidth,
+      alignSelf: 'center',
+    },
+    menuRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    menuLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SPACING.sm,
+    },
+    itemTitle: {
+      ...FONTS.semibold,
+      fontSize: 14,
+      lineHeight: 19,
+      color: colors.ink,
+    },
+    footer: {
+      marginTop: SPACING.xl,
+      alignItems: 'center',
+    },
+    versionText: {
+      ...FONTS.semibold,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+    },
+    platformText: {
+      ...FONTS.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
   });
 }

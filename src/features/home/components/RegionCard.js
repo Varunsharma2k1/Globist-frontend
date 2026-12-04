@@ -22,13 +22,15 @@ function RegionHero({ region }) {
     <View style={styles.regionImage}>
       <View style={[styles.regionGradientTop, { backgroundColor: palette[0] }]} />
       <View style={[styles.regionGradientBottom, { backgroundColor: palette[1] }]} />
-      {source ? <Image
+      {source ? (
+        <Image
           source={source}
           style={styles.regionImageAsset}
           contentFit="cover"
           cachePolicy="memory-disk"
           transition={200}
-        /> : null}
+        />
+      ) : null}
       <View style={styles.regionImageOverlay} />
     </View>
   );
@@ -129,40 +131,46 @@ function getCardStyles(colors) {
       borderRadius: RADIUS.pill,
     },
     regionPillText: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.white,
       letterSpacing: 0.4,
     },
     regionName: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
       paddingHorizontal: SPACING.xs,
     },
     regionState: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginBottom: 2,
       paddingHorizontal: SPACING.xs,
     },
     regionTagline: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginBottom: SPACING.xs,
       paddingHorizontal: SPACING.xs,
     },
     regionPrice: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
       paddingHorizontal: SPACING.xs,
     },
     regionPriceMuted: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       paddingHorizontal: SPACING.xs,
     },

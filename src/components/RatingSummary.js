@@ -46,17 +46,19 @@ function getStyles(colors) {
       paddingTop: 3,
     },
     ratingText: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
     },
     reviewCount: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       color: colors.textMuted,
     },
     newBadge: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       paddingTop: 3,
     },

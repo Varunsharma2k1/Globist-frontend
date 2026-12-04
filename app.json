@@ -41,7 +41,8 @@
           "hidden": true
         }
       ],
-      "expo-image"
+      "expo-image",
+      "@react-native-community/datetimepicker"
     ],
     "icon": "./assets/images/icon.png",
     "web": {

@@ -31,8 +31,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
   },
   emptyText: {
-    fontFamily: FONTS.body,
+    ...FONTS.body,
     fontSize: 14,
+    lineHeight: 19,
     color: 'rgba(255,255,255,0.7)',
     textAlign: 'center',
   },
@@ -44,8 +45,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   retryText: {
-    fontFamily: FONTS.heading,
+    ...FONTS.heading,
     fontSize: 14,
+    lineHeight: 19,
     color: '#161311',
   },
 });

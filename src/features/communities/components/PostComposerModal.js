@@ -117,10 +117,10 @@ function getStyles(colors) {
       paddingBottom: SPACING.xl,
     },
     headRow: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.md },
-    heading: { fontFamily: FONTS.heading, fontSize: 18, color: colors.ink },
-    sub: { fontFamily: FONTS.body, fontSize: 14, color: colors.textMuted, marginTop: 2 },
+    heading: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
+    sub: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.textMuted, marginTop: 2 },
     titleInput: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 18,
       color: colors.ink,
       backgroundColor: colors.surfaceMuted,
@@ -129,7 +129,7 @@ function getStyles(colors) {
       paddingVertical: SPACING.md,
     },
     bodyInput: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       color: colors.text,
       backgroundColor: colors.surfaceMuted,
@@ -142,14 +142,15 @@ function getStyles(colors) {
       marginTop: SPACING.sm,
     },
     label: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
       marginTop: SPACING.md,
       marginBottom: SPACING.xs,
     },
     flairRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
     chip: { paddingHorizontal: SPACING.md, paddingVertical: 7, borderRadius: RADIUS.pill },
-    chipText: { fontFamily: FONTS.semibold, fontSize: 14 },
+    chipText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19 },
   });
 }

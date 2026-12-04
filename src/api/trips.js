@@ -80,3 +80,7 @@ export const toggleWishlist = async (tripId) =>
 /** DEMO ONLY (server refuses in production): ends one of my trips now. */
 export const demoCompleteBooking = async (bookingId) =>
   (await client.post(`/bookings/${bookingId}/demo-complete`)).data;
+
+/** Cancel one of my upcoming bookings (server id). Seats go back to the agency. */
+export const cancelMyBooking = async (bookingId) =>
+  normalizeBooking((await client.patch(`/bookings/${bookingId}/cancel`)).data.booking);

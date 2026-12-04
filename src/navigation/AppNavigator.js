@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useReducedMotion } from '../theme/apple';
 
-import SplashScreen from '../screens/SplashScreen';
+import SplashScreen, { SPLASH_EXIT_MS } from '../screens/SplashScreen';
 import AuthScreen from '../screens/AuthScreen';
 import ForgotPasswordScreen from '../features/auth/screens/ForgotPasswordScreen';
 import EditProfileScreen from '../features/profile/screens/EditProfileScreen';
@@ -23,6 +25,9 @@ import ProfileTripsScreen from '../features/profile/screens/ProfileTripsScreen';
 import MyReelsScreen from '../features/profile/screens/MyReelsScreen';
 import ReelViewerScreen from '../features/profile/screens/ReelViewerScreen';
 import AgencyPackagesScreen from '../features/agency/screens/AgencyPackagesScreen';
+import AgencySetupScreen from '../features/agency/screens/AgencySetupScreen';
+import AgencyTripEditorScreen from '../features/agency/screens/AgencyTripEditorScreen';
+import AgencyBookingsScreen from '../features/agency/screens/AgencyBookingsScreen';
 import CommunitiesScreen from '../features/communities/screens/CommunitiesScreen';
 import CommunityDetailScreen from '../features/communities/screens/CommunityDetailScreen';
 import PostDetailScreen from '../features/communities/screens/PostDetailScreen';
@@ -36,6 +41,23 @@ import { useAuth } from '../hooks/useAuth';
 
 const Stack = createNativeStackNavigator();
 
+// The splash is on screen for exactly 2.5 s, loaded or not: the intro, then
+// its zoom into purple (SPLASH_EXIT_MS). Home keeps preloading behind it
+// (prepareHome, started in App.js) and finishes on screen if it needs longer.
+const SPLASH_TOTAL_MS = 2500;
+
+// iOS: the system push (new screen slides over, the old one drifts back a
+// little and dims; swipe from the left edge to go back). Android: the same
+// iOS-style push from react-native-screens instead of Material's full slide.
+const PUSH = Platform.select({ ios: 'default', android: 'ios_from_right' });
+// Things you create or sign in to rise as a sheet, like iOS compose screens.
+const SHEET = {
+  presentation: Platform.OS === 'ios' ? 'modal' : 'card',
+  animation: 'slide_from_bottom',
+};
+// Full-screen media fades in, like opening a photo.
+const MEDIA = { animation: 'fade', animationDuration: 220 };
+
 /**
  * The app opens straight into the tabs — there is no sign-in gate. Without
  * a session the user is a guest (`user.isGuest`, see AuthContext), and
@@ -45,23 +67,44 @@ const Stack = createNativeStackNavigator();
  */
 export default function AppNavigator() {
   const { user, loading } = useAuth();
+  // Launch: a fixed 2.5 s splash (see SPLASH_TOTAL_MS).
+  const [splashTimeUp, setSplashTimeUp] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const finishIntro = useCallback(() => setIntroDone(true), []);
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashTimeUp(true), SPLASH_TOTAL_MS - SPLASH_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const reduceMotion = useReducedMotion(); // Reduce Motion: quick cross-fades only
 
   return (
     <>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
-          animation: 'slide_from_right',
+          animation: reduceMotion ? 'fade' : PUSH,
+          animationDuration: 350, // iOS only; Android uses the system timing
+          gestureEnabled: true,
         }}
       >
-        {loading ? (
-          <Stack.Screen name="Splash" component={SplashScreen} />
+        {loading || !introDone ? (
+          <Stack.Screen name="Splash">
+            {() => <SplashScreen ready={splashTimeUp && !loading} onDone={finishIntro} />}
+          </Stack.Screen>
         ) : (
           <Stack.Group>
-            <Stack.Screen name="MainTabs" component={BottomTabNavigator} />
+            <Stack.Screen
+              name="MainTabs"
+              component={BottomTabNavigator}
+              options={{ animation: 'fade' }} // splash -> app
+            />
             <Stack.Screen name="TripDetail" component={TripDetailScreen} />
             <Stack.Screen name="Booking" component={BookingScreen} />
-            <Stack.Screen name="PostReel" component={PostReelScreen} />
+            <Stack.Screen
+              name="PostReel"
+              component={PostReelScreen}
+              options={reduceMotion ? undefined : SHEET}
+            />
             <Stack.Screen name="Menu" component={MenuScreen} />
             <Stack.Screen name="CreatorProfile" component={CreatorProfileScreen} />
             <Stack.Screen name="AgencyProfile" component={AgencyProfileScreen} />
@@ -71,8 +114,11 @@ export default function AppNavigator() {
             <Stack.Screen name="CommunityDetail" component={CommunityDetailScreen} />
             <Stack.Screen name="PostDetail" component={PostDetailScreen} />
             <Stack.Screen name="MyReels" component={MyReelsScreen} />
-            <Stack.Screen name="ReelViewer" component={ReelViewerScreen} />
+            <Stack.Screen name="ReelViewer" component={ReelViewerScreen} options={MEDIA} />
             <Stack.Screen name="AgencyPackages" component={AgencyPackagesScreen} />
+            <Stack.Screen name="AgencySetup" component={AgencySetupScreen} />
+            <Stack.Screen name="AgencyTripEditor" component={AgencyTripEditorScreen} />
+            <Stack.Screen name="AgencyBookings" component={AgencyBookingsScreen} />
             <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} />
             <Stack.Screen name="Invoice" component={InvoiceScreen} />
             <Stack.Screen name="Wallet" component={WalletScreen} />
@@ -86,11 +132,7 @@ export default function AppNavigator() {
             <Stack.Screen name="Legal" component={LegalScreen} />
             <Stack.Screen name="About" component={AboutScreen} />
             {/* Sign-in sheet for guests (see useRequireAuth). */}
-            <Stack.Screen
-              name="Auth"
-              component={AuthScreen}
-              options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
-            />
+            <Stack.Screen name="Auth" component={AuthScreen} options={SHEET} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           </Stack.Group>
         )}

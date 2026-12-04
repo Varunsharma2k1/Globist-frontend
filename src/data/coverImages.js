@@ -1,3 +1,5 @@
+import { absoluteMediaUrl } from '../utils/mediaUrl';
+
 /**
  * Cover photos for Explore trip cards and destination tiles.
  *
@@ -67,6 +69,7 @@ function hashString(str) {
 
 export function getCoverImage(item) {
   if (!item) return null;
+  if (item.photos?.length) return absoluteMediaUrl(item.photos[0]); // agency's own cover
   if (item.imageUrl) return item.imageUrl;
   const pool = PHOTOS[item.imageType] || PHOTOS.mountain;
   const seed = String(item._id || item.title || item.name || '');

@@ -24,4 +24,3 @@ export function withTripExtras(trip) {
   if (trip.occupancyPricing?.length) return trip;
   return { ...trip, occupancyPricing: deriveOccupancyPricing(trip) };
 }
-

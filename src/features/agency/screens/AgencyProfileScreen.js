@@ -1,13 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import Skeleton from '../../../components/Skeleton';
+import FadeIn from '../../../components/FadeIn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../hooks/useTheme';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import Button from '../../../components/Button';
 import KeyboardAwareScrollView from '../../../components/KeyboardAwareScrollView';
-import { useAuth } from '../../../hooks/useAuth';
 import { SPACING, LAYOUT } from '../../../theme';
 import { useAgencyProfile } from '../hooks/useAgencyProfile';
+import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useAgencyReels } from '../hooks/useAgencyReels';
 import { splitTrips } from '../utils/agencyProfile';
 import AgencyHero from '../components/AgencyHero';
@@ -15,36 +17,24 @@ import AgencyAbout from '../components/AgencyAbout';
 import AgencyTrips from '../components/AgencyTrips';
 import AgencyTabs from '../components/AgencyTabs';
 import AgencyTapesGrid from '../components/AgencyTapesGrid';
-import AgencyComments from '../components/AgencyComments';
-import AgencyEditModal from '../components/AgencyEditModal';
+import AgencyRatings from '../../ratings/components/AgencyRatings';
 
 /**
  * Public profile of a travel agency: photo header, verified status, rating,
  * short note and a Message button, then Instagram-style tabs: Trips
  * (upcoming + organised), Tapes (grid of traveller tapes from verified
- * bookings) and Reviews (visitor comments). Agencies get an
- * Edit button to update their own details. Data lives in useAgencyProfile.
+ * bookings) and Reviews (star ratings from finished trips; the agency can
+ * reply). The owner gets an
+ * Edit button that opens their business profile (AgencySetup). Data lives in useAgencyProfile.
  */
 export default function AgencyProfileScreen({ route, navigation }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { agency: routeAgency } = route.params || {};
   const base = useMemo(() => routeAgency || {}, [routeAgency]);
-  const {
-    agency,
-    trips,
-    loading,
-    comments,
-    commentsTotal,
-    canReview,
-    canEdit,
-    saveProfile,
-    addComment,
-    removeComment,
-  } = useAgencyProfile(base);
-  const { user } = useAuth();
+  const { agency, trips, loading, canEdit } = useAgencyProfile(base);
+  const openProfile = useOpenProfile();
   const reels = useAgencyReels(base);
-  const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState('trips');
   const { requireAuth } = useRequireAuth(navigation);
   const { upcoming, others } = useMemo(() => splitTrips(trips), [trips]);
@@ -59,7 +49,8 @@ export default function AgencyProfileScreen({ route, navigation }) {
           agency={agency}
           imageType={trips[0]?.imageType}
           onBack={() => navigation.goBack()}
-          onEdit={canEdit ? () => setEditing(true) : undefined}
+          // Owners edit their business profile on the server.
+          onEdit={canEdit ? () => navigation.navigate('AgencySetup') : undefined}
         />
         <View style={[styles.content, styles.headerBody]}>
           <AgencyAbout agency={agency} tapesCount={reels.length} />
@@ -82,15 +73,20 @@ export default function AgencyProfileScreen({ route, navigation }) {
         {tab === 'trips' && (
           <View style={[styles.content, styles.tabBody]}>
             {loading ? (
-              <ActivityIndicator color={colors.ink} style={styles.loader} />
+              <View style={styles.loader}>
+                <Skeleton width="100%" height={120} />
+                <Skeleton width="100%" height={120} />
+              </View>
             ) : (
-              <AgencyTrips
-                upcoming={upcoming}
-                others={others}
-                onOpenTrip={(trip) =>
-                  navigation.navigate('TripDetail', { tripId: trip._id, title: trip.title })
-                }
-              />
+              <FadeIn>
+                <AgencyTrips
+                  upcoming={upcoming}
+                  others={others}
+                  onOpenTrip={(trip) =>
+                    navigation.navigate('TripDetail', { tripId: trip._id, title: trip.title })
+                  }
+                />
+              </FadeIn>
             )}
           </View>
         )}
@@ -107,25 +103,16 @@ export default function AgencyProfileScreen({ route, navigation }) {
 
         {tab === 'reviews' && (
           <View style={[styles.content, styles.tabBody]}>
-            <AgencyComments
-              comments={comments}
-              total={commentsTotal}
-              canReview={canReview}
-              currentUserId={user && !user.isGuest ? user._id : null}
-              onPost={addComment}
-              onDelete={removeComment}
-              ensureSignedIn={() => requireAuth({ name: 'AgencyProfile', params: { agency } })}
+            {/* Only travellers who finished a trip with this agency can review it. */}
+            <AgencyRatings
+              agencyId={agency?._id}
+              agencyName={agency?.name}
+              isOwner={canEdit}
+              onOpenUser={openProfile}
             />
           </View>
         )}
       </KeyboardAwareScrollView>
-
-      <AgencyEditModal
-        visible={editing}
-        agency={agency}
-        onSave={saveProfile}
-        onClose={() => setEditing(false)}
-      />
     </View>
   );
 }
@@ -138,7 +125,7 @@ const styles = StyleSheet.create({
     maxWidth: LAYOUT.contentMaxWidth,
     alignSelf: 'center',
   },
-  loader: { marginVertical: SPACING.lg },
+  loader: { gap: SPACING.md, marginVertical: SPACING.lg },
   headerBody: { paddingTop: SPACING.sm },
   tabBody: { paddingTop: SPACING.md },
   tabBodyFlush: { paddingTop: 2 },

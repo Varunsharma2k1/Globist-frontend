@@ -5,7 +5,6 @@ import JoinButton from './JoinButton';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 import { compact, membersLabel } from '../utils/format';
-import haptics from '../../../utils/haptics';
 import { useTopInset } from '../../../hooks/useTopInset';
 
 const SORTS = [
@@ -61,8 +60,7 @@ export default function CommunityHeader({
         </View>
         <Text style={styles.name}>{community.name}</Text>
         <Text style={styles.stats}>
-          c/{community.handle} ·{' '}
-          <Text style={styles.statsStrong}>{membersLabel(members)}</Text>
+          c/{community.handle} · <Text style={styles.statsStrong}>{membersLabel(members)}</Text>
           {online > 0 ? (
             <>
               {' · '}
@@ -86,7 +84,10 @@ export default function CommunityHeader({
 
 function SortSwitch({ sort, onSort, colors, styles }) {
   const [width, setWidth] = useState(0);
-  const index = Math.max(0, SORTS.findIndex((x) => x.key === sort));
+  const index = Math.max(
+    0,
+    SORTS.findIndex((x) => x.key === sort)
+  );
   const pos = useRef(new Animated.Value(index)).current;
   const itemW = width ? (width - 8) / SORTS.length : 0;
 
@@ -132,7 +133,6 @@ function SortSwitch({ sort, onSort, colors, styles }) {
             key={key}
             onPress={() => {
               if (active) return;
-              haptics.select();
               onSort(key);
             }}
             style={styles.segmentItem}
@@ -191,22 +191,22 @@ function getStyles(colors) {
     },
     joinWrap: { paddingBottom: 4 },
     name: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 28,
       lineHeight: 34,
-      letterSpacing: -0.5,
       color: colors.ink,
       marginTop: SPACING.md,
     },
     stats: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       marginTop: SPACING.xs,
     },
-    statsStrong: { fontFamily: FONTS.semibold, color: colors.text },
+    statsStrong: { ...FONTS.semibold, color: colors.text },
     about: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 20,
       color: colors.text,
@@ -248,10 +248,11 @@ function getStyles(colors) {
       shadowRadius: 6,
       elevation: 1,
     },
-    sortText: { fontFamily: FONTS.semibold, fontSize: 14 },
+    sortText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19 },
     sortHint: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: SPACING.sm,
       textAlign: 'center',

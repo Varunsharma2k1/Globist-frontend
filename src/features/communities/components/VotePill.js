@@ -4,7 +4,6 @@ import { ArrowBigUp, ArrowBigDown } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 import { compact } from '../utils/format';
-import haptics from '../../../utils/haptics';
 
 /** Reddit-style up / down vote pill. `vote` is 1, -1 or 0. */
 export default function VotePill({ score, vote, onVote }) {
@@ -17,7 +16,6 @@ export default function VotePill({ score, vote, onVote }) {
     <View style={[styles.pill, { backgroundColor: colors.surfaceMuted }]}>
       <Pressable
         onPress={() => {
-          haptics.select();
           onVote(1);
         }}
         hitSlop={6}
@@ -32,7 +30,6 @@ export default function VotePill({ score, vote, onVote }) {
       <Text style={[styles.score, { color: accent }]}>{compact(score)}</Text>
       <Pressable
         onPress={() => {
-          haptics.select();
           onVote(-1);
         }}
         hitSlop={6}
@@ -57,5 +54,5 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: RADIUS.pill,
   },
-  score: { fontFamily: FONTS.heading, fontSize: 14, minWidth: 22, textAlign: 'center' },
+  score: { ...FONTS.heading, fontSize: 14, lineHeight: 19, minWidth: 22, textAlign: 'center' },
 });

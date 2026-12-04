@@ -43,7 +43,7 @@ function getStyles(colors) {
       backgroundColor: colors.successBg,
       marginBottom: SPACING.md,
     },
-    title: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
-    sub: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    title: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
+    sub: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2 },
   });
 }

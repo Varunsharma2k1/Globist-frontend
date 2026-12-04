@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
   },
   compact: { paddingHorizontal: SPACING.md, paddingVertical: 6 },
-  text: { fontFamily: FONTS.heading, fontSize: 14 },
-  textCompact: { fontSize: 12 },
+  text: { ...FONTS.heading, fontSize: 14, lineHeight: 19 },
+  textCompact: { fontSize: 12, lineHeight: 16 },
 });

@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { useReelEngagement } from '../context/ReelEngagementContext';
-import haptics from '../../../utils/haptics';
 
 /**
  * Like state for one tape, saved on the server (see ReelEngagementContext).
@@ -33,13 +32,11 @@ export function useReelLike(reel) {
   );
 
   const handleLike = useCallback(() => {
-    if (!liked) haptics.impact();
     set(!liked);
   }, [liked, set]);
 
   // Double-tap only ever likes (never unlikes), matching Instagram.
   const likeOnce = useCallback(() => {
-    haptics.impact();
     return set(true);
   }, [set]);
 

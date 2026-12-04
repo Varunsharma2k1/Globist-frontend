@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearTaste } from '../features/taste/taste';
 import { STORAGE_KEYS } from '../config';
 import {
   loginUser,
@@ -58,6 +59,7 @@ export const AuthProvider = ({ children }) => {
   const clearSession = async () => {
     await tokenStore.clear();
     await AsyncStorage.multiRemove([...LEGACY_TOKEN_KEYS, STORAGE_KEYS.USER_INFO]);
+    await clearTaste(); // the next person on this phone starts fresh
     setUser(GUEST_USER);
   };
 

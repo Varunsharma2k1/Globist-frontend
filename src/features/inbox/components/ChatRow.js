@@ -34,7 +34,7 @@ export default function ChatRow({ chat, myId, typing, online, onPress }) {
           {chat.other?.isVerified && <BadgeCheck size={13} color={colors.verified} />}
         </View>
         <Text
-          style={[sharedStyles.rowText, chat.unread > 0 && { fontFamily: FONTS.semibold }]}
+          style={[sharedStyles.rowText, chat.unread > 0 && { ...FONTS.semibold }]}
           numberOfLines={1}
         >
           {preview}
@@ -63,8 +63,9 @@ function getStyles(colors) {
       justifyContent: 'center',
     },
     avatarInitial: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.pastel.peach.fg,
     },
     onlineDot: {
@@ -86,6 +87,6 @@ function getStyles(colors) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    badgeText: { fontFamily: FONTS.bold, fontSize: 12, color: colors.inkContrast },
+    badgeText: { ...FONTS.bold, fontSize: 12, lineHeight: 16, color: colors.inkContrast },
   });
 }

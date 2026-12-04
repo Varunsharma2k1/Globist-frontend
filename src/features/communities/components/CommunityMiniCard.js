@@ -5,7 +5,7 @@ import JoinButton from './JoinButton';
 import { useCommunityActions, useCommunityData } from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
-import { compact, membersLabel } from '../utils/format';
+import { membersLabel } from '../utils/format';
 
 export const MINI_CARD_WIDTH = 210;
 
@@ -58,14 +58,14 @@ function getStyles(colors) {
     cover: { width: '100%', height: 112, backgroundColor: colors.surfaceMuted },
     body: { padding: SPACING.md - 2 },
     name: {
-      fontFamily: FONTS.heading,
+      ...FONTS.heading,
       fontSize: 14,
       lineHeight: 19,
       color: colors.ink,
       minHeight: 38,
     },
     members: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-    membersText: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted },
+    membersText: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
     join: { marginTop: SPACING.sm + 2, alignItems: 'flex-start' },
   });
 }

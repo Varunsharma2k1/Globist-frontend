@@ -1,14 +1,28 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { View, Text, FlatList, Pressable, Alert, LayoutAnimation, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  ScrollView,
+  Pressable,
+  Alert,
+  LayoutAnimation,
+  StyleSheet,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus } from 'lucide-react-native';
 import PostCard from '../components/PostCard';
 import CommunityHeader from '../components/CommunityHeader';
 import PostComposerModal from '../components/PostComposerModal';
-import { useCommunities, useCommunityActions, useCommunityData } from '../../../hooks/useCommunities';
+import {
+  useCommunities,
+  useCommunityActions,
+  useCommunityData,
+} from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
-import { getCommunity } from '../../../data/communities';
+import { getCommunity, COMMUNITIES } from '../../../data/communities';
+import CommunityMiniCard from '../components/CommunityMiniCard';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 
 /** A community's page, Reddit-style: banner, join, sort tabs and the post feed. */
@@ -101,6 +115,25 @@ export default function CommunityDetailScreen({ navigation, route }) {
         ListEmptyComponent={
           <Text style={styles.empty}>No posts yet. Be the first to share something.</Text>
         }
+        // Never a dead end: after the last post, other communities to explore.
+        ListFooterComponent={
+          <View style={styles.more}>
+            <Text style={styles.moreTitle}>More communities</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.moreRow}
+            >
+              {COMMUNITIES.filter((c) => c.id !== community.id).map((c) => (
+                <CommunityMiniCard
+                  key={c.id}
+                  community={c}
+                  onPress={() => navigation.push('CommunityDetail', { communityId: c.id })}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        }
       />
 
       <Pressable
@@ -141,9 +174,19 @@ function getStyles(colors) {
       backgroundColor: colors.divider,
       marginHorizontal: SPACING.lg,
     },
+    more: { marginTop: SPACING.xl },
+    moreTitle: {
+      ...FONTS.heading,
+      fontSize: 18,
+      color: colors.ink,
+      paddingHorizontal: SPACING.lg,
+      marginBottom: SPACING.md,
+    },
+    moreRow: { paddingHorizontal: SPACING.lg },
     empty: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       textAlign: 'center',
       padding: SPACING.xl,
@@ -164,6 +207,6 @@ function getStyles(colors) {
       shadowRadius: 16,
       elevation: 4,
     },
-    fabText: { fontFamily: FONTS.heading, fontSize: 14, color: colors.inkContrast },
+    fabText: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.inkContrast },
   });
 }

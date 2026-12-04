@@ -12,7 +12,20 @@
  */
 import React, { memo, useEffect, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
-import { Canvas, Group, Path, Circle, Fill, Rect, RadialGradient, vec, Picture, Skia, PaintStyle, StrokeJoin } from '@shopify/react-native-skia';
+import {
+  Canvas,
+  Group,
+  Path,
+  Circle,
+  Fill,
+  Rect,
+  RadialGradient,
+  vec,
+  Picture,
+  Skia,
+  PaintStyle,
+  StrokeJoin,
+} from '@shopify/react-native-skia';
 import { useDerivedValue, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import { getStatePaths, project, MAP_W, MAP_H } from '../geo/mapGeometry';
 import { MAP_THEME, STATE_TERRAIN } from '../config/mapTheme';
@@ -21,7 +34,14 @@ const Pins = memo(function Pins({ points, radius, stroke }) {
   return points.map((p) => (
     <Group key={p.id}>
       <Circle cx={p.x} cy={p.y} r={radius} color={MAP_THEME.pinFill} />
-      <Circle cx={p.x} cy={p.y} r={radius} color={MAP_THEME.pinStroke} style="stroke" strokeWidth={stroke} />
+      <Circle
+        cx={p.x}
+        cy={p.y}
+        r={radius}
+        color={MAP_THEME.pinStroke}
+        style="stroke"
+        strokeWidth={stroke}
+      />
     </Group>
   ));
 });
@@ -51,7 +71,16 @@ function recordStates(states, statesWithPlaces, borderScale) {
   return rec.finishRecordingAsPicture();
 }
 
-function IndiaMapCanvas({ camera, selectedStateId, statesWithPlaces, pinKey, places, showPins = true, borderScale = 1, style }) {
+function IndiaMapCanvas({
+  camera,
+  selectedStateId,
+  statesWithPlaces,
+  pinKey,
+  places,
+  showPins = true,
+  borderScale = 1,
+  style,
+}) {
   const { scale, tx, ty } = camera;
   const states = getStatePaths();
   const statesPicture = useMemo(
@@ -61,7 +90,9 @@ function IndiaMapCanvas({ camera, selectedStateId, statesWithPlaces, pinKey, pla
 
   // Camera: screen = map * scale + t
   const transform = useDerivedValue(() => [
-    { translateX: tx.value }, { translateY: ty.value }, { scale: scale.value },
+    { translateX: tx.value },
+    { translateY: ty.value },
+    { scale: scale.value },
   ]);
   // Keep borders/pins a constant on-screen size while zooming.
   const activeBorder = useDerivedValue(() => MAP_THEME.activeBorderWidth / scale.value);
@@ -74,13 +105,21 @@ function IndiaMapCanvas({ camera, selectedStateId, statesWithPlaces, pinKey, pla
   useEffect(() => {
     hl.value = 0;
     if (selectedStateId) {
-      hl.value = withTiming(1, { duration: MAP_THEME.highlightDuration, easing: Easing.out(Easing.cubic) });
+      hl.value = withTiming(1, {
+        duration: MAP_THEME.highlightDuration,
+        easing: Easing.out(Easing.cubic),
+      });
     }
   }, [selectedStateId, hl]);
-  const raiseAnim = useDerivedValue(() => [{ translateY: (-MAP_THEME.activeRaise * hl.value) / scale.value }]);
+  const raiseAnim = useDerivedValue(() => [
+    { translateY: (-MAP_THEME.activeRaise * hl.value) / scale.value },
+  ]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const pinPoints = useMemo(() => places.map((p) => ({ id: p.id, ...project(p.lng, p.lat) })), [pinKey]);
+  const pinPoints = useMemo(
+    () => places.map((p) => ({ id: p.id, ...project(p.lng, p.lat) })),
+    [pinKey]
+  );
   const selected = selectedStateId ? states.find((s) => s.id === selectedStateId) : null;
 
   return (
@@ -102,12 +141,33 @@ function IndiaMapCanvas({ camera, selectedStateId, statesWithPlaces, pinKey, pla
         {/* Selected state: everything else dims, the state lifts, brightens and glows orange */}
         {selected ? (
           <Group opacity={hl}>
-            <Rect x={-MAP_W * 4} y={-MAP_H * 4} width={MAP_W * 9} height={MAP_H * 9} color={MAP_THEME.dimOthers} />
+            <Rect
+              x={-MAP_W * 4}
+              y={-MAP_H * 4}
+              width={MAP_W * 9}
+              height={MAP_H * 9}
+              color={MAP_THEME.dimOthers}
+            />
             <Group transform={raiseAnim}>
-              <Path path={selected.path} color={MAP_THEME.activeGlow} style="stroke" strokeWidth={glowWidth} strokeJoin="round" />
-              <Path path={selected.path} color={STATE_TERRAIN[selected.id] || MAP_THEME.stateFillDefault} />
+              <Path
+                path={selected.path}
+                color={MAP_THEME.activeGlow}
+                style="stroke"
+                strokeWidth={glowWidth}
+                strokeJoin="round"
+              />
+              <Path
+                path={selected.path}
+                color={STATE_TERRAIN[selected.id] || MAP_THEME.stateFillDefault}
+              />
               <Path path={selected.path} color={MAP_THEME.stateLighten} />
-              <Path path={selected.path} color={MAP_THEME.stateStrokeActive} style="stroke" strokeWidth={activeBorder} strokeJoin="round" />
+              <Path
+                path={selected.path}
+                color={MAP_THEME.stateStrokeActive}
+                style="stroke"
+                strokeWidth={activeBorder}
+                strokeJoin="round"
+              />
             </Group>
           </Group>
         ) : null}

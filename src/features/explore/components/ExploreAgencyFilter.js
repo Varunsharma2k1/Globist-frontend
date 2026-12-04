@@ -58,8 +58,9 @@ function getStyles(colors) {
       gap: SPACING.xs + 2,
     },
     subLabel: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       marginTop: SPACING.md,
       marginBottom: SPACING.sm,

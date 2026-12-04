@@ -27,16 +27,13 @@ export function project(lng, lat) {
 }
 
 /** Plain state metadata by id: { id, name, cx, cy, bbox } (no path). */
-export const STATE_BY_ID = Object.fromEntries(
-  MAP.states.map(({ d, ...meta }) => [meta.id, meta])
-);
+export const STATE_BY_ID = Object.fromEntries(MAP.states.map(({ d, ...meta }) => [meta.id, meta]));
 
 export function stateShortName(id) {
   return STATE_SHORT_NAMES[id] || STATE_BY_ID[id]?.name || id;
 }
 
 let statesCache = null;
-let indiaOutlineCache = null;
 
 /** States with parsed Skia paths. Parsed once per app session. */
 export function getStatePaths() {
@@ -49,16 +46,6 @@ export function getStatePaths() {
     });
   }
   return statesCache;
-}
-
-/** Every state merged into one path: used for India's drop shadow. */
-export function getIndiaOutline() {
-  if (!indiaOutlineCache) {
-    const b = Skia.PathBuilder.Make();
-    getStatePaths().forEach((s) => b.addPath(s.path));
-    indiaOutlineCache = b.build();
-  }
-  return indiaOutlineCache;
 }
 
 /** Which state contains this map-space point? (bbox check first, then exact path test.) */

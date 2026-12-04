@@ -40,7 +40,11 @@ export default function TripItinerary({ itinerary }) {
         const isOpen = open.has(item.day);
         const details = [
           { icon: BedDouble, label: 'Stay', value: item.stay },
-          { icon: Utensils, label: 'Meals', value: item.meals?.join(' · ') },
+          {
+            icon: Utensils,
+            label: 'Meals',
+            value: item.meals?.map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' · '),
+          },
           { icon: Bus, label: 'Transfer', value: item.transfer },
         ].filter((d) => d.value);
         const isLast = i === itinerary.length - 1;
@@ -109,8 +113,9 @@ function getStyles(colors) {
       marginBottom: SPACING.md,
     },
     expandAll: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.ink,
       textDecorationLine: 'underline',
     },
@@ -131,18 +136,20 @@ function getStyles(colors) {
     dayHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.sm },
     dayTitleWrap: { flex: 1 },
     dayLabel: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       letterSpacing: 1.2,
       color: colors.textMuted,
     },
-    dayTitle: { fontFamily: FONTS.bold, fontSize: 14, color: colors.ink, marginTop: 2 },
+    dayTitle: { ...FONTS.bold, fontSize: 14, lineHeight: 19, color: colors.ink, marginTop: 2 },
     dayContent: { marginTop: SPACING.sm, gap: SPACING.sm },
-    desc: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 21, color: colors.text },
+    desc: { ...FONTS.body, fontSize: 14, lineHeight: 21, color: colors.text },
     activities: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     activity: {
-      fontFamily: FONTS.semibold,
+      ...FONTS.semibold,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.text,
       paddingHorizontal: SPACING.sm + 2,
       paddingVertical: 4,
@@ -151,7 +158,13 @@ function getStyles(colors) {
       overflow: 'hidden',
     },
     detailRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    detailLabel: { fontFamily: FONTS.body, fontSize: 14, color: colors.textMuted, width: 62 },
-    detailValue: { flex: 1, fontFamily: FONTS.semibold, fontSize: 14, color: colors.ink },
+    detailLabel: {
+      ...FONTS.body,
+      fontSize: 14,
+      lineHeight: 19,
+      color: colors.textMuted,
+      width: 62,
+    },
+    detailValue: { flex: 1, ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.ink },
   });
 }

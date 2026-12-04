@@ -122,7 +122,7 @@ function getStyles(colors) {
       justifyContent: 'center',
       overflow: 'hidden',
     },
-    initial: { fontFamily: FONTS.heading, fontSize: 28, color: colors.ink },
+    initial: { ...FONTS.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
     avatarWrap: { width: 76, height: 76 },
     uploading: {
       ...StyleSheet.absoluteFillObject,
@@ -144,9 +144,9 @@ function getStyles(colors) {
       justifyContent: 'center',
     },
     greeting: { flex: 1 },
-    hi: { fontFamily: FONTS.heading, fontSize: 18, color: colors.ink },
+    hi: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
     tagline: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       lineHeight: 20,
       color: colors.text,
@@ -161,7 +161,13 @@ function getStyles(colors) {
     },
     stat: { flex: 1, alignItems: 'center', paddingHorizontal: 2 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.divider },
-    statValue: { fontFamily: FONTS.heading, fontSize: 18, color: colors.ink },
-    statLabel: { fontFamily: FONTS.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
+    statValue: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
+    statLabel: {
+      ...FONTS.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
   });
 }

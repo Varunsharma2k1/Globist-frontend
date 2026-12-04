@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { followUser, unfollowUser, getFollowingIds } from '../api/follows';
 import { useAuth } from '../hooks/useAuth';
-import haptics from '../utils/haptics';
 
 /**
  * Who the signed-in user follows, shared by every Follow button so they all
@@ -42,12 +41,10 @@ export function FollowProvider({ children }) {
       const id = String(userId);
       const on = !ids.has(id);
       set(id, on);
-      haptics.select();
       try {
         return await (on ? followUser(id) : unfollowUser(id));
       } catch (error) {
         set(id, !on);
-        haptics.error();
         return null;
       }
     },

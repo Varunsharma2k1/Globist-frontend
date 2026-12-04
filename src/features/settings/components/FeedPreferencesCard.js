@@ -87,16 +87,18 @@ function getStyles(colors) {
       backgroundColor: colors.ink,
     },
     feedOptionLabel: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.text,
     },
     feedOptionLabelActive: {
       color: colors.inkContrast,
     },
     feedOptionSub: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
       marginTop: 2,
     },

@@ -9,6 +9,7 @@ import FeaturedRegionsSection from '../components/FeaturedRegionsSection';
 import TrendingPackagesSection from '../components/TrendingPackagesSection';
 import CommunitiesSection from '../components/CommunitiesSection';
 import IndiaMapTeaserCard from '../../indiaMap/components/IndiaMapTeaserCard';
+import BecauseYouWatched from '../components/BecauseYouWatched';
 
 /**
  * HomeScreen Component
@@ -42,6 +43,8 @@ export default function HomeScreen({ navigation }) {
         <IndiaMapTeaserCard navigation={navigation} />
 
         <View style={styles.content}>
+          <BecauseYouWatched trips={trendingTrips} navigation={navigation} />
+
           <FeaturedRegionsSection regions={regions} loading={loading} navigation={navigation} />
 
           <TrendingPackagesSection trips={trendingTrips} navigation={navigation} />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS } from '../../../theme';
 import { formatRelativeTime, initialsOf } from '../utils/reelFormat';
@@ -24,19 +24,24 @@ export function CommentAvatar({ name }) {
   );
 }
 
-/** One comment: avatar, author, relative time, and text. */
-export default function ReelCommentRow({ comment }) {
+/** One comment: avatar, author, relative time, and text. Tap the author for their profile. */
+export default function ReelCommentRow({ comment, onOpenUser }) {
   const { colors } = useTheme();
   const themed = getStyles(colors);
+  const open = comment.user && onOpenUser ? () => onOpenUser(comment.user) : undefined;
 
   return (
     <View style={styles.row}>
-      <CommentAvatar name={comment.author} />
+      <Pressable onPress={open} disabled={!open} accessibilityLabel={`Open ${comment.author}`}>
+        <CommentAvatar name={comment.author} />
+      </Pressable>
       <View style={styles.body}>
         <View style={styles.meta}>
-          <Text style={themed.author} numberOfLines={1}>
-            {comment.author}
-          </Text>
+          <Pressable onPress={open} disabled={!open} style={styles.authorWrap} hitSlop={6}>
+            <Text style={themed.author} numberOfLines={1}>
+              {comment.author}
+            </Text>
+          </Pressable>
           <Text style={themed.time}>{formatRelativeTime(comment.createdAt)}</Text>
         </View>
         <Text style={themed.text}>{comment.text}</Text>
@@ -59,12 +64,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   avatarText: {
-    fontFamily: FONTS.bold,
+    ...FONTS.bold,
     fontSize: 12,
+    lineHeight: 16,
   },
   body: {
     flex: 1,
   },
+  authorWrap: { flexShrink: 1 },
   meta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -76,18 +83,20 @@ const styles = StyleSheet.create({
 function getStyles(colors) {
   return StyleSheet.create({
     author: {
-      fontFamily: FONTS.bold,
+      ...FONTS.bold,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.ink,
       flexShrink: 1,
     },
     time: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 12,
+      lineHeight: 16,
       color: colors.textMuted,
     },
     text: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
       color: colors.text,
       lineHeight: 19,

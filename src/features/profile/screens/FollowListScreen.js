@@ -11,6 +11,7 @@ import {
 import Header from '../../../components/Header';
 import { getFollowList } from '../../../api/follows';
 import { useTheme } from '../../../hooks/useTheme';
+import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { absoluteMediaUrl } from '../../../utils/mediaUrl';
 import { SPACING, FONTS, LAYOUT } from '../../../theme';
 
@@ -21,6 +22,7 @@ export default function FollowListScreen({ navigation, route }) {
   const styles = getStyles(colors);
   const [people, setPeople] = useState(null);
   const [failed, setFailed] = useState(false);
+  const openProfile = useOpenProfile();
 
   useEffect(() => {
     let alive = true;
@@ -55,7 +57,7 @@ export default function FollowListScreen({ navigation, route }) {
           renderItem={({ item }) => (
             <Pressable
               style={styles.row}
-              onPress={() => navigation.push('CreatorProfile', { creator: item })}
+              onPress={() => openProfile(item)}
               accessibilityRole="button"
             >
               <View style={styles.avatar}>
@@ -101,11 +103,12 @@ function getStyles(colors) {
       justifyContent: 'center',
       overflow: 'hidden',
     },
-    initial: { fontFamily: FONTS.heading, fontSize: 18, color: colors.ink },
-    name: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
+    initial: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
+    name: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
     empty: {
-      fontFamily: FONTS.body,
+      ...FONTS.body,
       fontSize: 14,
+      lineHeight: 19,
       color: colors.textMuted,
       textAlign: 'center',
       marginTop: SPACING.xl,

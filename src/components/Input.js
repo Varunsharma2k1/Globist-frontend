@@ -75,8 +75,9 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   label: {
-    fontFamily: FONTS.semibold,
+    ...FONTS.semibold,
     fontSize: 14,
+    lineHeight: 19,
     marginBottom: SPACING.xs,
   },
   inputWrap: {
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.md,
     borderRadius: RADIUS.md,
-    fontFamily: FONTS.body,
+    ...FONTS.body,
     fontSize: 14,
   },
   inputWithLeftIcon: {

@@ -102,8 +102,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.28)',
   },
   pillText: {
-    fontFamily: FONTS.semibold,
+    ...FONTS.semibold,
     fontSize: 12,
+    lineHeight: 16,
     color: '#FFFFFF',
   },
 });

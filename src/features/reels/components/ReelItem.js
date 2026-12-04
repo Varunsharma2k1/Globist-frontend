@@ -2,6 +2,7 @@ import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { View, Image, StyleSheet, TouchableWithoutFeedback, Alert } from 'react-native';
 import { VideoView } from 'expo-video';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING } from '../../../theme';
 import { useReelPlayback } from '../hooks/useReelPlayback';
@@ -12,6 +13,7 @@ import ReelBackground, { categoryKey } from './ReelBackground';
 import ReelGradient from './ReelGradient';
 import ReelCenterControls from './ReelCenterControls';
 import ReelHeartBurst from './ReelHeartBurst';
+import { recordTape } from '../../taste/taste';
 import ReelActionsRail from './ReelActionsRail';
 import ReelInfoOverlay from './ReelInfoOverlay';
 import ReelBookingBar from './ReelBookingBar';
@@ -51,6 +53,7 @@ function ReelItem({
   const { colors } = useTheme();
   const { user } = useAuth();
   const [commentsVisible, setCommentsVisible] = useState(false);
+  const openProfile = useOpenProfile();
   const [moreVisible, setMoreVisible] = useState(false);
   const heartBurstRef = useRef(null);
   const lastTapRef = useRef(0);
@@ -72,6 +75,19 @@ function ReelItem({
   const { shares, handleShare } = useReelShare(reel);
 
   useEffect(() => () => clearTimeout(singleTapTimerRef.current), []);
+
+  // Learn what this person enjoys: a tape on screen for ~3 s counts as a watch
+  // (skipped tapes don't), a like counts double. Feeds "Because you watched …".
+  useEffect(() => {
+    if (!isActive) return undefined;
+    const t = setTimeout(() => recordTape(reel, 1), 3000);
+    return () => clearTimeout(t);
+  }, [isActive, reel]);
+  useEffect(() => {
+    if (liked) recordTape(reel, 2);
+    // only when it turns liked
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liked]);
 
   // A single tap toggles play/pause, a double tap likes. The single-tap
   // action waits out the double-tap window so a like doesn't also pause.
@@ -192,6 +208,10 @@ function ReelItem({
         onPostComment={handlePostComment}
         onClose={() => setCommentsVisible(false)}
         currentUserName={user?.name}
+        onOpenUser={(person) => {
+          setCommentsVisible(false);
+          openProfile(person);
+        }}
       />
     </View>
   );

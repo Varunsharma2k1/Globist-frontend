@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import ReelItem from '../../../components/ReelItem';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { useTheme } from '../../../hooks/useTheme';
 import { useReelsFeed } from '../hooks/useReelsFeed';
@@ -74,17 +75,15 @@ export default function ReelsScreen({ navigation }) {
 
   const handleToggleMute = useCallback(() => setMuted((v) => !v), []);
 
+  const openProfile = useOpenProfile();
   const handleCreatorPress = useCallback(
-    (reel) => {
-      navigation.navigate('CreatorProfile', {
-        creator: {
-          ...reel.user,
-          creatorHandle: reel.creatorHandle,
-          creatorTier: reel.creatorTier,
-        },
-      });
-    },
-    [navigation]
+    (reel) =>
+      openProfile({
+        ...reel.user,
+        creatorHandle: reel.creatorHandle,
+        creatorTier: reel.creatorTier,
+      }),
+    [openProfile]
   );
 
   const handleAgencyPress = useCallback(
@@ -167,9 +166,14 @@ export default function ReelsScreen({ navigation }) {
           {...panHandlers}
         >
           {renderFeed()}
-          <ReelsHeaderOverlay
-            onPressPost={() => requireAuth({ name: 'PostReel' }) && navigation.navigate('PostReel')}
-          />
+          {/* Agency accounts don't post tapes (their travellers do). */}
+          {user?.role === 'agency' ? null : (
+            <ReelsHeaderOverlay
+              onPressPost={() =>
+                requireAuth({ name: 'PostReel' }) && navigation.navigate('PostReel')
+              }
+            />
+          )}
         </Animated.View>
       </View>
     </>

@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react-native';
 import ReelItem from '../../reels/components/ReelItem';
 import { useReelBooking } from '../../reels/hooks/useReelBooking';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useTheme } from '../../../hooks/useTheme';
 import { useTopInset } from '../../../hooks/useTopInset';
 import { useInfiniteReelPaging } from '../../reels/hooks/useInfiniteReelPaging';
@@ -21,6 +22,7 @@ export default function ReelViewerScreen({ navigation, route }) {
   const { user } = useAuth();
   const [height, setHeight] = useState(0);
   const [muted, setMuted] = useState(false);
+  const openProfile = useOpenProfile();
   const { bookReel, pendingReelId } = useReelBooking(navigation, user?._id);
 
   const paging = useInfiniteReelPaging(reels, height, startIndex);
@@ -41,12 +43,10 @@ export default function ReelViewerScreen({ navigation, route }) {
       muted={muted}
       onToggleMute={() => setMuted((v) => !v)}
       onCreatorPress={(reel) =>
-        navigation.navigate('CreatorProfile', {
-          creator: {
-            ...reel.user,
-            creatorHandle: reel.creatorHandle,
-            creatorTier: reel.creatorTier,
-          },
+        openProfile({
+          ...reel.user,
+          creatorHandle: reel.creatorHandle,
+          creatorTier: reel.creatorTier,
         })
       }
       onAgencyPress={(agency) => agency && navigation.navigate('AgencyProfile', { agency })}

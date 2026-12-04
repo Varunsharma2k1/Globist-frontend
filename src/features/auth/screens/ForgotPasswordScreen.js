@@ -158,7 +158,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
               style={{ marginTop: SPACING.md }}
             />
             <TouchableOpacity style={styles.linkWrap} onPress={sendCode} disabled={loading}>
-              <Text style={styles.link}>Didn't get it? Send a new code</Text>
+              <Text style={styles.link}>Didn’t get it? Send a new code</Text>
             </TouchableOpacity>
           </>
         )}
@@ -177,6 +177,6 @@ function getStyles(colors) {
       alignSelf: 'center',
     },
     linkWrap: { marginTop: SPACING.lg, alignItems: 'center' },
-    link: { fontFamily: FONTS.heading, fontSize: 14, color: colors.ink },
+    link: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
   });
 }

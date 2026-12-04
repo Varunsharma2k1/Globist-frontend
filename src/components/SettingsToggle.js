@@ -35,7 +35,9 @@ export default function SettingsToggle({ value, onValueChange }) {
   return (
     <Pressable onPress={() => onValueChange(!value)} hitSlop={8}>
       <Animated.View style={[styles.track, { backgroundColor: trackColor }]}>
-        <Animated.View style={[styles.knob, { left: knobLeft, backgroundColor: colors.inkContrast }]} />
+        <Animated.View
+          style={[styles.knob, { left: knobLeft, backgroundColor: colors.inkContrast }]}
+        />
       </Animated.View>
     </Pressable>
   );

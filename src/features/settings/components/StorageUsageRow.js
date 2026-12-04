@@ -4,7 +4,6 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { HardDrive } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { FONTS } from '../../../theme';
-import haptics from '../../../utils/haptics';
 import { getSharedRowStyles } from './sharedRowStyles';
 
 /** Total size of every file under a folder (bytes). */
@@ -62,7 +61,6 @@ export default function StorageUsageRow() {
           FileSystem.deleteAsync(`${root}${n}`, { idempotent: true }).catch(() => {})
         )
       );
-      haptics.success();
     } catch {
       Alert.alert('Could not clear the cache', 'Try again.');
     } finally {
@@ -93,6 +91,6 @@ export default function StorageUsageRow() {
 
 function getStyles(colors) {
   return StyleSheet.create({
-    clear: { fontFamily: FONTS.heading, fontSize: 14, color: colors.error },
+    clear: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.error },
   });
 }

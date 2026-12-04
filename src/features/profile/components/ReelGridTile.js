@@ -60,8 +60,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   likesText: {
-    fontFamily: FONTS.semibold,
+    ...FONTS.semibold,
     fontSize: 12,
+    lineHeight: 16,
     color: '#FFFFFF',
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowRadius: 3,
