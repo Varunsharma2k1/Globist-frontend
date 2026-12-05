@@ -5,7 +5,7 @@ import CarouselCard from './CarouselCard';
 import { CAROUSEL_SLIDES } from '../data/carouselSlides';
 import { SPACING } from '../../../theme';
 
-const AUTO_ADVANCE_MS = 3300; // a touch quicker than the old 4 s
+const AUTO_ADVANCE_MS = 2000; // lively: a new slide every 2 s
 const CARD_WIDTH_RATIO = 0.62; // of the screen width
 const CARD_ASPECT = 1.25; // height / width
 const GAP = 14;
@@ -21,7 +21,7 @@ const LOOPED = [...CAROUSEL_SLIDES, ...CAROUSEL_SLIDES, ...CAROUSEL_SLIDES];
  * side. Auto-advances every few seconds, pauses while dragging or when Home
  * isn't focused. Tapping a card calls `onSlidePress(slide)`.
  */
-export default function HomeCarousel({ onSlidePress }) {
+export default function HomeCarousel({ onSlidePress, onActiveChange }) {
   const isFocused = useIsFocused();
   const listRef = useRef(null);
   const scrollX = useRef(new Animated.Value(0)).current;
@@ -29,6 +29,10 @@ export default function HomeCarousel({ onSlidePress }) {
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState(0);
   const [dragging, setDragging] = useState(false);
+  // Tell Home which slide is showing (it tints the page behind the header).
+  useEffect(() => {
+    onActiveChange?.(active);
+  }, [active, onActiveChange]);
 
   const cardWidth = Math.round(width * CARD_WIDTH_RATIO);
   const cardHeight = Math.round(cardWidth * CARD_ASPECT);

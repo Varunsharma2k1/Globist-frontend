@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import FadeIn from '../../../components/FadeIn';
 import { useNavigation } from '@react-navigation/native';
 import Button from '../../../components/Button';
 import { useCommunityData } from '../../../hooks/useCommunities';
@@ -74,98 +75,103 @@ export default function InboxScreen() {
       <InboxHeader activeTab={tab} onChangeTab={setTab} unreadCountFor={unreadCountFor} />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {!isSignedIn && (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>{GUEST_COPY[tab].title}</Text>
-            <Text style={styles.emptyBody}>{GUEST_COPY[tab].body}</Text>
-            <Button
-              title="Sign in"
-              onPress={() => requireAuth({ name: 'MainTabs' })}
-              style={{ marginTop: SPACING.md, alignSelf: 'stretch' }}
-            />
-          </View>
-        )}
+        {/* Switching tabs fades the new tab's content in. */}
+        <FadeIn key={tab}>
+          {!isSignedIn && (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>{GUEST_COPY[tab].title}</Text>
+              <Text style={styles.emptyBody}>{GUEST_COPY[tab].body}</Text>
+              <Button
+                title="Sign in"
+                onPress={() => requireAuth({ name: 'MainTabs' })}
+                style={{ marginTop: SPACING.md, alignSelf: 'stretch' }}
+              />
+            </View>
+          )}
 
-        {isSignedIn && tab === 'notifications' && notifications.length === 0 && (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>
-              {notifLoading ? 'Loading…' : 'No notifications yet'}
-            </Text>
-            {!notifLoading && (
-              <Text style={styles.emptyBody}>
-                Likes, comments, new followers and booking updates show up here.
+          {isSignedIn && tab === 'notifications' && notifications.length === 0 && (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>
+                {notifLoading ? 'Loading…' : 'No notifications yet'}
               </Text>
-            )}
-          </View>
-        )}
-
-        {isSignedIn &&
-          tab === 'notifications' &&
-          notifications.map((n) => (
-            <NotificationRow
-              key={n.id}
-              notification={n}
-              onPress={
-                n.rate
-                  ? () => setRateTarget({ ...n.rate, ...ratings[n.rate.bookingId] })
-                  : n.actor?._id
-                    ? () => openProfile(n.actor)
-                    : undefined
-              }
-            />
-          ))}
-
-        {tab === 'chat' && isSignedIn && chat.conversations.length === 0 && (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>
-              {chat.loading ? 'Loading chats…' : chat.error || 'No chats yet'}
-            </Text>
-            {!chat.loading && (
-              <Text style={styles.emptyBody}>
-                Tap Message on a creator or agency profile to start a conversation.
-              </Text>
-            )}
-          </View>
-        )}
-
-        {tab === 'chat' &&
-          isSignedIn &&
-          chat.conversations.map((c) => (
-            <ChatRow
-              key={c._id}
-              chat={c}
-              myId={chat.userId}
-              typing={chat.typing[c._id]}
-              online={c.other?._id && chat.online[String(c.other._id)]}
-              onPress={() => navigation.navigate('ChatThread', { conversation: c })}
-            />
-          ))}
-
-        {isSignedIn && tab === 'communities' && (
-          <>
-            {joinedCommunities.length === 0 && (
-              <View style={styles.empty}>
-                <Text style={styles.emptyTitle}>No communities yet</Text>
+              {!notifLoading && (
                 <Text style={styles.emptyBody}>
-                  Join travel clubs to see their posts and chat with people heading where you are.
+                  Likes, comments, new followers and booking updates show up here.
                 </Text>
-              </View>
-            )}
-            {joinedCommunities.map((g) => (
-              <CommunityRow
-                key={g.id}
-                community={g}
-                onPress={() => navigation.navigate('CommunityDetail', { communityId: g.id })}
+              )}
+            </View>
+          )}
+
+          {isSignedIn &&
+            tab === 'notifications' &&
+            notifications.map((n) => (
+              <NotificationRow
+                key={n.id}
+                notification={n}
+                onPress={
+                  n.rate
+                    ? () => setRateTarget({ ...n.rate, ...ratings[n.rate.bookingId] })
+                    : n.planId
+                      ? () => navigation.navigate('Plan', { planId: n.planId })
+                      : n.actor?._id
+                        ? () => openProfile(n.actor)
+                        : undefined
+                }
               />
             ))}
-            <Button
-              title="Discover Communities"
-              variant={joinedCommunities.length ? 'outline' : 'primary'}
-              onPress={() => navigation.navigate('Communities')}
-              style={{ marginTop: SPACING.sm }}
-            />
-          </>
-        )}
+
+          {tab === 'chat' && isSignedIn && chat.conversations.length === 0 && (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>
+                {chat.loading ? 'Loading chats…' : chat.error || 'No chats yet'}
+              </Text>
+              {!chat.loading && (
+                <Text style={styles.emptyBody}>
+                  Tap Message on a creator or agency profile to start a conversation.
+                </Text>
+              )}
+            </View>
+          )}
+
+          {tab === 'chat' &&
+            isSignedIn &&
+            chat.conversations.map((c) => (
+              <ChatRow
+                key={c._id}
+                chat={c}
+                myId={chat.userId}
+                typing={chat.typing[c._id]}
+                online={c.other?._id && chat.online[String(c.other._id)]}
+                onPress={() => navigation.navigate('ChatThread', { conversation: c })}
+              />
+            ))}
+
+          {isSignedIn && tab === 'communities' && (
+            <>
+              {joinedCommunities.length === 0 && (
+                <View style={styles.empty}>
+                  <Text style={styles.emptyTitle}>No communities yet</Text>
+                  <Text style={styles.emptyBody}>
+                    Join travel clubs to see their posts and chat with people heading where you are.
+                  </Text>
+                </View>
+              )}
+              {joinedCommunities.map((g) => (
+                <CommunityRow
+                  key={g.id}
+                  community={g}
+                  onPress={() => navigation.navigate('CommunityDetail', { communityId: g.id })}
+                />
+              ))}
+              <Button
+                title="Discover Communities"
+                variant={joinedCommunities.length ? 'outline' : 'primary'}
+                onPress={() => navigation.navigate('Communities')}
+                style={{ marginTop: SPACING.sm }}
+              />
+            </>
+          )}
+        </FadeIn>
       </ScrollView>
       <RateTripSheet target={rateTarget} onClose={() => setRateTarget(null)} onSaved={remember} />
     </View>

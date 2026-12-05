@@ -6,7 +6,7 @@ import PackageCarouselCard from './PackageCarouselCard';
 import { SPACING } from '../../../theme';
 
 const MAX_PACKAGES = 6;
-const AUTO_ADVANCE_MS = 4000;
+const AUTO_ADVANCE_MS = 2000;
 const CARD_WIDTH_RATIO = 0.82; // of the screen width
 const CARD_MAX_WIDTH = 340;
 

@@ -1,75 +1,133 @@
-import React from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+import React, { useCallback, useRef } from 'react';
+import { View, Animated, Text, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../hooks/useTheme';
-import { SPACING, LAYOUT } from '../../../theme';
-import { useHomeData } from '../hooks/useHomeData';
+import { tabBarHeightFor } from '../../../navigation/GlassTabBar';
 import HomeHeader from '../components/HomeHeader';
 import HomeCarousel from '../components/HomeCarousel';
-import FeaturedRegionsSection from '../components/FeaturedRegionsSection';
-import TrendingPackagesSection from '../components/TrendingPackagesSection';
-import CommunitiesSection from '../components/CommunitiesSection';
-import IndiaMapTeaserCard from '../../indiaMap/components/IndiaMapTeaserCard';
-import BecauseYouWatched from '../components/BecauseYouWatched';
+import HomeActionsSection from '../components/sections/HomeActionsSection';
+import HappeningNowSection from '../components/sections/HappeningNowSection';
+import TapeOfTheDaySection from '../components/sections/TapeOfTheDaySection';
+import PlanWithFriendsCard from '../components/sections/PlanWithFriendsCard';
+import ShowcaseVideoCard from '../components/sections/ShowcaseVideoCard';
+import HomeSkeleton from '../components/sections/HomeSkeleton';
+import AmbientGlow from '../components/sections/AmbientGlow';
+import Reveal from '../components/sections/Reveal';
+import StartPlanSheet from '../components/sheets/StartPlanSheet';
+import { PAD, SECTION_GAP, T } from '../components/sections/layout';
+import { CAROUSEL_SLIDES } from '../data/carouselSlides';
+import { useHome } from '../hooks/useHome';
+import { useHomeActions } from '../hooks/useHomeActions';
 
 /**
- * HomeScreen Component
- *
- * Renders the auto-rotating carousel, featured travel regions, and trending travel
- * packages. Data fetching lives in useHomeData; each visual section is its
- * own component (see ../components) — this file is just the layout.
+ * Home: header and carousel over a soft glow taken from the current slide,
+ * then what the app does: actions + live map, the how-it-works video,
+ * Happening now, Tape of the day and planning with friends. One request
+ * (useHome); sections ease in once as they scroll into view and hide
+ * themselves when empty.
  */
 export default function HomeScreen({ navigation }) {
   const { colors } = useTheme();
-  const styles = getStyles(colors);
-  const { regions, trendingTrips, loading } = useHomeData();
+  const insets = useSafeAreaInsets();
+  const { data, loading, error, refreshing, refresh, retry } = useHome();
+  const { go, sheet, closeSheet, createThen } = useHomeActions(navigation, data);
+  const scrollBus = useRef(new Set()).current; // autoplay + reveal listen for scrolling
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const glow = useRef(null);
+  const onSlide = useCallback((i) => glow.current?.set(CAROUSEL_SLIDES[i]?.glow), []);
+  const onScroll = useRef(
+    Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+      useNativeDriver: true,
+      listener: () => scrollBus.forEach((fn) => fn()),
+    })
+  ).current;
+  // The glow scrolls away with the page (it sits behind the fixed header).
+  const glowShift = scrollY.interpolate({
+    inputRange: [0, 600],
+    outputRange: [0, -600],
+    extrapolate: 'clamp',
+  });
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { transform: [{ translateY: glowShift }] }]}
+        pointerEvents="none"
+      >
+        <AmbientGlow ref={glow} initial={CAROUSEL_SLIDES[0]?.glow} />
+      </Animated.View>
       <HomeHeader />
-
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Breathing room between the app header and the carousel. */}
+      <Animated.ScrollView
+        showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: tabBarHeightFor(insets) + 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={colors.textMuted}
+          />
+        }
+      >
         <View style={styles.carouselWrap}>
           <HomeCarousel
-            onSlidePress={(slide) =>
-              navigation.navigate(
-                slide.target,
-                slide.destination ? { destination: slide.destination } : undefined
-              )
-            }
+            onSlidePress={(slide) => navigation.navigate(slide.target, slide.params)}
+            onActiveChange={onSlide}
           />
         </View>
 
-        <IndiaMapTeaserCard navigation={navigation} />
-
-        <View style={styles.content}>
-          <BecauseYouWatched trips={trendingTrips} navigation={navigation} />
-
-          <FeaturedRegionsSection regions={regions} loading={loading} navigation={navigation} />
-
-          <TrendingPackagesSection trips={trendingTrips} navigation={navigation} />
-
-          <CommunitiesSection navigation={navigation} />
+        <View style={styles.sections}>
+          {loading && !data ? (
+            <HomeSkeleton />
+          ) : error && !data ? (
+            <Pressable onPress={retry} style={styles.retry} accessibilityRole="button">
+              <Text style={[T.subtitle, { color: colors.textMuted }]}>
+                Couldn’t load. Tap to retry
+              </Text>
+            </Pressable>
+          ) : (
+            <>
+              <HomeActionsSection stats={data?.mapStats} go={go} />
+              <Reveal scrollBus={scrollBus}>
+                <ShowcaseVideoCard scrollBus={scrollBus} />
+              </Reveal>
+              <Reveal scrollBus={scrollBus}>
+                <HappeningNowSection
+                  items={data?.happening}
+                  onOpen={go.happening}
+                  onSeeAll={go.happeningAll}
+                />
+              </Reveal>
+              <Reveal scrollBus={scrollBus}>
+                <TapeOfTheDaySection
+                  tape={data?.tapeOfDay}
+                  scrollBus={scrollBus}
+                  onOpen={() => go.openTape(data.tapeOfDay)}
+                  onBook={() => go.bookTape(data.tapeOfDay)}
+                  onMore={go.tapes}
+                />
+              </Reveal>
+              <Reveal scrollBus={scrollBus}>
+                <PlanWithFriendsCard
+                  plan={data?.activePlan}
+                  onStart={go.startPlan}
+                  onInvite={go.invitePlan}
+                  onOpenPlan={go.openPlan}
+                />
+              </Reveal>
+            </>
+          )}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+      <StartPlanSheet visible={Boolean(sheet)} onClose={closeSheet} onCreate={createThen} />
     </View>
   );
 }
 
-function getStyles(colors) {
-  return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    carouselWrap: {
-      paddingTop: SPACING.md,
-    },
-    content: {
-      padding: SPACING.lg,
-      width: '100%',
-      maxWidth: LAYOUT.contentMaxWidth,
-      alignSelf: 'center',
-    },
-  });
-}
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  carouselWrap: { paddingTop: 16 },
+  sections: { marginTop: SECTION_GAP, gap: SECTION_GAP },
+  retry: { paddingHorizontal: PAD, paddingVertical: 14, minHeight: 44 },
+});

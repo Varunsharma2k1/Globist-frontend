@@ -12,6 +12,9 @@ import {
   Star,
   UserX,
   MessageSquareReply,
+  Users,
+  ListPlus,
+  CheckCircle2,
 } from 'lucide-react-native';
 import { getNotifications, markNotificationsRead } from '../../../api/notifications';
 import { refreshInboxBadge } from '../../../hooks/useInboxBadge';
@@ -55,6 +58,19 @@ const COPY = {
     tone: 'ink',
     text: (n) => `${n.who} replied to your review: “${n.text}”`,
   },
+  // Group trip plans (tap opens the plan).
+  plan_joined: {
+    icon: Users,
+    tone: 'success',
+    text: (n) => `${n.who} joined your plan “${n.text}”.`,
+  },
+  plan_item_added: { icon: ListPlus, tone: 'ink', text: (n) => `${n.who} shortlisted ${n.text}.` },
+  plan_decided: {
+    icon: CheckCircle2,
+    tone: 'accent',
+    text: (n) => `It's decided: ${n.text} 🎒 Tap to book your seat.`,
+  },
+  plan_removed: { icon: UserX, tone: 'error', text: (n) => `You were removed from “${n.text}”.` },
 };
 
 /**
@@ -105,6 +121,8 @@ export function useNotifications(signedIn, colors) {
         time: formatRelativeTime(new Date(n.createdAt).getTime()),
         unread: !n.read,
         actor: n.actor,
+        planId:
+          n.type.startsWith('plan_') && n.type !== 'plan_removed' && n.plan ? String(n.plan) : null,
         rate:
           n.type === 'rate_trip' && n.booking?._id
             ? {

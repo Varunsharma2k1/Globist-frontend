@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useReducedMotion } from '../theme/apple';
+import { useTheme } from '../hooks/useTheme';
 
 import SplashScreen, { SPLASH_EXIT_MS } from '../screens/SplashScreen';
 import AuthScreen from '../screens/AuthScreen';
@@ -36,6 +37,14 @@ import InvoiceScreen from '../features/agency/screens/InvoiceScreen';
 import WalletScreen from '../features/wallet/screens/WalletScreen';
 import ChatThreadScreen from '../features/chat/screens/ChatThreadScreen';
 import IndiaMapScreen from '../features/indiaMap/screens/IndiaMapScreen';
+import RegionHubScreen from '../features/regionHub/screens/RegionHubScreen';
+import HappeningListScreen from '../features/home/screens/HappeningListScreen';
+import RegionSectionListScreen from '../features/regionHub/screens/RegionSectionListScreen';
+import SpotScreen from '../features/regionHub/screens/SpotScreen';
+import MatchedTripsScreen from '../features/planner/screens/MatchedTripsScreen';
+import MyPlansScreen from '../features/plans/screens/MyPlansScreen';
+import PlanScreen from '../features/plans/screens/PlanScreen';
+import PlanJoinScreen from '../features/plans/screens/PlanJoinScreen';
 import AccountTypeModal from '../features/auth/components/AccountTypeModal';
 import { useAuth } from '../hooks/useAuth';
 
@@ -76,6 +85,7 @@ export default function AppNavigator() {
     return () => clearTimeout(timer);
   }, []);
   const reduceMotion = useReducedMotion(); // Reduce Motion: quick cross-fades only
+  const { colors } = useTheme();
 
   return (
     <>
@@ -85,6 +95,8 @@ export default function AppNavigator() {
           animation: reduceMotion ? 'fade' : PUSH,
           animationDuration: 350, // iOS only; Android uses the system timing
           gestureEnabled: true,
+          // Paint every screen (and the gap a back swipe reveals) in the theme colour.
+          contentStyle: { backgroundColor: colors.background },
         }}
       >
         {loading || !introDone ? (
@@ -124,6 +136,14 @@ export default function AppNavigator() {
             <Stack.Screen name="Wallet" component={WalletScreen} />
             <Stack.Screen name="IndiaMap" component={IndiaMapScreen} />
             <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
+            <Stack.Screen name="RegionHub" component={RegionHubScreen} />
+            <Stack.Screen name="HappeningList" component={HappeningListScreen} />
+            <Stack.Screen name="RegionSection" component={RegionSectionListScreen} />
+            <Stack.Screen name="RegionSpot" component={SpotScreen} />
+            <Stack.Screen name="MatchedTrips" component={MatchedTripsScreen} />
+            <Stack.Screen name="MyPlans" component={MyPlansScreen} />
+            <Stack.Screen name="Plan" component={PlanScreen} />
+            <Stack.Screen name="PlanJoin" component={PlanJoinScreen} />
             <Stack.Screen name="EditProfile" component={EditProfileScreen} />
             <Stack.Screen name="FollowList" component={FollowListScreen} />
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />

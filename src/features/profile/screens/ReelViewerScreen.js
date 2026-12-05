@@ -1,5 +1,13 @@
-import React, { useState } from 'react';
-import { View, FlatList, TouchableOpacity, PixelRatio, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  FlatList,
+  TouchableOpacity,
+  PixelRatio,
+  StyleSheet,
+  ActivityIndicator,
+  Text,
+} from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { ArrowLeft } from 'lucide-react-native';
 import ReelItem from '../../reels/components/ReelItem';
@@ -9,13 +17,49 @@ import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useTheme } from '../../../hooks/useTheme';
 import { useTopInset } from '../../../hooks/useTopInset';
 import { useInfiniteReelPaging } from '../../reels/hooks/useInfiniteReelPaging';
+import { getReelById } from '../../../api/home';
 
 /**
  * Full-screen player for the reels opened from My Posts. Starts at the tapped
  * reel and swipes vertically in an endless loop, like the main reels feed.
+ * Params: { reels, startIndex } or { reelId } (one tape, loaded here).
  */
 export default function ReelViewerScreen({ navigation, route }) {
-  const { reels = [], startIndex = 0 } = route.params || {};
+  const { reelId } = route.params || {};
+  const { colors } = useTheme();
+  const topInset = useTopInset();
+  const [state, setState] = useState({ reel: null, failed: false });
+  useEffect(() => {
+    if (!reelId) return undefined;
+    let alive = true;
+    getReelById(reelId)
+      .then((reel) => alive && setState({ reel, failed: false }))
+      .catch(() => alive && setState({ reel: null, failed: true }));
+    return () => {
+      alive = false;
+    };
+  }, [reelId]);
+  if (!reelId) return <ReelPager navigation={navigation} {...route.params} />;
+  if (state.reel) return <ReelPager navigation={navigation} reels={[state.reel]} startIndex={0} />;
+  return (
+    <View style={[styles.container, styles.center, { backgroundColor: colors.reelTone.default }]}>
+      {state.failed ? (
+        <Text style={styles.note}>This tape isn’t available anymore.</Text>
+      ) : (
+        <ActivityIndicator color="#FFFFFF" />
+      )}
+      <TouchableOpacity
+        style={[styles.back, { top: topInset + 8 }]}
+        onPress={() => navigation.goBack()}
+        accessibilityLabel="Back"
+      >
+        <ArrowLeft size={22} color="#FFFFFF" />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function ReelPager({ navigation, reels = [], startIndex = 0 }) {
   const topInset = useTopInset();
   const isFocused = useIsFocused();
   const { colors } = useTheme();
@@ -97,6 +141,8 @@ export default function ReelViewerScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, overflow: 'hidden' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  note: { color: '#FFFFFF', fontSize: 15 },
   back: {
     position: 'absolute',
     left: 12,

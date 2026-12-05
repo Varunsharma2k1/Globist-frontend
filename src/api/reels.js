@@ -6,7 +6,7 @@ import { absoluteMediaUrl } from '../utils/mediaUrl';
  * never with a machine's address in them; they're made absolute here against
  * whichever server the app is talking to (see config/env).
  */
-const withMedia = (r) => ({
+export const withMedia = (r) => ({
   ...r,
   mediaUrl: absoluteMediaUrl(r.mediaUrl),
   hlsUrl: absoluteMediaUrl(r.hlsUrl),

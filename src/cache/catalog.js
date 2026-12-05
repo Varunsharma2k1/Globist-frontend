@@ -1,30 +1,36 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Image } from 'expo-image';
-import { getExploreTrips, getRegions, getFeaturedRegions } from '../api';
+import { getExploreTrips, getRegions, getFeaturedRegions, getTapeStats } from '../api';
+import { getPlaces } from '../api/places';
 import { getCoverImage } from '../data/coverImages';
+import { preloadImages } from '../launch/preloadImages';
 
 /**
- * App-wide "stale-while-revalidate" cache for the public catalogue
- * (trips, regions, featured regions).
+ * App-wide "stale-while-revalidate" cache for public data: the same for
+ * every user, and cached the same way on the server (Redis).
  *
- * - On launch `warmCatalog()` loads the last snapshot from disk instantly,
- *   then fetches fresh data from the API in parallel, in the background.
- * - Every cover photo in that data is prefetched into expo-image's memory +
- *   disk cache, so cards show their photo immediately instead of fading in.
- * - Screens read with `peek()` for the first render (no skeleton when warm)
- *   and `load()` to get fresh data; `subscribe()` tells them when it changes.
+ * - The last snapshot is kept on disk, so a launch shows real data at once
+ *   (and offline), while fresh data loads behind it.
+ * - Photos in that data are downloaded into the image cache as soon as the
+ *   data arrives, so cards paint with their photo instead of fading in.
+ * - Screens read with `peek()` for the first render (no skeleton when warm),
+ *   `load()` for fresh data, and `subscribe()` to hear about changes.
  *
- * Only public catalogue data is cached here — nothing user-specific or secret,
- * so it is fine in plain AsyncStorage.
+ * Only public data lives here — nothing user-specific or secret — so plain
+ * AsyncStorage is fine. To cache another public endpoint, add a SOURCE.
  */
 
-const STORE_KEY = 'triptape.catalog.v1';
-const MAX_AGE_MS = 5 * 60 * 1000; // refetch in the background after 5 min
+const STORE_KEY = 'triptape.catalog.v2'; // v2: + places, tapeStats
+const MAX_AGE_MS = 5 * 60 * 1000; // older than this: refetched in the background
 
-const FETCHERS = {
-  trips: () => getExploreTrips().then((d) => d.trips || []),
-  regions: () => getRegions(),
-  featured: () => getFeaturedRegions(),
+const SOURCES = {
+  trips: {
+    fetch: () => getExploreTrips().then((d) => d.trips || []),
+    images: (list) => list.map(getCoverImage),
+  },
+  featured: { fetch: getFeaturedRegions, images: (list) => list.map((r) => r.imageUrl) },
+  regions: { fetch: getRegions, images: (list) => list.map((r) => r.imageUrl) },
+  places: { fetch: getPlaces }, // live map pins
+  tapeStats: { fetch: getTapeStats }, // live map "N spots · N tapes"
 };
 
 const mem = {}; // key -> { data, at }
@@ -37,7 +43,7 @@ function loadDisk() {
     diskLoaded = AsyncStorage.getItem(STORE_KEY)
       .then((raw) => {
         const saved = raw ? JSON.parse(raw) : {};
-        for (const k of Object.keys(FETCHERS)) if (saved[k] && !mem[k]) mem[k] = saved[k];
+        for (const k of Object.keys(SOURCES)) if (saved[k] && !mem[k]) mem[k] = saved[k];
       })
       .catch(() => {});
   }
@@ -48,24 +54,22 @@ function persist() {
   AsyncStorage.setItem(STORE_KEY, JSON.stringify(mem)).catch(() => {});
 }
 
-function imageUrlsOf(key, data) {
-  if (!Array.isArray(data)) return [];
-  if (key === 'trips') return data.map(getCoverImage);
-  return data.map((r) => r.imageUrl);
-}
-
-function prefetchImages(urls) {
-  const list = [...new Set(urls.filter((u) => typeof u === 'string' && /^https?:/.test(u)))];
-  if (list.length) Image.prefetch(list, 'memory-disk').catch(() => {});
+/** Image URLs in a key's data; `limit` = only the first N items (what's on screen first). */
+export function imagesOf(key, limit) {
+  const data = mem[key]?.data;
+  const pick = SOURCES[key]?.images;
+  if (!pick || !Array.isArray(data)) return [];
+  return pick(limit ? data.slice(0, limit) : data);
 }
 
 function fetchFresh(key) {
   if (!inflight[key]) {
-    inflight[key] = FETCHERS[key]()
+    inflight[key] = SOURCES[key]
+      .fetch()
       .then((data) => {
         mem[key] = { data, at: Date.now() };
         persist();
-        prefetchImages(imageUrlsOf(key, data));
+        preloadImages(imagesOf(key));
         listeners.forEach((fn) => fn(key));
         return data;
       })
@@ -100,9 +104,12 @@ export function subscribe(fn) {
   return () => listeners.delete(fn);
 }
 
-/** Call once at launch: disk snapshot first, then everything fresh in parallel + image prefetch. */
-export async function warmCatalog() {
+/**
+ * Loads these keys: the disk snapshot first, then fresh from the API. Resolves
+ * once each has fresh data, or has failed and kept its snapshot. Never
+ * rejects. Used by the launch step (see launch/prepareHome).
+ */
+export async function warm(keys) {
   await loadDisk();
-  for (const k of Object.keys(FETCHERS)) prefetchImages(imageUrlsOf(k, mem[k]?.data));
-  await Promise.allSettled(Object.keys(FETCHERS).map(fetchFresh));
+  await Promise.allSettled(keys.map(fetchFresh));
 }

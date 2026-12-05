@@ -1,5 +1,5 @@
 import client from './client';
-import { normalizeRegion, normalizeTrip } from './normalize';
+import { normalizeRegion } from './normalize';
 
 /**
  * Regions API Service
@@ -26,18 +26,4 @@ export const getRegions = async () => {
 export const getFeaturedRegions = async () => {
   const response = await client.get('/regions/featured');
   return (response.data || []).map(normalizeRegion);
-};
-
-/**
- * Fetches details and trips for a specific region.
- * @param {string} regionId
- * @returns {Promise<Object>}
- */
-export const getRegionById = async (regionId) => {
-  const response = await client.get(`/regions/${regionId}`);
-  return {
-    ...response.data,
-    region: normalizeRegion(response.data.region),
-    trips: (response.data.trips || []).map(normalizeTrip),
-  };
 };

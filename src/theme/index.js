@@ -16,6 +16,20 @@ const SHARED = {
   error: '#E24B4A',
   errorBg: 'rgba(226, 75, 74, 0.12)',
   verified: '#1D9BF0', // blue tick for verified agencies
+  // Home: deep-blue feature cards (same in both themes), their pills and tags.
+  feature: {
+    card: '#15365A',
+    text: '#FFFFFF',
+    muted: 'rgba(255, 255, 255, 0.74)',
+    line: 'rgba(255, 255, 255, 0.55)',
+    mapTag: '#EE8A65',
+    live: '#5BE49B',
+    onPhoto: 'rgba(12, 10, 20, 0.55)', // pills over photos
+    scrim: 'rgba(10, 6, 18, 0.86)', // bottom of photo cards
+    button: '#FFFFFF',
+    buttonText: '#0E2238',
+    placeholder: '#2B3A4F',
+  },
   pastel: {
     mountain: { bg: '#E9E9EE', fg: '#3A3A3C' },
     beach: { bg: '#DBE6F2', fg: '#2F4D6E' },
@@ -33,21 +47,29 @@ const SHARED = {
 };
 
 // Apple-style neutral system: white and iOS system grays carry the UI,
-// near-black is the primary (text, buttons, icons), and the brand gold is the
-// only accent, used sparingly. Colour comes from the travel photos and tapes.
+// a deep plum (softer on the eyes than black) is the primary (text, buttons,
+// icons, filled chips), and the brand gold is the only accent, used sparingly. Colour comes from the travel photos and tapes.
 export const LIGHT_COLORS = {
   ...SHARED,
   mode: 'light',
   background: '#FFFFFF',
   surface: '#FFFFFF',
   surfaceMuted: '#F2F2F7', // iOS systemGray6
-  text: 'rgba(0, 0, 0, 0.85)',
+  text: 'rgba(38, 26, 52, 0.88)', // near-black with a plum tint
   textMuted: 'rgba(60, 60, 67, 0.6)', // iOS secondaryLabel
-  ink: '#1C1C1E',
+  ink: '#3B2E4F', // deep plum: primary text, icons and filled capsules (chips, tabs, buttons)
+  heading: '#4A3D5E', // page and section titles: a lighter plum-black
   inkContrast: '#FFFFFF', // text/icon color to use on top of an `ink`-filled surface
   accent: '#B8955A',
   accentSoft: 'rgba(184, 149, 90, 0.12)',
   divider: 'rgba(60, 60, 67, 0.12)',
+  // Icon chips on Home's action tiles.
+  tint: {
+    purple: { bg: '#ECE7FB', fg: '#5B3FC4' },
+    blue: { bg: '#E3EEFB', fg: '#2563B5' },
+    green: { bg: '#DFF3EA', fg: '#167A52' },
+    amber: { bg: '#FBEFD6', fg: '#94600C' },
+  },
 };
 
 export const DARK_COLORS = {
@@ -59,10 +81,17 @@ export const DARK_COLORS = {
   text: 'rgba(255, 255, 255, 0.9)',
   textMuted: 'rgba(235, 235, 245, 0.6)',
   ink: '#FFFFFF', // inverted in dark mode (light-on-dark)
+  heading: '#FFFFFF',
   inkContrast: '#000000',
   accent: '#CDAE77',
   accentSoft: 'rgba(205, 174, 119, 0.14)',
   divider: 'rgba(235, 235, 245, 0.12)',
+  tint: {
+    purple: { bg: '#2A2140', fg: '#B9A5FF' },
+    blue: { bg: '#172A44', fg: '#7FB2FF' },
+    green: { bg: '#13302A', fg: '#5BD6A0' },
+    amber: { bg: '#33270F', fg: '#F2B84B' },
+  },
 };
 
 // Back-compat static export — anything importing COLORS directly (instead
@@ -112,6 +141,8 @@ export const FONTS = {
   semibold: systemFace('600'),
   body: systemFace('400'),
   light: systemFace('400'),
+  heavy: systemFace('800'), // Home card titles and buttons
+  black: systemFace('900'),
   mono: {
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
   },
@@ -135,9 +166,9 @@ export const buildShadow = (colors) => ({
 });
 
 export const buildTypography = (colors) => ({
-  h1: { ...FONTS.display, ...type(FONT_SIZE.display), color: colors.ink },
-  h2: { ...FONTS.display, ...type(FONT_SIZE.display), color: colors.ink },
-  h3: { ...FONTS.semibold, ...type(FONT_SIZE.title), color: colors.ink },
+  h1: { ...FONTS.display, ...type(FONT_SIZE.display), color: colors.heading },
+  h2: { ...FONTS.display, ...type(FONT_SIZE.display), color: colors.heading },
+  h3: { ...FONTS.semibold, ...type(FONT_SIZE.title), color: colors.heading },
   body: { ...FONTS.body, ...type(FONT_SIZE.body), color: colors.text },
   caption: { ...FONTS.body, ...type(FONT_SIZE.caption), color: colors.textMuted },
   button: { ...FONTS.semibold, fontSize: FONT_SIZE.body, color: colors.inkContrast },

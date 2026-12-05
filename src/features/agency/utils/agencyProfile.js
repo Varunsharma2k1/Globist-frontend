@@ -1,6 +1,3 @@
-/** Stable key for an agency — the id when the API gave one, else its name. */
-export const agencyKey = (agency) => String(agency?._id || agency?.name || '');
-
 export const sameAgency = (a, b) => {
   if (!a || !b) return false;
   if (a._id && b._id) return a._id === b._id;

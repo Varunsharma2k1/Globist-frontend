@@ -17,7 +17,8 @@ import * as catalog from '../../../cache/catalog';
 const CARD_HEIGHT = 230;
 const NO_PINS = [];
 
-export default function IndiaMapTeaserCard({ navigation }) {
+/** `bare`: no outer padding/shadow, for use as a tile inside the home grid. */
+export default function IndiaMapTeaserCard({ navigation, bare = false }) {
   const { shadow } = useTheme();
   const { places } = usePlaces();
   // Card width is known up front (screen width minus the card's side padding), so the
@@ -55,8 +56,13 @@ export default function IndiaMapTeaserCard({ navigation }) {
   }, []);
 
   return (
-    <View style={styles.wrap}>
-      <Pressable onPress={() => navigation.navigate('IndiaMap')} style={[styles.card, shadow]}>
+    <View style={bare ? null : styles.wrap}>
+      <Pressable
+        onPress={() => navigation.navigate('IndiaMap')}
+        style={[styles.card, bare ? styles.bareCard : shadow]}
+        accessibilityRole="button"
+        accessibilityLabel="Open the live map of India"
+      >
         <IndiaMapCanvas
           camera={camera}
           statesWithPlaces={statesWithPlaces}
@@ -85,6 +91,7 @@ export default function IndiaMapTeaserCard({ navigation }) {
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg },
   card: { height: CARD_HEIGHT, borderRadius: RADIUS.md, overflow: 'hidden' },
+  bareCard: { borderRadius: RADIUS.lg },
   text: {
     position: 'absolute',
     left: SPACING.md,

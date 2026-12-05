@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { ENV } from '../config/env';
 
@@ -37,13 +38,24 @@ export async function getGoogleIdToken() {
       'Google sign-in is not configured (EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID).'
     );
   }
+  const ios = Platform.OS === 'ios';
+  if (ios && !ENV.GOOGLE_IOS_CLIENT_ID) {
+    throw new GoogleSignInError(
+      'Google sign-in on iPhone is not configured (EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID).'
+    );
+  }
   const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = mod;
   if (!configured) {
-    GoogleSignin.configure({ webClientId: ENV.GOOGLE_WEB_CLIENT_ID });
+    // webClientId: the token's audience, which the server checks.
+    // iosClientId: who the sign-in sheet runs as on iPhone (Android doesn't need one).
+    GoogleSignin.configure({
+      webClientId: ENV.GOOGLE_WEB_CLIENT_ID,
+      ...(ios ? { iosClientId: ENV.GOOGLE_IOS_CLIENT_ID } : null),
+    });
     configured = true;
   }
   try {
-    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    if (!ios) await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const res = await GoogleSignin.signIn();
     if (!isSuccessResponse(res)) return null; // user closed the sheet
     if (!res.data.idToken) throw new GoogleSignInError('Google did not return an ID token.');
