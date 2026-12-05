@@ -3,13 +3,12 @@ import { View, Text, StyleSheet } from 'react-native';
 import { VideoView } from 'expo-video';
 import { Image } from 'expo-image';
 import { useTheme } from '../../../../hooks/useTheme';
-import { HOW_IT_WORKS_VIDEO } from '../../data/howItWorks';
+import { HOW_IT_WORKS_VIDEO, HOW_IT_WORKS_POSTER } from '../../data/howItWorks';
 import { useTapeAutoplay } from './useTapeAutoplay';
 import SectionTitle from './SectionTitle';
 import { PAD, T } from './layout';
 
-const H = 220;
-const POSTER = require('../../../../../assets/home/valley-of-flowers.jpg');
+const PLACEHOLDER = require('../../../../../assets/home/valley-of-flowers.jpg');
 
 /** The video, muted and looping while on screen (poster until it loads). */
 function Player({ scrollBus }) {
@@ -50,7 +49,11 @@ export default function ShowcaseVideoCard({ scrollBus }) {
           HOW_IT_WORKS_VIDEO ? 'How TripTape works, video' : 'How TripTape works. Video coming soon'
         }
       >
-        <Image source={POSTER} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Image
+          source={HOW_IT_WORKS_VIDEO ? HOW_IT_WORKS_POSTER : PLACEHOLDER}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+        />
         {HOW_IT_WORKS_VIDEO ? (
           <Player scrollBus={scrollBus} />
         ) : (
@@ -66,7 +69,8 @@ export default function ShowcaseVideoCard({ scrollBus }) {
 }
 
 const styles = StyleSheet.create({
-  card: { height: H, borderRadius: 26, overflow: 'hidden', marginHorizontal: PAD },
+  // 16:9 to match the video, so nothing is cropped.
+  card: { aspectRatio: 16 / 9, borderRadius: 26, overflow: 'hidden', marginHorizontal: PAD },
   veil: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   pill: {
     paddingHorizontal: 14,
