@@ -4,10 +4,11 @@ import { BlurView } from 'expo-blur';
 import Animated, { interpolate, useAnimatedStyle, Extrapolation } from 'react-native-reanimated';
 import { Settings } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
-import { SPACING, FONTS } from '../../../theme';
+import { SPACING } from '../../../theme';
+import { TYPE } from '../../../theme/typography';
 import { useTopInset } from '../../../hooks/useTopInset';
 import ProfilePressable from './ProfilePressable';
-import { PROFILE_MATERIAL, PROFILE_TYPE, useReducedTransparency } from './profileDesign';
+import { PROFILE_MATERIAL, useReducedTransparency } from './profileDesign';
 
 // Hex (#RRGGBB) → rgba with alpha; anything else is returned untouched.
 function withAlpha(color, alpha) {
@@ -111,9 +112,8 @@ function getStyles(colors) {
       backgroundColor: colors.divider,
     },
     headerTitle: {
-      ...FONTS.display,
-      ...PROFILE_TYPE.largeTitle,
-      color: colors.ink,
+      ...TYPE.hero,
+      color: colors.heading,
     },
     gearBtn: {
       width: 44,

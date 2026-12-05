@@ -22,8 +22,6 @@ const FEATURED = [
   },
 ];
 
-export const FEATURED_REGION_SLUGS = FEATURED.map((f) => f.slug);
-
 /**
  * Returns the two featured regions in order, each with its photo and tagline.
  * A region the API didn't return is replaced by a local placeholder (no id,

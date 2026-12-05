@@ -36,6 +36,19 @@ export function ChatProvider({ children }) {
     listenersRef.current.forEach((fn) => fn(event));
   }, []);
 
+  // Group plans whose screens are open: (re)joined on every connect.
+  const plansRef = useRef(new Set());
+  const watchPlan = useCallback((planId) => {
+    const id = String(planId);
+    plansRef.current.add(id);
+    const s = socketRef.current;
+    if (s?.connected) s.emit('plan:subscribe', { planId: id }, () => {});
+    return () => {
+      plansRef.current.delete(id);
+      socketRef.current?.emit('plan:unsubscribe', { planId: id }, () => {});
+    };
+  }, []);
+
   const subscribe = useCallback((fn) => {
     listenersRef.current.add(fn);
     return () => listenersRef.current.delete(fn);
@@ -84,6 +97,7 @@ export function ChatProvider({ children }) {
         setConnected(true);
         // Catch up on anything missed while disconnected.
         refresh();
+        plansRef.current.forEach((id) => socket.emit('plan:subscribe', { planId: id }, () => {}));
         emit({ type: 'reconnect' });
       });
       socket.on('disconnect', () => setConnected(false));
@@ -125,6 +139,7 @@ export function ChatProvider({ children }) {
           );
         }
       });
+      socket.on('plan:updated', (evt) => emit({ type: 'plan', ...evt }));
       socket.on('presence', ({ userId: id, online: isOnline }) =>
         setOnline((o) => ({ ...o, [id]: isOnline }))
       );
@@ -212,6 +227,7 @@ export function ChatProvider({ children }) {
       online,
       refresh,
       subscribe,
+      watchPlan,
       sendMessage,
       markRead,
       sendTyping,
@@ -230,6 +246,7 @@ export function ChatProvider({ children }) {
       online,
       refresh,
       subscribe,
+      watchPlan,
       sendMessage,
       markRead,
       sendTyping,

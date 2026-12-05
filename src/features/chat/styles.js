@@ -56,6 +56,7 @@ export function getStyles(colors) {
       marginHorizontal: 4,
     },
     metaMine: { textAlign: 'right' },
+    sender: { ...FONTS.semibold, marginTop: 8, marginBottom: 2 }, // group chats
     composer: {
       flexDirection: 'row',
       alignItems: 'flex-end',

@@ -29,9 +29,14 @@ export default function FeaturedRegionsSection({ regions, loading, navigation })
             <RegionCard
               key={region._id || region.name}
               region={region}
-              // Explore scoped to the region: its places, filters and every
-              // package (including the app's own) in one place.
-              onPress={() => navigation.navigate('ExploreTab', { destination: region.name })}
+              // The region's hub page (happening now, spots, tapes, trips,
+              // communities). Its "All operators" link opens Explore scoped here.
+              onPress={() =>
+                navigation.navigate('RegionHub', {
+                  regionKey: region.key || region._id,
+                  name: region.name,
+                })
+              }
             />
           ))}
         </ScrollView>

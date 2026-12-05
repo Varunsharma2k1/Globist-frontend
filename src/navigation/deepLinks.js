@@ -1,0 +1,65 @@
+import { useEffect } from 'react';
+import { Linking } from 'react-native';
+import { navigationRef } from './navigationRef';
+
+/**
+ * TripTape links (custom scheme; works in the installed build or a dev
+ * client, not Expo Go):
+ *   triptape://plans/join/<token>   -> PlanJoin
+ *   triptape://plans/<planId>       -> Plan
+ *   triptape://regions/<regionKey>  -> RegionHub
+ *
+ * Handled here instead of React Navigation's `linking` because the app shows
+ * a splash-only navigator first: a link that arrives at launch is queued and
+ * opened once the main screens exist. Inputs are pattern-checked; anything
+ * else is ignored.
+ */
+const ROUTES = [
+  { re: /^plans\/join\/([A-Za-z0-9_-]{32})$/, to: (m) => ['PlanJoin', { token: m[1] }] },
+  { re: /^plans\/([a-f0-9]{24})$/, to: (m) => ['Plan', { planId: m[1] }] },
+  { re: /^regions\/([a-z0-9-]{1,60})$/, to: (m) => ['RegionHub', { regionKey: m[1] }] },
+];
+
+export function parseLink(url) {
+  const match = /^(?:triptape|com\.triptape\.app):\/\/+(.+?)\/?(?:[?#].*)?$/.exec(
+    String(url || '')
+  );
+  if (!match) return null;
+  for (const r of ROUTES) {
+    const m = r.re.exec(match[1]);
+    if (m) return r.to(m);
+  }
+  return null;
+}
+
+let pending = null;
+
+function tryOpen() {
+  if (!pending || !navigationRef.isReady()) return;
+  const names = navigationRef.getRootState()?.routeNames || [];
+  if (!names.includes(pending[0])) return; // still on the splash
+  const [name, params] = pending;
+  pending = null;
+  navigationRef.navigate(name, params);
+}
+
+/** Mount once inside the NavigationContainer's parent. */
+export function useDeepLinks() {
+  useEffect(() => {
+    const handle = (url) => {
+      const target = parseLink(url);
+      if (!target) return;
+      pending = target;
+      tryOpen();
+    };
+    Linking.getInitialURL()
+      .then(handle)
+      .catch(() => {});
+    const sub = Linking.addEventListener('url', ({ url }) => handle(url));
+    const unsubState = navigationRef.addListener?.('state', tryOpen);
+    return () => {
+      sub.remove();
+      unsubState?.();
+    };
+  }, []);
+}

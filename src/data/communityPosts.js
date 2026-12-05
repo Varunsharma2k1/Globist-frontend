@@ -342,5 +342,3 @@ export const COMMUNITY_POSTS = [
     ],
   },
 ];
-
-export const getPost = (id) => COMMUNITY_POSTS.find((p) => p.id === id) || null;

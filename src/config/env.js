@@ -30,6 +30,7 @@ import Constants from 'expo-constants';
  * @property {number} API_TIMEOUT    Request timeout in milliseconds.
  * @property {string} APP_ENV        'development' | 'production'.
  * @property {string} GOOGLE_WEB_CLIENT_ID  Web OAuth client ID for Google sign-in.
+ * @property {string} GOOGLE_IOS_CLIENT_ID  iOS OAuth client ID (iPhone sign-in only).
  * @property {string} PLATFORM       'ios' | 'android' | 'web'.
  */
 
@@ -146,9 +147,26 @@ function buildEnv() {
     ),
     APP_ENV: appEnv,
     // Web OAuth client ID from Google Cloud; the server checks tokens against it.
-    GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || '',
+    GOOGLE_WEB_CLIENT_ID: normalizeGoogleClientId(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
+    // iOS OAuth client ID: the iPhone sign-in sheet runs as this app. Tokens
+    // are still issued for the web client ID above, so the server is unchanged.
+    GOOGLE_IOS_CLIENT_ID: normalizeGoogleClientId(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
     PLATFORM: Platform.OS,
   });
+}
+
+/**
+ * Google OAuth client IDs in their one valid form, "<id>.apps.googleusercontent.com",
+ * however they were pasted (suffix repeated or missing, or in reversed
+ * "com.googleusercontent.apps.<id>" form). On iOS a malformed ID makes Google's
+ * SDK abort the app, so this must match app.config.js's URL scheme.
+ */
+function normalizeGoogleClientId(value) {
+  const id = (value || '')
+    .trim()
+    .replace(/^com\.googleusercontent\.apps\./, '')
+    .replace(/(\.apps\.googleusercontent\.com)+$/, '');
+  return id ? `${id}.apps.googleusercontent.com` : '';
 }
 
 /** @type {Env} */

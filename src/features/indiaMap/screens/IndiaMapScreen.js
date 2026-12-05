@@ -14,12 +14,12 @@
  *   onCameraChange   → (throttled) recompute which bubbles are visible
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Maximize2 } from 'lucide-react-native';
-import { FONTS, RADIUS, SPACING } from '../../../theme';
+import { SPACING } from '../../../theme';
 import { MAP_THEME, MAP_CONFIG } from '../config/mapTheme';
 import { hitTestState, STATE_BY_ID } from '../geo/mapGeometry';
 import { usePlaces } from '../hooks/usePlaces';
@@ -30,6 +30,7 @@ import CountBubble from '../components/CountBubble';
 import OceanLabels from '../components/OceanLabels';
 import PlaceSheet from '../components/PlaceSheet';
 import { useTopInset } from '../../../hooks/useTopInset';
+import MapTitlePill from '../components/MapTitlePill';
 
 export default function IndiaMapScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -182,14 +183,10 @@ export default function IndiaMapScreen({ navigation }) {
         <Pressable style={styles.iconBtn} onPress={() => navigation.goBack()} hitSlop={8}>
           <ArrowLeft size={20} color={MAP_THEME.buttonText} />
         </Pressable>
-        <View style={styles.titlePill}>
-          <Text style={styles.title}>
-            {selectedState ? STATE_BY_ID[selectedState]?.name : 'Across India'}
-          </Text>
-          <Text style={styles.subtitle}>
-            {selectedState ? 'Trending places · tapes' : 'Tap a state to see trending places'}
-          </Text>
-        </View>
+        <MapTitlePill
+          selectedState={selectedState}
+          onOpenHub={(regionKey, name) => navigation.navigate('RegionHub', { regionKey, name })}
+        />
         <Pressable
           style={styles.iconBtn}
           onPress={reset}
@@ -225,15 +222,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titlePill: {
-    backgroundColor: MAP_THEME.buttonBackground,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    borderColor: MAP_THEME.bubble.border,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
-    alignItems: 'center',
-  },
-  title: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: MAP_THEME.buttonText },
-  subtitle: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: MAP_THEME.sheetMuted },
 });

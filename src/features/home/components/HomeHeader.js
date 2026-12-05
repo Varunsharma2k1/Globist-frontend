@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS } from '../../../theme';
+import { TYPE } from '../../../theme/typography';
 import { useTopInset } from '../../../hooks/useTopInset';
 
 export default function HomeHeader() {
@@ -29,16 +30,14 @@ function getStyles(colors) {
       paddingHorizontal: SPACING.lg,
       paddingTop: SPACING.lg,
       paddingBottom: SPACING.sm,
-      backgroundColor: colors.background,
+      backgroundColor: 'transparent', // Home's ambient glow shows through
     },
     headerTextWrap: {
       alignItems: 'center',
     },
     appName: {
-      ...FONTS.heading,
-      fontSize: 34,
-      lineHeight: 40,
-      color: colors.ink,
+      ...TYPE.hero,
+      color: colors.heading,
     },
     subHeader: {
       ...FONTS.body,

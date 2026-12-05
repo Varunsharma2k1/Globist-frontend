@@ -1,0 +1,54 @@
+import React from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { useTheme } from '../../../../hooks/useTheme';
+import { TYPE } from '../../../../theme/typography';
+import { PAD, T, TITLE_SCALE } from './layout';
+
+/** A Home section title (the header's display face), optional subtitle and "See all". */
+export default function SectionTitle({ title, subtitle, onSeeAll }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.row}>
+        <Text
+          style={[TYPE.section, styles.title, { color: colors.heading }]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={TITLE_SCALE}
+          accessibilityRole="header"
+        >
+          {title}
+        </Text>
+        {onSeeAll ? (
+          <Pressable
+            onPress={onSeeAll}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={`See all ${title}`}
+          >
+            <Text
+              style={[T.subtitle, { color: colors.verified }]}
+              maxFontSizeMultiplier={TITLE_SCALE}
+            >
+              See all
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {subtitle ? (
+        <Text
+          style={[T.subtitle, styles.sub, { color: colors.textMuted }]}
+          maxFontSizeMultiplier={TITLE_SCALE}
+        >
+          {subtitle}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { paddingHorizontal: PAD, marginBottom: 14 },
+  row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+  title: { flexShrink: 1 },
+  sub: { marginTop: 4 },
+});

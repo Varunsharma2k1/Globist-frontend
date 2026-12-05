@@ -20,9 +20,12 @@ import { SPACING } from '../../../theme';
 import { getStyles } from '../styles';
 import MessageBubble from '../components/MessageBubble';
 import { getMessages, startConversation } from '../../../api/chat';
+import { getPlan } from '../../../api/plans';
 
 const PAGE = 30;
 const sameId = (a, b) => String(a) === String(b);
+const showDayBreak = (m, older) =>
+  !older || new Date(older.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
 
 /**
  * One 1:1 thread. Route params, either:
@@ -71,6 +74,19 @@ export default function ChatThreadScreen({ route, navigation }) {
   const conversationId = conversation?._id ? String(conversation._id) : null;
   const live = chat.conversations.find((c) => sameId(c._id, conversationId));
   const other = live?.other || conversation?.other;
+  // Group plan chats: names come from the plan (params.memberNames: id -> name).
+  const isGroup = (live?.kind || conversation?.kind) === 'group';
+  const groupPlanId = live?.plan || conversation?.plan;
+  const [memberNames, setMemberNames] = useState(params.memberNames || {});
+  useEffect(() => {
+    // Opened from the inbox: look the names up from the plan once.
+    if (!isGroup || params.memberNames || !groupPlanId) return;
+    getPlan(groupPlanId)
+      .then((p) =>
+        setMemberNames(Object.fromEntries(p.members.map((m) => [String(m._id), m.name])))
+      )
+      .catch(() => {});
+  }, [isGroup, groupPlanId, params.memberNames]);
   const otherLastReadAt = live?.otherLastReadAt || conversation?.otherLastReadAt;
 
   // Resolve the conversation when opened from a profile.
@@ -231,9 +247,17 @@ export default function ChatThreadScreen({ route, navigation }) {
       message={item}
       older={messages[index + 1]}
       mine={sameId(item.sender, userId)}
-      seen={String(item._id) === seenId}
+      seen={!isGroup && String(item._id) === seenId}
       onRetry={retry}
       styles={styles}
+      senderName={
+        isGroup &&
+        !sameId(item.sender, userId) &&
+        (showDayBreak(item, messages[index + 1]) ||
+          !sameId(messages[index + 1]?.sender, item.sender))
+          ? memberNames[String(item.sender)] || 'Member'
+          : null
+      }
     />
   );
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS, RADIUS } from '../../../theme';
+import { TYPE } from '../../../theme/typography';
 import { TABS } from '../data/inboxData';
 import { useTopInset } from '../../../hooks/useTopInset';
 
@@ -46,10 +47,8 @@ function getStyles(colors) {
       borderBottomColor: colors.divider,
     },
     headerTitle: {
-      ...FONTS.heading,
-      fontSize: 28,
-      lineHeight: 34,
-      color: colors.ink,
+      ...TYPE.hero,
+      color: colors.heading,
       marginBottom: SPACING.md,
     },
     tabRow: {

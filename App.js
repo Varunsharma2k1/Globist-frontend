@@ -17,17 +17,21 @@ import { useSettings } from './src/hooks/useSettings';
 import TouchIndicator from './src/components/TouchIndicator';
 import AppNavigator from './src/navigation/AppNavigator';
 import { navigationRef } from './src/navigation/navigationRef';
+import { useDeepLinks } from './src/navigation/deepLinks';
 import RatingGate from './src/features/ratings/components/RatingGate';
 import { useImmersiveNavBar } from './src/hooks/useImmersiveNavBar';
 import { prepareHome } from './src/launch/prepareHome';
+import { loadFonts } from './src/theme/typography';
 
-// Start loading Home's first screen right away, in parallel with font
-// loading; the splash waits for it (see launch/prepareHome, AppNavigator).
+// Start loading Home's first screen and the fonts right away, behind the
+// splash (see launch/prepareHome, theme/typography, AppNavigator).
 prepareHome();
+loadFonts(); // Nunito + Inter; done well before the 2.5 s splash ends
 
 function AppContent() {
   const { colors, resolvedScheme } = useTheme();
   useImmersiveNavBar(); // hide Android's back/home bar; swipe up to peek
+  useDeepLinks(); // triptape://plans/join/<token>, /plans/<id>, /regions/<key>
   const { settings } = useSettings();
 
   const navTheme = {
@@ -58,7 +62,6 @@ function AppContent() {
 }
 
 export default function App() {
-  // System font (SF Pro / Roboto): nothing to load before first render.
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

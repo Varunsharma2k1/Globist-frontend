@@ -64,12 +64,6 @@ export const logoutSession = (refreshToken) =>
 /** Ends every session of this account, on all devices. */
 export const logoutAllSessions = () => client.post('/auth/logout-all');
 
-/** Signed-in devices: [{ _id, device: { platform, name }, lastUsedAt, current }] */
-export const getSessions = async () => (await client.get('/auth/sessions')).data.sessions;
-
-/** Signs out one device. */
-export const revokeSession = (sessionId) => client.delete(`/auth/sessions/${sessionId}`);
-
 /** Emails a 6-digit reset code (the reply is the same whether or not the account exists). */
 export const requestPasswordReset = async (email) =>
   (await client.post('/auth/password/forgot', { email }, { skipAuth: true })).data;

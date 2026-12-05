@@ -1,0 +1,42 @@
+import client from './client';
+import { normalizeTrip } from './normalize';
+
+/**
+ * Group trip plans (server: modules/plans). Creating things sends an
+ * Idempotency-Key so a retried request on a bad network never makes two.
+ */
+const key = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const idem = (k) => ({ headers: { 'Idempotency-Key': k || key() } });
+
+const shapePlan = (p) => ({
+  ...p,
+  items: (p.items || []).map((i) => ({ ...i, trip: i.trip ? normalizeTrip(i.trip) : null })),
+});
+
+export const getMyPlans = async () => (await client.get('/plans')).data;
+export const getPlan = async (id) => shapePlan((await client.get(`/plans/${id}`)).data);
+
+/** @param {{title, region?, prefs?, tripId?}} body */
+export const createPlan = async (body, idemKey) =>
+  shapePlan((await client.post('/plans', body, idem(idemKey))).data);
+export const renamePlan = async (id, title) =>
+  shapePlan((await client.patch(`/plans/${id}`, { title })).data);
+export const archivePlan = (id) => client.delete(`/plans/${id}`);
+export const leavePlan = (id) => client.post(`/plans/${id}/leave`);
+export const removePlanMember = (id, userId) => client.delete(`/plans/${id}/members/${userId}`);
+
+export const addPlanItem = async (id, tripId, idemKey) =>
+  (await client.post(`/plans/${id}/items`, { tripId }, idem(idemKey))).data;
+export const removePlanItem = (id, itemId) => client.delete(`/plans/${id}/items/${itemId}`);
+export const votePlanItem = async (id, itemId, up) =>
+  (await client[up ? 'put' : 'delete'](`/plans/${id}/items/${itemId}/vote`)).data;
+export const decidePlan = async (id, itemId) =>
+  (await client.post(`/plans/${id}/decide`, { itemId })).data;
+export const undecidePlan = (id) => client.delete(`/plans/${id}/decide`);
+
+/** -> { token, appUrl, webUrl, expiresAt } */
+export const createPlanInvite = async (id) => (await client.post(`/plans/${id}/invites`)).data;
+export const previewPlanInvite = async (token) =>
+  (await client.get(`/plans/invites/${encodeURIComponent(token)}`)).data;
+export const joinPlan = async (token) =>
+  (await client.post('/plans/join', { token }, idem(`join-${token.slice(0, 12)}`))).data;

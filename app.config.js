@@ -1,0 +1,36 @@
+/**
+ * Dynamic additions on top of app.json (Expo merges them; app.json stays the
+ * source of truth for everything else). Values come from env vars, so
+ * nothing here is tied to one machine or one Google project.
+ *
+ * Google sign-in on iOS: Google returns to the app through a URL scheme
+ * derived from the iOS OAuth client ID. Set EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+ * (e.g. 1234-abcd.apps.googleusercontent.com) and the scheme is added here.
+ * Without it the iOS build still works; only the Google button reports that
+ * it isn't configured.
+ */
+const GOOGLE_PLUGIN = '@react-native-google-signin/google-signin';
+
+/**
+ * "1234-abcd.apps.googleusercontent.com" -> "com.googleusercontent.apps.1234-abcd".
+ * Accepts the ID with the suffix once, repeated or missing, or already in
+ * scheme form; must match how src/config/env.js reads it.
+ */
+function googleIosUrlScheme(clientId) {
+  const id = (clientId || '')
+    .trim()
+    .replace(/^com\.googleusercontent\.apps\./, '')
+    .replace(/(\.apps\.googleusercontent\.com)+$/, '');
+  return id ? `com.googleusercontent.apps.${id}` : null;
+}
+
+module.exports = ({ config }) => {
+  const iosUrlScheme = googleIosUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
+  const plugins = (config.plugins || []).map((p) => {
+    const name = Array.isArray(p) ? p[0] : p;
+    if (name !== GOOGLE_PLUGIN) return p;
+    // With options the plugin uses plain OAuth client IDs (no Firebase files).
+    return iosUrlScheme ? [GOOGLE_PLUGIN, { iosUrlScheme }] : p;
+  });
+  return { ...config, plugins };
+};

@@ -12,6 +12,7 @@ import {
   LifeBuoy,
   Info,
   LogOut,
+  Users,
 } from 'lucide-react-native';
 import Button from '../../../components/Button';
 import { useAuth } from '../../../hooks/useAuth';
@@ -135,6 +136,13 @@ export default function ProfileScreen({ navigation }) {
       sub: 'Bookings & invoices',
       badge: tripsCount,
       onPress: go('ProfileTrips', { kind: 'booked' }),
+    },
+    {
+      id: 'plans',
+      Icon: Users,
+      title: 'Trip plans',
+      sub: 'Plan with friends: shortlist, vote, decide',
+      onPress: go('MyPlans'),
     },
     {
       id: 'saved',

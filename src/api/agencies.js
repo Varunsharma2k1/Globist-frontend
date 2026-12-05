@@ -8,15 +8,6 @@ import { normalizeTrip } from './normalize';
  */
 
 /**
- * Fetches agencies for the collaborator picker.
- * @returns {Promise<Array>}
- */
-export const getAgencies = async () => {
-  const response = await client.get('/agencies', { params: { limit: 30 } });
-  return response.data || [];
-};
-
-/**
  * Fetches a single agency along with the trips it runs. Reels link to an
  * agency (not a specific trip), so the reel "Book Trip" flow resolves the
  * bookable trip through this.

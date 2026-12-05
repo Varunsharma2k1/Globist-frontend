@@ -36,37 +36,29 @@ The app is two pieces that both need to be running: the **backend** (`server/`) 
 ```bash
 cd server
 npm install
-npm start
+cp .env.example .env   # first time only; the defaults work as-is
+npm run dev
 ```
 
-You should see:
-```
-🚀 Triptape API running on http://localhost:5001
-   Health: http://localhost:5001/api/health
-```
-
-No database setup needed — by default the server spins up an **in-memory MongoDB** instance and seeds it with demo data automatically on every start. (To point at a real MongoDB instead, set `MONGO_URI` in `server/.env` — see `server/config/db.js`.)
+No database setup needed: by default the server uses an **in-memory MongoDB** filled with demo data on every start. (To use a real MongoDB, set `MONGO_URI` in `server/.env`.)
 
 Leave this running in its own terminal tab.
 
-### 2. Find your machine's LAN IP
+### 2. Point the app at a backend (or don't)
 
-Your phone (running Expo Go) needs to reach your computer's IP address, not `localhost`.
+**Local backend (default): nothing to configure.** In development the app reads your computer's address from the Expo dev server it was loaded from, and talks to the backend on that machine at port `5001`. Change Wi-Fi, switch laptops, pull from `main`: it keeps working, because no IP is written anywhere.
 
-```bash
-# macOS
-ipconfig getifaddr en0
-```
+Your phone and computer just need to be on the same network.
 
-Note the result (e.g. `192.168.29.4`).
-
-### 3. Configure the mobile app's API URL
+**Hosted backend (e.g. Render):** create `mobile/.env.local` (git-ignored, yours only) with:
 
 ```bash
-cd mobile
-cp .env.example .env.local
+EXPO_PUBLIC_API_URL=https://<your-render-service>.onrender.com/api
 ```
-```
+
+Delete that line (or the file) to go back to your local backend. After any change, restart Metro with `npx expo start -c`.
+
+> Never put an IP address or URL in a committed file. Machine-specific values go in `.env.local`; release builds get `EXPO_PUBLIC_API_URL` from the build environment (e.g. EAS).
 
 See [Environment Variables](#-environment-variables) below for what else can be configured.
 
@@ -147,12 +139,16 @@ All environment variables are documented in [`.env.example`](./.env.example) and
 
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
-| `EXPO_PUBLIC_API_URL` | No | Hardcoded LAN IP fallback in `env.js` | Backend base URL — **set this to your machine's IP** (see setup step 3) |
+| `EXPO_PUBLIC_API_URL` | Release builds | Dev: your computer, found automatically | Backend base URL incl. `/api`. Set it to use a hosted backend (e.g. Render). |
+| `EXPO_PUBLIC_API_PORT` | No | `5001` | Local backend port (used only when `EXPO_PUBLIC_API_URL` is unset) |
+| `EXPO_PUBLIC_API_PATH` | No | `/api` | Local backend path (same) |
 | `EXPO_PUBLIC_API_TIMEOUT_MS` | No | `10000` | HTTP request timeout |
 | `EXPO_PUBLIC_APP_ENV` | No | Inferred from `__DEV__` | `'development'` \| `'production'` |
-| `EXPO_PUBLIC_DEFAULT_DEMO_VIDEO` | No | A sample video URL | Fallback reel video when a post has no uploaded media |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | For Google sign-in | empty | Google OAuth web client ID |
 
-Expo automatically loads `.env`, `.env.local`, `.env.development`, `.env.production` and inlines any `EXPO_PUBLIC_*` variable at build time — no extra plugin needed. Use `.env.local` for your personal machine-specific values (like your LAN IP); it's meant to be gitignored.
+Expo loads `.env`, `.env.local`, `.env.development` and `.env.production` and inlines any `EXPO_PUBLIC_*` variable at bundle time. Put your own values in `.env.local` (git-ignored). `EXPO_PUBLIC_*` values end up inside the app, so never put secrets in them.
+
+The server never puts a machine address in its responses or the database: in local development, uploads and media are returned as paths (`/uploads/…`) and the app adds the address it is using (`src/utils/mediaUrl.js`). So data created on one machine works on every other.
 
 ### Storage keys
 

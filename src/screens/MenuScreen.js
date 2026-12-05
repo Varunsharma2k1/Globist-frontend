@@ -1,7 +1,16 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Film, Compass, Briefcase, Video, Phone, Lock, ChevronRight } from 'lucide-react-native';
+import {
+  Film,
+  Compass,
+  Briefcase,
+  Video,
+  Phone,
+  Lock,
+  ChevronRight,
+  Users,
+} from 'lucide-react-native';
 import Header from '../components/Header';
 import Card from '../components/Card';
 import { SPACING, FONTS, LAYOUT } from '../theme';
@@ -17,6 +26,11 @@ export default function MenuScreen({ navigation }) {
   const { user } = useAuth();
   const isAgency = user?.role === 'agency';
   const menuItems = [
+    {
+      icon: Users,
+      title: 'My Trip Plans',
+      action: () => requireAuth({ name: 'MyPlans' }) && navigation.navigate('MyPlans'),
+    },
     { icon: Film, title: 'Explore Tapes Feed', action: () => navigation.navigate('Reels') },
     { icon: Compass, title: 'Discover Destinations', action: () => navigation.navigate('Explore') },
     // Agencies don't post tapes, and don't book trips.
