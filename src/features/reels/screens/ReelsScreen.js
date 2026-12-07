@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, FlatList, ActivityIndicator, PixelRatio, Animated, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
@@ -9,6 +9,7 @@ import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { useTheme } from '../../../hooks/useTheme';
 import { useReelsFeed } from '../hooks/useReelsFeed';
 import { useInfiniteReelPaging } from '../hooks/useInfiniteReelPaging';
+import { useReelPlayerPool } from '../hooks/useReelPlayerPool';
 import { tabBarHeightFor } from '../../../navigation/GlassTabBar';
 import { useReelBooking } from '../hooks/useReelBooking';
 import { useTabSwipe } from '../hooks/useTabSwipe';
@@ -35,6 +36,9 @@ import ReelsEmptyState from '../components/ReelsEmptyState';
 // Extra push down for the play/mute controls so they sit at the visual
 // centre of the phone (tuned on a Pixel 9).
 const CONTROLS_NUDGE = 20;
+// Ask for the next page when this many reels are left, so it's ready before
+// the viewer gets there.
+const PREFETCH_WHEN_LEFT = 3;
 
 export default function ReelsScreen({ navigation }) {
   const { colors } = useTheme();
@@ -49,7 +53,10 @@ export default function ReelsScreen({ navigation }) {
   // Height of the glass tab bar (it turns dark by itself on this tab).
   const tabBarHeight = tabBarHeightFor(insets);
 
-  const { reels, loading, error, retry } = useReelsFeed();
+  const { reels, loading, error, retry, loadMore, hasMore, singlePage } = useReelsFeed();
+  // A short feed that fits in one page loops endlessly (as before). A longer
+  // one is a plain list that loads the next page as you scroll.
+  const loop = singlePage;
   const {
     listRef,
     loopedReels,
@@ -59,7 +66,14 @@ export default function ReelsScreen({ navigation }) {
     viewabilityConfig,
     getItemLayout,
     handleMomentumEnd,
-  } = useInfiniteReelPaging(reels, reelHeight);
+  } = useInfiniteReelPaging(reels, reelHeight, 0, { loop });
+  // Players for the reel on screen, the next 5 and the previous one. They
+  // stay alive (paused) while you're on another tab, so coming back is instant.
+  const playerFor = useReelPlayerPool(loopedReels, activeIndex);
+
+  useEffect(() => {
+    if (!loop && hasMore && activeIndex >= reels.length - PREFETCH_WHEN_LEFT) loadMore();
+  }, [loop, hasMore, activeIndex, reels.length, loadMore]);
   const { bookReel, pendingReelId } = useReelBooking(navigation, user?._id);
   const { translateX, panHandlers } = useTabSwipe(navigation, {
     left: 'ExploreTab',
@@ -98,8 +112,7 @@ export default function ReelsScreen({ navigation }) {
         height={reelHeight}
         controlsOffset={tabBarHeight / 2 + CONTROLS_NUDGE}
         isActive={isFocused && index === activeIndex}
-        // Only the visible reel and its neighbours hold a video player (memory).
-        shouldLoad={isFocused && Math.abs(index - activeIndex) <= 1}
+        player={playerFor(index)}
         muted={muted}
         onToggleMute={handleToggleMute}
         onCreatorPress={handleCreatorPress}
@@ -113,6 +126,7 @@ export default function ReelsScreen({ navigation }) {
       tabBarHeight,
       isFocused,
       activeIndex,
+      playerFor,
       muted,
       handleToggleMute,
       handleCreatorPress,
@@ -131,8 +145,10 @@ export default function ReelsScreen({ navigation }) {
     if (!reelHeight) return null;
     return (
       <FlatList
-        // Remount if the number of reels changes, so the loop's start position stays right.
-        key={reels.length}
+        // Looping: remount if the number of reels changes, so the loop's start
+        // position stays right. Plain list: keep it mounted while pages are
+        // appended; remount only if a new reel lands on top (e.g. one just posted).
+        key={loop ? `loop-${reels.length}` : `paged-${reels[0]?._id ?? 'none'}`}
         ref={listRef}
         style={{ height: reelHeight }}
         data={loopedReels}
@@ -152,6 +168,10 @@ export default function ReelsScreen({ navigation }) {
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         windowSize={3}
+        // Keep the reels above and below attached even off screen (Android
+        // detaches them by default). Detached, a video loses its picture, so the
+        // next reel flashed its thumbnail when it slid in.
+        removeClippedSubviews={false}
         maxToRenderPerBatch={2}
       />
     );

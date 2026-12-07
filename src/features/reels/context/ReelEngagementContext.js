@@ -7,7 +7,8 @@ const isServerId = (id) => /^[a-f0-9]{24}$/.test(String(id || ''));
 
 /**
  * App-wide likes for tapes, backed by the server:
- *  - which tapes I liked (GET /reels/liked-ids), so hearts are filled everywhere;
+ *  - which tapes I liked (GET /reels/liked-ids, plus `likedByMe` on feed
+ *    pages via rememberLiked), so hearts are filled everywhere;
  *  - like / unlike are optimistic, then corrected with the server's count;
  *  - share counts are kept for this session only.
  */
@@ -25,7 +26,8 @@ export function ReelEngagementProvider({ children }) {
     if (!meId) return undefined;
     let alive = true;
     getLikedReelIds()
-      .then((ids) => alive && setLikedIds(new Set(ids)))
+      // Merge, don't replace: a feed page may have arrived first (rememberLiked).
+      .then((ids) => alive && setLikedIds((prev) => new Set([...prev, ...ids])))
       .catch(() => {});
     return () => {
       alive = false;
@@ -70,6 +72,22 @@ export function ReelEngagementProvider({ children }) {
     [meId, likedIds, likesFor]
   );
 
+  /**
+   * Feed pages say for each reel whether I liked it (`likedByMe`). Folding
+   * that in keeps hearts right even for likes older than the /liked-ids list.
+   * Reels without the flag (guests, other screens) are left as they are.
+   */
+  const rememberLiked = useCallback((reels) => {
+    const liked = reels.filter((r) => r.likedByMe === true).map((r) => String(r._id));
+    if (!liked.length) return;
+    setLikedIds((prev) => {
+      if (liked.every((id) => prev.has(id))) return prev; // nothing new, skip a re-render
+      const next = new Set(prev);
+      liked.forEach((id) => next.add(id));
+      return next;
+    });
+  }, []);
+
   const bumpComments = useCallback((reelId, by) => {
     setCommentDelta((prev) => ({ ...prev, [reelId]: (prev[reelId] || 0) + by }));
   }, []);
@@ -84,12 +102,23 @@ export function ReelEngagementProvider({ children }) {
       isLiked,
       likesFor,
       setLiked,
+      rememberLiked,
       commentDelta,
       bumpComments,
       sharesById,
       recordShare,
     }),
-    [meId, isLiked, likesFor, setLiked, commentDelta, bumpComments, sharesById, recordShare]
+    [
+      meId,
+      isLiked,
+      likesFor,
+      setLiked,
+      rememberLiked,
+      commentDelta,
+      bumpComments,
+      sharesById,
+      recordShare,
+    ]
   );
 
   return <ReelEngagementContext.Provider value={value}>{children}</ReelEngagementContext.Provider>;

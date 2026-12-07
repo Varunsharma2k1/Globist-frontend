@@ -19,14 +19,17 @@ import AppNavigator from './src/navigation/AppNavigator';
 import { navigationRef } from './src/navigation/navigationRef';
 import { useDeepLinks } from './src/navigation/deepLinks';
 import RatingGate from './src/features/ratings/components/RatingGate';
+import UploadProgressBanner from './src/features/postReel/components/UploadProgressBanner';
 import { useImmersiveNavBar } from './src/hooks/useImmersiveNavBar';
 import { prepareHome } from './src/launch/prepareHome';
 import { loadFonts } from './src/theme/typography';
+import { configureVideoCache } from './src/features/reels/videoCache';
 
 // Start loading Home's first screen and the fonts right away, behind the
 // splash (see launch/prepareHome, theme/typography, AppNavigator).
 prepareHome();
 loadFonts(); // Nunito + Inter; done well before the 2.5 s splash ends
+configureVideoCache(); // before any video player exists (see reels/videoCache)
 
 function AppContent() {
   const { colors, resolvedScheme } = useTheme();
@@ -56,6 +59,8 @@ function AppContent() {
         <AppNavigator />
         {/* Tagged a tape? Rate that trip before carrying on. */}
         <RatingGate />
+        {/* Posting a tape? Its upload progress, on top of every screen. */}
+        <UploadProgressBanner />
       </NavigationContainer>
     </TouchIndicator>
   );

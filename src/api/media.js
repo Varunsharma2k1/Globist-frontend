@@ -1,4 +1,9 @@
-import { uploadAsync, FileSystemUploadType, getInfoAsync } from 'expo-file-system/legacy';
+import {
+  uploadAsync,
+  createUploadTask,
+  FileSystemUploadType,
+  getInfoAsync,
+} from 'expo-file-system/legacy';
 import { requireOptionalNativeModule } from 'expo';
 import client from './client';
 import { absoluteMediaUrl } from '../utils/mediaUrl';
@@ -27,14 +32,28 @@ async function getUploadUrl(contentType) {
   return data; // { uploadUrl, method, headers, key }
 }
 
+/**
+ * Sends the file and reports how much has gone so far.
+ * @param {(fraction: number) => void} [onProgress] - 0 → 1, called as bytes are sent
+ */
 async function putFile(fileUri, { uploadUrl, headers }, onProgress) {
-  const res = await uploadAsync(absoluteMediaUrl(uploadUrl), fileUri, {
-    httpMethod: 'PUT',
-    uploadType: FileSystemUploadType.BINARY_CONTENT,
-    headers,
-    sessionType: 1, // background session on iOS; ignored on Android
-  });
-  if (res.status < 200 || res.status >= 300) {
+  // An upload "task" (instead of a plain uploadAsync) lets us listen to
+  // progress: the callback gets bytes sent / total bytes as it goes.
+  const task = createUploadTask(
+    absoluteMediaUrl(uploadUrl),
+    fileUri,
+    {
+      httpMethod: 'PUT',
+      uploadType: FileSystemUploadType.BINARY_CONTENT,
+      headers,
+      sessionType: 1, // background session on iOS; ignored on Android
+    },
+    ({ totalBytesSent, totalBytesExpectedToSend }) => {
+      if (totalBytesExpectedToSend > 0) onProgress?.(totalBytesSent / totalBytesExpectedToSend);
+    }
+  );
+  const res = await task.uploadAsync();
+  if (!res || res.status < 200 || res.status >= 300) {
     throw new Error(`Upload failed (${res.status})`);
   }
   onProgress?.(1);
@@ -64,12 +83,13 @@ async function waitUntilReady(reelId, onStatus) {
  * @param {{ uri: string, mimeType?: string }} file
  * @param {Object} details caption, location, imageType, agencyId, bookingId, isAffiliate, tags
  * @param {(stage: 'uploading'|'processing'|'ready') => void} [onStage]
+ * @param {(fraction: number) => void} [onProgress] - upload progress, 0 → 1
  */
-export async function publishReel(file, details, onStage) {
+export async function publishReel(file, details, onStage, onProgress) {
   const contentType = reelContentType(file.mimeType);
   onStage?.('uploading');
   const target = await getUploadUrl(contentType);
-  await putFile(file.uri, target);
+  await putFile(file.uri, target, onProgress);
   const reel = await registerReel(target.key, details);
   onStage?.('processing');
   const status = await waitUntilReady(reel._id);

@@ -23,20 +23,29 @@ export const withMedia = (r) => ({
  * Provides methods to fetch community/creator travel reels and publish new video content.
  */
 
+export const FEED_PAGE_SIZE = 10;
+
 /**
- * Fetches feed of travel reels. Backend defaults to a small page size (5) meant
- * for cursor-based infinite scroll; since the app doesn't paginate yet, request
- * a larger page so the full seeded feed comes back in one call.
+ * One page of the reels feed (GET /feed, cached on the server).
  *
- * For now, only reels with an actual video attached are shown — most seeded
- * reels have no mediaUrl yet and would just render the placeholder screen.
- * Remove this filter once every reel has real media.
- * @returns {Promise<Array>}
+ * Paging: pass no cursor for the first page, then pass the `nextCursor` you
+ * got back to get the page after it. `hasMore` is false on the last page.
+ * Signed-in users get `likedByMe` on each reel.
+ *
+ * The server already sends only playable tapes; the mediaUrl filter stays as
+ * a safety net so a broken row never renders an empty screen.
+ * @param {string} [cursor]
+ * @returns {Promise<{reels: Array, nextCursor: string|null, hasMore: boolean}>}
  */
-export const getReels = async () => {
-  const response = await client.get('/reels', { params: { limit: 30 } });
-  const reels = response.data.reels || response.data || [];
-  return reels.filter((r) => Boolean(r.mediaUrl)).map(withMedia);
+export const getReelsPage = async (cursor) => {
+  const { data } = await client.get('/feed', {
+    params: { limit: FEED_PAGE_SIZE, ...(cursor ? { cursor } : {}) },
+  });
+  return {
+    reels: (data.reels || []).filter((r) => Boolean(r.mediaUrl)).map(withMedia),
+    nextCursor: data.nextCursor || null,
+    hasMore: Boolean(data.hasMore),
+  };
 };
 
 /** Like / unlike (both safe to repeat). @returns {Promise<{liked, likes}>} */

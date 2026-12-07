@@ -7,12 +7,7 @@ import { useTripLedger } from '../../../hooks/useTripLedger';
 import { publishReel } from '../../../api';
 import { requestRatingCheck } from '../../ratings/components/RatingGate';
 import { goHome } from '../../../navigation/navigationRef';
-
-const STAGE_LABEL = {
-  uploading: 'Uploading video…',
-  processing: 'Processing video…',
-  ready: 'Publishing…',
-};
+import { startReelUpload, isUploading } from '../uploadQueue';
 
 // The R2 upload needs a server session; without one fall back to the legacy path.
 async function hasRealSession() {
@@ -47,7 +42,6 @@ export function usePostReelForm(navigation, initialBookingId) {
   const [media, setMedia] = useState(null); // { uri, type, name }
   const [imageType, setImageType] = useState('mountain');
   const [loading, setLoading] = useState(false);
-  const [stage, setStage] = useState(null); // uploading | processing | ready
 
   // Only set when opened from a booked trip; the + button never links one.
   const linkedBooking = initialBooking || null;
@@ -105,53 +99,64 @@ export function usePostReelForm(navigation, initialBookingId) {
       return;
     }
 
-    setLoading(true);
-    try {
-      // The server derives the agency from this booking (its own id: backendId).
-      const details = {
-        caption,
-        location,
-        imageType,
-        bookingId: linkedBooking?.backendId || undefined,
-      };
-      let mediaUrl;
-      let backendReel = null;
-
-      if (!(await hasRealSession())) throw new Error('Please sign in again to post.');
-      // R2 pipeline: direct upload -> transcode -> HLS on the CDN.
-      backendReel = await publishReel(media, details, setStage);
-      mediaUrl = backendReel.mediaUrl || media.uri;
-
-      const { reward } = postReel({
-        user,
-        bookingId: linkedBooking?._id,
-        caption,
-        location,
-        mediaUrl,
-        imageType,
-        backendId: backendReel?._id || null,
-      });
-
-      const stillProcessing = backendReel?.status === 'processing';
-      const posted = stillProcessing
-        ? 'Tape uploaded! It shows in the feed in a minute.'
-        : 'Tape published!';
-      if (linkedBooking?.backendId) {
-        // A tape from a trip: rating that trip (stars + comment) is required
-        // before carrying on; then home. RatingGate shows the sheet.
-        const earned = reward ? ` ₹${reward.toLocaleString('en-IN')} added to your wallet.` : '';
-        requestRatingCheck({ intro: `${posted}${earned}`, onDone: goHome });
-      } else {
-        Alert.alert(posted, stillProcessing ? '' : 'Your tape is live in the feed.', [
-          { text: 'OK', onPress: () => navigation.goBack() },
-        ]);
-      }
-    } catch (error) {
-      Alert.alert("Couldn't post tape", error.message || 'Please try again.');
-    } finally {
-      setLoading(false);
-      setStage(null);
+    if (isUploading()) {
+      Alert.alert('Still posting', 'Wait for your last tape to finish uploading, then try again.');
+      return;
     }
+
+    // Quick checks that need an answer before leaving this screen.
+    setLoading(true);
+    const signedIn = await hasRealSession();
+    setLoading(false);
+    if (!signedIn) {
+      Alert.alert("Couldn't post tape", 'Please sign in again to post.');
+      return;
+    }
+
+    // The server derives the agency from this booking (its own id: backendId).
+    const details = {
+      caption,
+      location,
+      imageType,
+      bookingId: linkedBooking?.backendId || undefined,
+    };
+    const tripBooking = linkedBooking;
+
+    // Like Instagram: the upload carries on in the background and the banner
+    // at the top shows its progress, while the user goes back to Home.
+    // Everything inside `run` happens after this screen has closed.
+    startReelUpload({
+      videoUri: media.uri,
+      run: async ({ onStage, onProgress }) => {
+        // R2 pipeline: direct upload -> transcode -> HLS on the CDN.
+        const backendReel = await publishReel(media, details, onStage, onProgress);
+
+        const { reward } = postReel({
+          user,
+          bookingId: tripBooking?._id,
+          caption,
+          location,
+          mediaUrl: backendReel.mediaUrl || media.uri,
+          imageType,
+          backendId: backendReel?._id || null,
+        });
+
+        const stillProcessing = backendReel?.status === 'processing';
+        const posted = stillProcessing
+          ? 'Uploaded! It shows in the feed in a minute.'
+          : 'Your tape is posted!';
+
+        if (tripBooking?.backendId) {
+          // A tape from a trip: rating that trip (stars + comment) is required
+          // before carrying on. RatingGate shows the sheet over Home.
+          const earned = reward ? ` ₹${reward.toLocaleString('en-IN')} added to your wallet.` : '';
+          requestRatingCheck({ intro: `${posted}${earned}` });
+        }
+        return posted; // shown in the banner
+      },
+    });
+
+    goHome();
   };
 
   return {
@@ -165,7 +170,7 @@ export function usePostReelForm(navigation, initialBookingId) {
     setImageType,
     linkedBooking,
     loading,
-    loadingLabel: stage ? STAGE_LABEL[stage] : null,
+    loadingLabel: null,
     previewReel,
     handleSubmit,
   };

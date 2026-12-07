@@ -17,6 +17,7 @@ import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useTheme } from '../../../hooks/useTheme';
 import { useTopInset } from '../../../hooks/useTopInset';
 import { useInfiniteReelPaging } from '../../reels/hooks/useInfiniteReelPaging';
+import { useReelPlayerPool } from '../../reels/hooks/useReelPlayerPool';
 import { getReelById } from '../../../api/home';
 
 /**
@@ -72,6 +73,8 @@ function ReelPager({ navigation, reels = [], startIndex = 0 }) {
   const paging = useInfiniteReelPaging(reels, height, startIndex);
   const { activeIndex } = paging;
   const loops = reels.length > 1; // a single tape just loops its own video
+  // Same preloading as the feed: this tape, the next 5 and the previous one.
+  const playerFor = useReelPlayerPool(loops ? paging.loopedReels : reels, loops ? activeIndex : 0);
 
   const onLayout = (e) => {
     const measured = PixelRatio.roundToNearestPixel(e.nativeEvent.layout.height);
@@ -83,7 +86,7 @@ function ReelPager({ navigation, reels = [], startIndex = 0 }) {
       reel={item}
       height={height}
       isActive={isFocused && (!loops || index === activeIndex)}
-      shouldLoad={isFocused && (!loops || Math.abs(index - activeIndex) <= 1)}
+      player={playerFor(index)}
       muted={muted}
       onToggleMute={() => setMuted((v) => !v)}
       onCreatorPress={(reel) =>
@@ -124,6 +127,10 @@ function ReelPager({ navigation, reels = [], startIndex = 0 }) {
             onMomentumScrollEnd={loops ? paging.handleMomentumEnd : undefined}
             initialNumToRender={2}
             windowSize={3}
+            // Keep the reels above and below attached even off screen (Android
+            // detaches them by default). Detached, a video loses its picture, so the
+            // next reel flashed its thumbnail when it slid in.
+            removeClippedSubviews={false}
             maxToRenderPerBatch={2}
           />
         )}

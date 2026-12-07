@@ -4,17 +4,23 @@ import { useFocusEffect } from '@react-navigation/native';
 const LOOP_REPEATS = 60;
 
 /**
- * Drives the "endless" reel feed illusion: repeats the fetched reels list
- * many times and starts the viewport in the middle repeat, then silently
- * re-centers the scroll position whenever it nears either edge of the
- * repeated list — so paging feels infinite in both directions without
- * actually rendering an unbounded list.
+ * Paging for a vertical reel list, in one of two modes:
+ *
+ *  - loop (default): the "endless" illusion for a short, complete list.
+ *    Repeats the reels many times and starts the viewport in the middle
+ *    repeat, then silently re-centers the scroll position whenever it nears
+ *    either edge, so paging feels infinite in both directions without
+ *    rendering an unbounded list.
+ *  - loop: false: a plain list for a feed that loads more pages as you
+ *    scroll. New pages are appended below, so the position must NOT jump
+ *    (looping would rebuild the whole repeated list on every page).
  *
  * @param {Array} reels
  * @param {number} reelHeight
  * @param {number} [initial] - which reel to open on (profile / agency viewers)
+ * @param {{loop?: boolean}} [options]
  */
-export function useInfiniteReelPaging(reels, reelHeight, initial = 0) {
+export function useInfiniteReelPaging(reels, reelHeight, initial = 0, { loop = true } = {}) {
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef(null);
 
@@ -27,15 +33,25 @@ export function useInfiniteReelPaging(reels, reelHeight, initial = 0) {
 
   const loopedReels = useMemo(() => {
     if (!reels.length) return [];
+    if (!loop) return reels;
     return Array.from({ length: LOOP_REPEATS }, () => reels).flat();
-  }, [reels]);
+  }, [reels, loop]);
 
   // First item of the middle repeat; `startIndex` is where the viewport opens.
-  const base = reels.length ? Math.floor(LOOP_REPEATS / 2) * reels.length : 0;
+  const base = loop && reels.length ? Math.floor(LOOP_REPEATS / 2) * reels.length : 0;
   const startIndex = reels.length ? base + initial : 0;
 
+  // Looping: the repeated list is rebuilt whenever the count changes, so move
+  // to the new start. Plain list: only on the first load, since later pages
+  // are added below the reel being watched.
+  const placedRef = useRef(false);
   useEffect(() => {
-    if (reels.length) setActiveIndex(startIndex);
+    if (!reels.length) {
+      placedRef.current = false;
+      return;
+    }
+    if (loop || !placedRef.current) setActiveIndex(startIndex);
+    placedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reels.length]);
 
@@ -61,7 +77,7 @@ export function useInfiniteReelPaging(reels, reelHeight, initial = 0) {
 
   const handleMomentumEnd = useCallback(
     (e) => {
-      if (!reels.length) return;
+      if (!reels.length || !loop) return;
       const offsetY = e.nativeEvent.contentOffset.y;
       const index = Math.round(offsetY / reelHeight);
       const edgeBuffer = reels.length * 3;
@@ -74,7 +90,7 @@ export function useInfiniteReelPaging(reels, reelHeight, initial = 0) {
         });
       }
     },
-    [reels.length, loopedReels.length, base, reelHeight]
+    [reels.length, loopedReels.length, base, reelHeight, loop]
   );
 
   return {

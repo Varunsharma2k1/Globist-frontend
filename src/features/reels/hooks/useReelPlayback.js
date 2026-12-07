@@ -15,21 +15,35 @@ const BUFFER_OPTIONS = {
 };
 
 /**
- * Owns a single reel's video player instance plus the play/pause and
- * mute-controls-visibility state that goes with it. Colocated here (rather
- * than inline in ReelItem) so the player lifecycle — creation, play/pause
- * effects tied to `isActive`, mute sync, and the auto-hiding controls timer —
- * can be reasoned about and tested independently of the rendering.
+ * A single reel's play/pause, mute and controls-visibility state, plus its
+ * video player. Colocated here (rather than inline in ReelItem) so the player
+ * lifecycle — play/pause effects tied to `isActive`, mute sync, and the
+ * auto-hiding controls timer — can be reasoned about apart from the rendering.
+ *
+ * Where the player comes from:
+ *  - `player` given (a player or null): the screen's pool owns it (see
+ *    useReelPlayerPool). null = this reel has no player right now, so the
+ *    thumbnail shows. The feed and the profile/agency viewers work this way.
+ *  - `player` left out (undefined): this hook makes its own, e.g. the
+ *    "preview before posting" screen, which plays a local file.
  *
  * @param {Object} params
  * @param {string} [params.mediaUrl]
- * @param {boolean} [params.shouldLoad=true] - false = no media loaded (reels far from
- *   the visible one), so only ~3 players hold video memory at any time
+ * @param {import('expo-video').VideoPlayer|null} [params.player] - from the screen's pool
+ * @param {boolean} [params.shouldLoad=true] - own-player mode only: false = no media loaded
  * @param {boolean} params.isActive - whether this reel is the one currently on screen
  * @param {boolean} params.muted
  * @param {() => void} [params.onToggleMute] - parent-owned mute toggle (mute is shared across the feed)
  */
-export function useReelPlayback({ mediaUrl, shouldLoad = true, isActive, muted, onToggleMute }) {
+export function useReelPlayback({
+  mediaUrl,
+  player: pooledPlayer,
+  shouldLoad = true,
+  isActive,
+  muted,
+  onToggleMute,
+}) {
+  const pooled = pooledPlayer !== undefined;
   const hasVideo = Boolean(mediaUrl);
   const [paused, setPaused] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(false);
@@ -51,36 +65,69 @@ export function useReelPlayback({ mediaUrl, shouldLoad = true, isActive, muted, 
 
   useEffect(() => clearHideTimer, []);
 
-  // R2/CDN reels are HLS (.m3u8, adaptive 240–720p); older ones are MP4.
+  // Own-player mode only (with a pool, `source` stays null so the hook's
+  // player never loads anything). HLS (.m3u8) or MP4.
   const source =
-    !hasVideo || !shouldLoad
+    pooled || !hasVideo || !shouldLoad
       ? null
       : /\.m3u8(\?|$)/.test(mediaUrl)
         ? { uri: mediaUrl, contentType: 'hls' }
         : mediaUrl;
-  const player = useVideoPlayer(source, (p) => {
+  const ownPlayer = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = muted;
     p.bufferOptions = BUFFER_OPTIONS;
   });
+  const player = pooled ? pooledPlayer : ownPlayer;
+  const isLoaded = pooled ? Boolean(pooledPlayer) : Boolean(source);
 
   useEffect(() => {
-    if (!hasVideo || !player || !source) return;
+    if (!hasVideo || !player || !isLoaded) return;
     if (isActive && !paused) {
       player.play();
     } else {
       player.pause();
     }
-  }, [isActive, paused, hasVideo, player, source]);
+  }, [isActive, paused, hasVideo, player, isLoaded]);
 
   // Always resume playing (not paused) when a reel becomes active again.
   useEffect(() => {
     if (!isActive) setPaused(false);
   }, [isActive]);
 
+  // Like Instagram: a reel you scroll away from goes back to its start, so
+  // it plays from the beginning next time. Done on LEAVING (not on arriving)
+  // so the reel already sits on its first frame when it comes back: no jump
+  // from the old frame to the first one. (Pooled players are also reset by
+  // useReelPlayerPool, which still sees them after this item scrolls away.)
+  useEffect(() => {
+    if (!isActive && player && isLoaded) {
+      player.currentTime = 0;
+    }
+  }, [isActive, player, isLoaded]);
+
   useEffect(() => {
     if (player) player.muted = muted;
   }, [muted, player]);
+
+  // Has the video drawn its first frame? Until then ReelPoster covers it
+  // (a video view is black before that). VideoView's onFirstFrameRender
+  // calls onFirstFrame; a new player starts over.
+  const [frameReady, setFrameReady] = useState(false);
+  useEffect(() => {
+    setFrameReady(false);
+  }, [player]);
+  const onFirstFrame = () => setFrameReady(true);
+
+  // Safety net, in case that event never arrives: once the active video is
+  // playing past its first moments, frames are on screen, so show it.
+  useEffect(() => {
+    if (!isActive || !isLoaded || !player || frameReady) return undefined;
+    const check = setInterval(() => {
+      if (player.playing && player.currentTime > 0.3) setFrameReady(true);
+    }, 500);
+    return () => clearInterval(check);
+  }, [isActive, isLoaded, player, frameReady]);
 
   const handleTogglePlay = () => {
     setPaused((prev) => {
@@ -97,8 +144,10 @@ export function useReelPlayback({ mediaUrl, shouldLoad = true, isActive, muted, 
 
   return {
     hasVideo,
-    isLoaded: Boolean(source),
+    isLoaded,
     player,
+    frameReady,
+    onFirstFrame,
     paused,
     controlsVisible,
     handleTogglePlay,
