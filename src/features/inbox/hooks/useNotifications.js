@@ -74,6 +74,19 @@ const COPY = {
 };
 
 /**
+ * Who did it. Likes and follows come grouped from the server (one row for
+ * many people, with `count`), shown Instagram-style:
+ * "Riya", "Riya and Kabir", "Riya and 24 others".
+ */
+function whoText(n) {
+  const first = n.actor?.name || n.actors?.[0]?.name || 'Someone';
+  const count = n.count || 1;
+  if (count <= 1) return first;
+  if (count === 2 && n.actors?.[1]?.name) return `${first} and ${n.actors[1].name}`;
+  return `${first} and ${(count - 1).toLocaleString('en-IN')} others`;
+}
+
+/**
  * Inbox → Notifications from the server (likes, comments, follows,
  * bookings). Refreshes when the Inbox is opened; `markRead()` clears the
  * unread dots once you've looked.
@@ -117,8 +130,9 @@ export function useNotifications(signedIn, colors) {
         id: n._id,
         icon: c.icon,
         tone: colors[c.tone],
-        text: c.text({ who: n.actor?.name || 'Someone', text: n.text, place }),
-        time: formatRelativeTime(new Date(n.createdAt).getTime()),
+        text: c.text({ who: whoText(n), text: n.text, place }),
+        // Grouped rows (likes/follows) show when the LATEST person acted.
+        time: formatRelativeTime(new Date(n.lastActivityAt || n.createdAt).getTime()),
         unread: !n.read,
         actor: n.actor,
         planId:
