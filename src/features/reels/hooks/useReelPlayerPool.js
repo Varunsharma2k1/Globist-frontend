@@ -17,8 +17,8 @@ import { playerSlots } from '../utils/playerSlots';
  *    tomorrow, plays from the phone instead of the network.
  *
  * Memory: only the reel on screen buffers normally (10 s ahead). The others
- * buffer just their first ~2 s (≈650 KB at 720p), capped at 1.5 MB each, so
- * 7 players stay under ~17 MB together. Before this, reels used the
+ * buffer just their first ~2 s (≈1–2 MB at 1080p), capped at 2.5 MB each, so
+ * 7 players stay under ~23 MB together. Before this, reels used the
  * default ~50 s buffers and crashed 128 MB phones (see useReelPlayback).
  *
  * Usage:
@@ -37,11 +37,13 @@ const ACTIVE_BUFFER = {
   maxBufferBytes: 8 * 1024 * 1024,
   prioritizeTimeOverSizeThreshold: false,
 };
-// Reels waiting their turn: just enough to start instantly.
+// Reels waiting their turn: just enough to start instantly. 2.5 MB holds the
+// first ~2 s of a busy 1080p shot (up to 8 Mbit/s, see the server's
+// transcode job), so even sharp reels start without waiting.
 const PRELOAD_BUFFER = {
   preferredForwardBufferDuration: 2,
   minBufferForPlayback: 1,
-  maxBufferBytes: 1.5 * 1024 * 1024,
+  maxBufferBytes: 2.5 * 1024 * 1024,
   prioritizeTimeOverSizeThreshold: false,
 };
 

@@ -53,9 +53,12 @@ export function usePostReelForm(navigation, initialBookingId) {
       return;
     }
 
+    // Full quality: the picker hands over the original video untouched
+    // (no `quality`, which only compresses photos; iOS's default export
+    // preset is Passthrough). The server makes the 1080p version, so
+    // squeezing it here would only throw away detail.
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['videos'],
-      quality: 0.8,
       videoMaxDuration: 90,
     });
 
