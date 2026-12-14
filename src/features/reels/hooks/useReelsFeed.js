@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getReelsPage } from '../../../api/reels';
+import { useAuth } from '../../../hooks/useAuth';
 import { useTripLedger } from '../../../hooks/useTripLedger';
+import { readyWarmPage, takeWarmPage } from '../reelsWarmup';
 import { useReelEngagement } from '../context/ReelEngagementContext';
 
 /**
@@ -16,7 +18,10 @@ export function mergeReels(backendReels, ledgerReels) {
 /**
  * The reels feed, one page (10 reels) at a time.
  *
- *  - On mount: loads the first page.
+ *  - On mount: uses the first page the warm-up already fetched (see
+ *    reels/reelsWarmup.js): no spinner at all if it has arrived, or it
+ *    waits for that request instead of sending a second one. Without a
+ *    warm-up it loads the first page itself.
  *  - loadMore(): loads the page after the last one (call it a few reels
  *    before the end). Safe to call repeatedly: it does nothing while a page
  *    is already loading, or once the server says there are no more.
@@ -31,24 +36,31 @@ export function useReelsFeed() {
   const { ledger } = useTripLedger();
   const engagement = useReelEngagement();
   const rememberLiked = engagement?.rememberLiked;
+  const { user } = useAuth();
+  const userId = user?._id ?? null;
 
-  const [backendReels, setReels] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // The warm-up's first page, if it's already here: start with it.
+  const [initial] = useState(() => readyWarmPage(userId));
+
+  const [backendReels, setReels] = useState(initial?.reels ?? []);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
-  const [singlePage, setSinglePage] = useState(true);
+  const [hasMore, setHasMore] = useState(initial?.hasMore ?? false);
+  const [singlePage, setSinglePage] = useState(initial ? !initial.hasMore : true);
 
   // Refs, not state: they're read inside loadMore and must be current
   // immediately, without waiting for a re-render.
-  const cursorRef = useRef(null);
+  const cursorRef = useRef(initial?.nextCursor ?? null);
   const busyRef = useRef(false);
 
-  const load = useCallback(async () => {
+  // `useWarm`: take the warm-up's page if it's still on its way (first load
+  // only; Retry always asks the server again).
+  const load = useCallback(async (useWarm = false) => {
     busyRef.current = true;
     setLoading(true);
     setError(false);
     try {
-      const page = await getReelsPage();
+      const page = (useWarm && (await takeWarmPage(userId))) || (await getReelsPage());
       cursorRef.current = page.nextCursor;
       setReels(page.reels);
       setHasMore(page.hasMore);
@@ -61,7 +73,7 @@ export function useReelsFeed() {
       busyRef.current = false;
       setLoading(false);
     }
-  }, [rememberLiked]);
+  }, [rememberLiked, userId]);
 
   const loadMore = useCallback(async () => {
     if (busyRef.current || !hasMore || !cursorRef.current) return;
@@ -83,9 +95,16 @@ export function useReelsFeed() {
     }
   }, [hasMore, rememberLiked]);
 
+  // First page, once, when the screen opens.
   useEffect(() => {
-    load();
-  }, [load]);
+    if (initial) {
+      takeWarmPage(userId); // mark it used
+      rememberLiked?.(initial.reels);
+    } else {
+      load(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const reels = useMemo(() => mergeReels(backendReels, ledger.reels), [backendReels, ledger.reels]);
 
@@ -94,7 +113,7 @@ export function useReelsFeed() {
     reels,
     loading,
     error: error && !reels.length,
-    retry: load,
+    retry: () => load(),
     loadMore,
     hasMore,
     singlePage,
