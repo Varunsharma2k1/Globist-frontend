@@ -23,6 +23,13 @@ import { formatRelativeTime } from '../../reels/utils/reelFormat';
 const COPY = {
   like: { icon: Heart, tone: 'error', text: (n) => `${n.who} liked your tape${n.place}.` },
   comment: { icon: MessageCircle, tone: 'ink', text: (n) => `${n.who} commented: "${n.text}"` },
+  comment_reply: {
+    icon: MessageSquareReply,
+    tone: 'ink',
+    text: (n) => `${n.who} replied to your comment: "${n.text}"`,
+  },
+  // Grouped like likes on tapes: "Riya and 3 others liked your comment".
+  comment_like: { icon: Heart, tone: 'error', text: (n) => `${n.who} liked your comment: "${n.text}"` },
   follow: {
     icon: UserPlus,
     tone: 'success',

@@ -19,14 +19,9 @@
  *   sync.set(reelId, true, { liked: false, count: 41 });  // after updating the UI
  */
 
-const SEND_AFTER_MS = 400; // taps closer together than this become one request
-const RETRY_MS = [2000, 5000, 15000, 30000, 60000]; // then give up (~2 min in total)
+import { RETRY_MS, isPermanent } from './retry';
 
-/** A 4xx (except timeout / too-many-requests) means retrying won't help. */
-const isPermanent = (err) => {
-  const status = err?.response?.status;
-  return status >= 400 && status < 500 && status !== 408 && status !== 429;
-};
+const SEND_AFTER_MS = 400; // taps closer together than this become one request
 
 /**
  * @param {Object} opts

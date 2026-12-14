@@ -81,8 +81,8 @@ function ReelItem({
     onToggleMute,
   });
   const { likes, liked, handleLike, likeOnce } = useReelLike(reel);
-  const { comments, commentCount, commentText, setCommentText, handlePostComment } =
-    useReelComments(reel, commentsVisible);
+  const commentThread = useReelComments(reel, commentsVisible);
+  const { commentCount } = commentThread;
   const { shares, handleShare } = useReelShare(reel);
 
   useEffect(() => () => clearTimeout(singleTapTimerRef.current), []);
@@ -200,10 +200,7 @@ function ReelItem({
 
       <ReelCommentsSheet
         visible={commentsVisible}
-        comments={comments}
-        commentText={commentText}
-        onChangeText={setCommentText}
-        onPostComment={handlePostComment}
+        thread={commentThread}
         onClose={() => setCommentsVisible(false)}
         currentUserName={user?.name}
         onOpenUser={(person) => {

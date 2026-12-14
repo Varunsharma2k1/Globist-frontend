@@ -54,12 +54,36 @@ export const unlikeReel = async (reelId) => (await client.delete(`/reels/${reelI
 /** Ids of tapes I liked. */
 export const getLikedReelIds = async () => (await client.get('/reels/liked-ids')).data;
 
-/** Comments on a tape, newest first. */
-export const getReelComments = async (reelId) =>
-  (await client.get(`/reels/${reelId}/comments`)).data;
-export const postReelComment = async (reelId, text) =>
-  (await client.post(`/reels/${reelId}/comments`, { text })).data;
+/**
+ * Cursor for the next page of comments or replies: "<createdAt ISO>_<_id>"
+ * of the last one you have (the id breaks ties in the same millisecond).
+ */
+export const commentCursor = (c) => (c ? `${new Date(c.createdAt).toISOString()}_${c._id}` : '');
+
+/** A tape's top-level comments, newest first. `before`: commentCursor(last one shown). */
+export const getReelComments = async (reelId, before) =>
+  (await client.get(`/reels/${reelId}/comments`, { params: before ? { before } : {} })).data;
+
+/** A comment's replies, oldest first. `after`: commentCursor(last reply shown). */
+export const getCommentReplies = async (commentId, after) =>
+  (await client.get(`/reels/comments/${commentId}/replies`, { params: after ? { after } : {} }))
+    .data;
+
+/**
+ * Post a comment, or a reply (`parentId`). `clientId` is made once per
+ * comment by the app: retrying with the same one returns the same comment,
+ * never a duplicate.
+ */
+export const postReelComment = async (reelId, { text, parentId, clientId }) =>
+  (await client.post(`/reels/${reelId}/comments`, { text, parentId, clientId })).data;
+
 export const deleteReelComment = (commentId) => client.delete(`/reels/comments/${commentId}`);
+
+/** Like / unlike a comment → { liked, likes }. Both are safe to repeat. */
+export const likeComment = async (commentId) =>
+  (await client.put(`/reels/comments/${commentId}/like`)).data;
+export const unlikeComment = async (commentId) =>
+  (await client.delete(`/reels/comments/${commentId}/like`)).data;
 /**
  * Tapes tagged to an agency (verified bookings only), newest first.
  * @param {string} agencyId - backend agency _id

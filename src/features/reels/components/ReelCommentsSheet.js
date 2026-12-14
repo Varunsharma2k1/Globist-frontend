@@ -1,9 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   View,
   Text,
   Modal,
   FlatList,
+  ActivityIndicator,
   TouchableOpacity,
   TouchableWithoutFeedback,
   KeyboardAvoidingView,
@@ -15,20 +16,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Send, X } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
-import ReelCommentRow, { CommentAvatar } from './ReelCommentRow';
+import { CommentAvatar } from './ReelCommentRow';
+import ReelCommentThread from './ReelCommentThread';
 
 /**
  * Comments bottom sheet — a real Modal (not part of the reel's own overlay
  * stack) since it needs to sit on the app's normal light/dark surface, not
- * the reel's always-dark video backdrop. Comments are demo data, local to
- * this session.
+ * the reel's always-dark video backdrop.
+ *
+ * `thread` is everything from useReelComments: the comments, the composer's
+ * text, replying, liking, deleting, retrying and loading older comments.
  */
 export default function ReelCommentsSheet({
   visible,
-  comments,
-  commentText,
-  onChangeText,
-  onPostComment,
+  thread,
   onClose,
   currentUserName,
   onOpenUser,
@@ -37,11 +38,19 @@ export default function ReelCommentsSheet({
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
   const listRef = useRef(null);
+  const inputRef = useRef(null);
+  const { comments, commentText, setCommentText, replyTo, cancelReply } = thread;
   const canPost = commentText.trim().length > 0;
+  const actions = { ...thread, onOpenUser };
+
+  // Tapping "Reply" puts the cursor straight in the box.
+  useEffect(() => {
+    if (replyTo) inputRef.current?.focus();
+  }, [replyTo]);
 
   const handlePost = () => {
     // New comments go on top, so bring the list back up to show it.
-    if (onPostComment()) listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    if (thread.handlePostComment()) listRef.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
   return (
@@ -78,26 +87,55 @@ export default function ReelCommentsSheet({
           <FlatList
             ref={listRef}
             data={comments}
-            keyExtractor={(c) => c.id}
-            renderItem={({ item }) => <ReelCommentRow comment={item} onOpenUser={onOpenUser} />}
+            keyExtractor={(c) => c.key}
+            renderItem={({ item }) => <ReelCommentThread comment={item} actions={actions} />}
             style={styles.commentsList}
             contentContainerStyle={styles.commentsContent}
             keyboardShouldPersistTaps="handled"
+            // Older comments load as you near the end (cursor pages).
+            onEndReached={thread.loadMore}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={
+              thread.loadingMore ? (
+                <ActivityIndicator style={styles.footer} color={colors.textMuted} />
+              ) : null
+            }
             ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyTitle}>No comments yet</Text>
-                <Text style={styles.emptyText}>Start the conversation.</Text>
-              </View>
+              thread.loading ? (
+                <ActivityIndicator style={styles.footer} color={colors.textMuted} />
+              ) : (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>No comments yet</Text>
+                  <Text style={styles.emptyText}>Start the conversation.</Text>
+                </View>
+              )
             }
           />
+
+          {replyTo && (
+            <View style={styles.replyBar}>
+              <Text style={styles.replyBarText} numberOfLines={1}>
+                Replying to {replyTo.author}
+              </Text>
+              <TouchableOpacity
+                onPress={cancelReply}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel reply"
+              >
+                <X size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+          )}
 
           <View style={[styles.commentInputRow, { paddingBottom: SPACING.sm + insets.bottom }]}>
             <CommentAvatar name={currentUserName || 'You'} />
             <TextInput
+              ref={inputRef}
               style={styles.commentInput}
               value={commentText}
-              onChangeText={onChangeText}
-              placeholder="Add a comment..."
+              onChangeText={setCommentText}
+              placeholder={replyTo ? `Reply to ${replyTo.author}...` : 'Add a comment...'}
               placeholderTextColor={colors.textMuted}
               returnKeyType="send"
               onSubmitEditing={handlePost}
@@ -168,6 +206,22 @@ function getStyles(colors) {
     commentsContent: {
       paddingHorizontal: SPACING.lg,
       paddingVertical: SPACING.sm,
+    },
+    footer: { paddingVertical: SPACING.md },
+    replyBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: SPACING.lg,
+      paddingVertical: SPACING.xs + 2,
+      backgroundColor: colors.surfaceMuted,
+    },
+    replyBarText: {
+      ...FONTS.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+      flexShrink: 1,
     },
     emptyState: {
       alignItems: 'center',
