@@ -4,7 +4,7 @@ import { getTodaysFacts, localFacts } from '../../../api/placeFacts';
 /**
  * Today's "Did you know?" facts. Starts with the bundled set so the strip
  * never waits on the network, then switches to the server's facts once
- * GET /facts/today answers.
+ * GET /facts/today answers (a new set every day at 6 AM IST).
  */
 export function useTodaysFacts() {
   const [facts, setFacts] = useState(localFacts);
