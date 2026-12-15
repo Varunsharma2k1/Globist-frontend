@@ -24,6 +24,22 @@ function googleIosUrlScheme(clientId) {
   return id ? `com.googleusercontent.apps.${id}` : null;
 }
 
+/**
+ * Phone previews (EAS Update opened in Expo Go). Only the preview workflow
+ * (.github/workflows/expo-go-preview.yml) sets EXPO_GO_PREVIEW=1; normal
+ * builds and `expo start` are unaffected. Expo Go only loads updates whose
+ * runtime version names its SDK, e.g. "exposdk:58.0.0".
+ */
+function expoGoPreviewConfig(config) {
+  if (process.env.EXPO_GO_PREVIEW !== '1') return {};
+  const sdkMajor = require('expo/package.json').version.split('.')[0];
+  const projectId = config.extra?.eas?.projectId;
+  return {
+    runtimeVersion: `exposdk:${sdkMajor}.0.0`,
+    ...(projectId ? { updates: { url: `https://u.expo.dev/${projectId}` } } : {}),
+  };
+}
+
 module.exports = ({ config }) => {
   const iosUrlScheme = googleIosUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
   const plugins = (config.plugins || []).map((p) => {
@@ -32,5 +48,5 @@ module.exports = ({ config }) => {
     // With options the plugin uses plain OAuth client IDs (no Firebase files).
     return iosUrlScheme ? [GOOGLE_PLUGIN, { iosUrlScheme }] : p;
   });
-  return { ...config, plugins };
+  return { ...config, plugins, ...expoGoPreviewConfig(config) };
 };

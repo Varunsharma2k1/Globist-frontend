@@ -13,14 +13,20 @@ import ShowcaseVideoCard from '../components/sections/ShowcaseVideoCard';
 import HomeSkeleton from '../components/sections/HomeSkeleton';
 import AmbientGlow from '../components/sections/AmbientGlow';
 import Reveal from '../components/sections/Reveal';
+import FactsCarousel from '../components/sections/FactsCarousel';
+import QuestionOfDayCard from '../components/sections/QuestionOfDayCard';
 import StartPlanSheet from '../components/sheets/StartPlanSheet';
 import { PAD, SECTION_GAP, T } from '../components/sections/layout';
 import { CAROUSEL_SLIDES } from '../data/carouselSlides';
 import { useHome } from '../hooks/useHome';
 import { useHomeActions } from '../hooks/useHomeActions';
+import { useQuestionOfDay } from '../hooks/useQuestionOfDay';
+import { useTodaysFacts } from '../../facts/hooks/useTodaysFacts';
 
 /**
  * Home: header and carousel over a soft glow taken from the current slide,
+ * then "Did you know?" facts and Question of the day (their own requests,
+ * shown even if /home fails),
  * then what the app does: actions + live map, the how-it-works video,
  * Happening now, Tape of the day and planning with friends. One request
  * (useHome); sections ease in once as they scroll into view and hide
@@ -31,6 +37,8 @@ export default function HomeScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { data, loading, error, refreshing, refresh, retry } = useHome();
   const { go, sheet, closeSheet, createThen } = useHomeActions(navigation, data);
+  const qotd = useQuestionOfDay();
+  const facts = useTodaysFacts();
   const scrollBus = useRef(new Set()).current; // autoplay + reveal listen for scrolling
   const scrollY = useRef(new Animated.Value(0)).current;
   const glow = useRef(null);
@@ -77,7 +85,19 @@ export default function HomeScreen({ navigation }) {
           />
         </View>
 
+        <View style={styles.facts}>
+          <FactsCarousel
+            facts={facts}
+            onOpen={(f, index, list) => navigation.navigate('FactDetail', { facts: list, index })}
+          />
+        </View>
         <View style={styles.sections}>
+          <QuestionOfDayCard
+            question={qotd.question}
+            streak={qotd.streak}
+            onVote={qotd.vote}
+            onOpenTapes={go.regionTapes}
+          />
           {loading && !data ? (
             <HomeSkeleton />
           ) : error && !data ? (
@@ -128,6 +148,7 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   carouselWrap: { paddingTop: 16 },
-  sections: { marginTop: SECTION_GAP, gap: SECTION_GAP },
+  facts: { marginTop: 20 },
+  sections: { marginTop: 14, gap: SECTION_GAP },
   retry: { paddingHorizontal: PAD, paddingVertical: 14, minHeight: 44 },
 });
