@@ -92,13 +92,13 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   regionImageAsset: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     // Explicit size so bundled photos fill the box instead of using their own dimensions.
     width: '100%',
     height: '100%',
   },
   regionImageOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.18)',
   },
 });

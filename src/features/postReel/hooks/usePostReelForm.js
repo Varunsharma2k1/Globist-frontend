@@ -7,7 +7,7 @@ import { useTripLedger } from '../../../hooks/useTripLedger';
 import { publishReel } from '../../../api';
 import { requestRatingCheck } from '../../ratings/components/RatingGate';
 import { goHome } from '../../../navigation/navigationRef';
-import { startReelUpload, isUploading } from '../uploadQueue';
+import { startReelUpload, canQueueUpload, MAX_WAITING } from '../uploadQueue';
 
 // The R2 upload needs a server session; without one fall back to the legacy path.
 async function hasRealSession() {
@@ -102,8 +102,12 @@ export function usePostReelForm(navigation, initialBookingId) {
       return;
     }
 
-    if (isUploading()) {
-      Alert.alert('Still posting', 'Wait for your last tape to finish uploading, then try again.');
+    // Several tapes can be posted in a row: they upload one after another.
+    if (!canQueueUpload()) {
+      Alert.alert(
+        'Lots of tapes posting',
+        `${MAX_WAITING} tapes are already waiting to upload. Try again once one has finished.`
+      );
       return;
     }
 
@@ -125,8 +129,9 @@ export function usePostReelForm(navigation, initialBookingId) {
     };
     const tripBooking = linkedBooking;
 
-    // Like Instagram: the upload carries on in the background and the banner
-    // at the top shows its progress, while the user goes back to Home.
+    // Like Instagram: the upload carries on in the background, the banner at
+    // the top and the status-bar notification show its progress, and the
+    // user goes back to Home.
     // Everything inside `run` happens after this screen has closed.
     startReelUpload({
       videoUri: media.uri,

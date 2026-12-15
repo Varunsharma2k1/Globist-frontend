@@ -7,12 +7,39 @@ import { useReelEngagement } from '../context/ReelEngagementContext';
 
 /**
  * Backend reels with the reels posted in the app (on-device ledger, newest
- * first) on top. A ledger reel that was also mirrored to the backend
- * replaces its backend copy, since only the ledger one knows its trip.
+ * first) on top.
+ *
+ * A ledger reel that was also saved on the server (`backendId`) is shown as
+ * ONE reel, and it's the server's: its `_id` is the server id, so likes,
+ * comments, views and bookings reach the server (the ledger's own id, e.g.
+ * "REEL_…", means nothing to the server, which refused every like and
+ * comment). It also gets the server's counts, video (1080p on the CDN) and
+ * cover. From the ledger copy it keeps only what the server may not say:
+ * the trip/booking link for the Book button. The ledger id stays as `localId`.
+ *
+ * A ledger reel that never reached the server stays as it is (`isLocal`):
+ * its likes and comments stay on the phone.
  */
 export function mergeReels(backendReels, ledgerReels) {
-  const mirrored = new Set(ledgerReels.map((r) => r.backendId).filter(Boolean));
-  return [...ledgerReels, ...backendReels.filter((r) => !mirrored.has(r._id))];
+  const byId = new Map(backendReels.map((r) => [r._id, r]));
+  const mirrored = new Set();
+  const mine = ledgerReels.map((local) => {
+    if (!local.backendId) return local;
+    mirrored.add(local.backendId);
+    const server = byId.get(local.backendId); // missing if it's on a later page
+    return {
+      ...local,
+      ...server,
+      _id: local.backendId,
+      localId: local._id,
+      isLocal: false,
+      trip: server?.trip || local.trip,
+      agency: server?.agency || local.agency,
+      isAffiliate: Boolean(server?.isAffiliate || local.isAffiliate),
+      bookingId: local.bookingId,
+    };
+  });
+  return [...mine, ...backendReels.filter((r) => !mirrored.has(r._id))];
 }
 
 /**

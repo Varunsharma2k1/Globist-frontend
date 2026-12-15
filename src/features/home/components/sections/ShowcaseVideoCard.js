@@ -71,7 +71,7 @@ export default function ShowcaseVideoCard({ scrollBus }) {
 const styles = StyleSheet.create({
   // 16:9 to match the video, so nothing is cropped.
   card: { aspectRatio: 16 / 9, borderRadius: 26, overflow: 'hidden', marginHorizontal: PAD },
-  veil: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  veil: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   pill: {
     paddingHorizontal: 14,
     height: 30,

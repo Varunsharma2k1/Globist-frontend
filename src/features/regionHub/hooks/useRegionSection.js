@@ -13,7 +13,14 @@ export function useRegionSection(regionKey, section) {
   const next = useRef(undefined); // undefined = first page, null = no more
   const busy = useRef(false);
   const alive = useRef(true);
-  useEffect(() => () => (alive.current = false), []);
+  // Set on every mount, not only the first: React remounts on live reload
+  // (and in StrictMode), and a flag left at false would ignore every update.
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const fetchPage = useCallback(
     async (reset) => {

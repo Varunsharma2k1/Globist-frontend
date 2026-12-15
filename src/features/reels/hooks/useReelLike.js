@@ -5,13 +5,14 @@ import { useReelEngagement } from '../context/ReelEngagementContext';
 /**
  * Like state for one tape, saved on the server (see ReelEngagementContext).
  * Guests are sent to sign in. Unsaved previews (no `_id`, e.g. the Post Tape
- * preview) just toggle locally.
+ * preview) and tapes that never reached the server (`isLocal`) just toggle
+ * locally.
  */
 export function useReelLike(reel) {
   const engagement = useReelEngagement();
   const navigation = useNavigation();
   const [previewLiked, setPreviewLiked] = useState(false);
-  const saved = Boolean(engagement && reel._id);
+  const saved = Boolean(engagement && reel._id && !reel.isLocal);
 
   const liked = saved ? engagement.isLiked(reel._id) : previewLiked;
   const likes = saved ? engagement.likesFor(reel) : (reel.likes || 0) + (previewLiked ? 1 : 0);

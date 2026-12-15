@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { InteractionManager } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAuth } from '../hooks/useAuth';
 import { useSettings } from '../hooks/useSettings';
@@ -34,16 +33,18 @@ function useReelsWarmUp() {
   const dataSaver = Boolean(settings?.toggles?.dataSaver);
 
   useEffect(() => {
-    let task;
+    let idle;
     const timer = setTimeout(() => {
-      // …and after any animation that's running, so nothing stutters.
-      task = InteractionManager.runAfterInteractions(() =>
-        warmUpReels({ userId, withVideo: !dataSaver })
-      );
+      // …and when the JS thread is idle (no animation or render running), so
+      // nothing stutters. `timeout`: run within 2 s even if it never goes idle.
+      // (InteractionManager did this before; React Native 0.88 removed it.)
+      idle = requestIdleCallback(() => warmUpReels({ userId, withVideo: !dataSaver }), {
+        timeout: 2000,
+      });
     }, WARM_UP_AFTER_MS);
     return () => {
       clearTimeout(timer);
-      task?.cancel();
+      if (idle != null) cancelIdleCallback(idle);
     };
   }, [userId, dataSaver]);
 }

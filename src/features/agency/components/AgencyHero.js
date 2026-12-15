@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   },
   // Light scrim only so the back / edit buttons stay visible on bright photos.
   scrim: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.12)',
   },
   topRow: {

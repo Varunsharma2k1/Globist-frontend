@@ -98,12 +98,14 @@ export function useReelComments(reel, open) {
 
   // Don't update state after the reel scrolls away (requests may still finish).
   const alive = useRef(true);
-  useEffect(
-    () => () => {
+  // Set on every mount, not only the first: React remounts on live reload
+  // (and in StrictMode), and a flag left at false would ignore every update.
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
-    },
-    []
-  );
+    };
+  }, []);
   const set = useCallback((fn) => alive.current && setComments(fn), []);
   const rowOpts = useMemo(() => ({ meId, reelOwnerId }), [meId, reelOwnerId]);
 
@@ -203,6 +205,9 @@ export function useReelComments(reel, open) {
       } catch (err) {
         engagement?.bumpComments(reelId, -1); // it didn't make it: take it back off the count
         const message = err?.response?.data?.message || "Couldn't post";
+        if (__DEV__) {
+          console.warn('[comments] post failed', err?.response?.status ?? 'NETWORK', message);
+        }
         set((prev) => updateRow(prev, row.key, (r) => ({ ...r, status: 'failed', error: message })));
       }
     },
@@ -211,7 +216,13 @@ export function useReelComments(reel, open) {
 
   const handlePostComment = useCallback(() => {
     const text = commentText.trim();
-    if (!text || !real) return false;
+    if (!text) return false;
+    if (!real) {
+      // A tape that never reached the server: nowhere to save the comment.
+      // Say so, instead of a Send button that silently does nothing.
+      Alert.alert('Not posted yet', 'Comments open once this tape has finished posting.');
+      return false;
+    }
     if (!meId) {
       navigation.navigate('Auth');
       return false;

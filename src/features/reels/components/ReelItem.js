@@ -1,5 +1,13 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, TouchableWithoutFeedback, Alert } from 'react-native';
+import {
+  View,
+  Animated,
+  StyleSheet,
+  TouchableWithoutFeedback,
+  Alert,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VideoView } from 'expo-video';
 import { useAuth } from '../../../hooks/useAuth';
 import { useOpenProfile } from '../../../hooks/useOpenProfile';
@@ -18,10 +26,15 @@ import { useReelWatch } from '../hooks/useReelWatch';
 import ReelActionsRail from './ReelActionsRail';
 import ReelInfoOverlay from './ReelInfoOverlay';
 import ReelBookingBar from './ReelBookingBar';
-import ReelCommentsSheet from './ReelCommentsSheet';
+import ReelCommentsSheet, { COMMENTS_SHEET_SHARE } from './ReelCommentsSheet';
 import ReelMoreSheet from './ReelMoreSheet';
 
 const DOUBLE_TAP_MS = 300;
+// Comments open: gap around the shrunk video, and how round its corners look.
+const SMALL_VIDEO_GAP = 12;
+const SMALL_VIDEO_RADIUS = 16;
+const TYPING_MS = 220; // video shrinking further when the keyboard opens
+const TYPING_DIM = 0.45; // how dark the video gets while typing (0 = not at all)
 
 /**
  * ReelItem Component
@@ -61,6 +74,88 @@ function ReelItem({
   const lastTapRef = useRef(0);
   const singleTapTimerRef = useRef(null);
   const surfaceSizeRef = useRef({ width: 0, height: 0 });
+  const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
+
+  // Comments open → the video shrinks into the space above the sheet and keeps
+  // playing (Instagram-style). `commentsAnim` is shared with the sheet: 0 =
+  // closed, 1 = open, and in between while it slides or you drag it.
+  const commentsAnim = useRef(new Animated.Value(0)).current;
+  // Typing a comment → the sheet gets short and moves up with the keyboard, so
+  // the video shrinks a bit more to fit above it, and dims. 0 = not typing, 1 = typing.
+  const typingAnim = useRef(new Animated.Value(0)).current;
+  // Where the sheet's top edge is while typing (the sheet tells us).
+  const [typingSheetTop, setTypingSheetTop] = useState(screenHeight / 2);
+  const handleTypingChange = useCallback(
+    (top) => {
+      if (top != null) setTypingSheetTop(top); // kept after typing, for the way back
+      Animated.timing(typingAnim, {
+        toValue: top != null ? 1 : 0,
+        duration: TYPING_MS,
+        useNativeDriver: true,
+      }).start();
+    },
+    [typingAnim]
+  );
+
+  // Fit the video between the status bar and a sheet whose top edge is at
+  // `sheetTop`, with a small gap around. Returns how much to shrink it (e.g.
+  // 0.33 = a third of its size) and how far to move its centre up.
+  // (The reel fills the screen from the top, so screen and reel line up.)
+  const reelHeight = height || screenHeight;
+  const fitAbove = (sheetTop) => {
+    const room = Math.max(60, sheetTop - insets.top - SMALL_VIDEO_GAP * 2);
+    return {
+      scale: Math.min(1, room / reelHeight),
+      shift: insets.top + SMALL_VIDEO_GAP + room / 2 - reelHeight / 2,
+    };
+  };
+  const open = fitAbove(screenHeight * (1 - COMMENTS_SHEET_SHARE)); // comments open
+  const typing = fitAbove(typingSheetTop); // comments open + typing
+  // Two animations stacked: opening the comments takes it from full size to
+  // `open`; typing takes it the rest of the way from `open` to `typing`.
+  const videoMotion = {
+    transform: [
+      {
+        translateY: Animated.add(
+          commentsAnim.interpolate({ inputRange: [0, 1], outputRange: [0, open.shift] }),
+          typingAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, typing.shift - open.shift],
+          })
+        ),
+      },
+      {
+        scale: Animated.multiply(
+          commentsAnim.interpolate({ inputRange: [0, 1], outputRange: [1, open.scale] }),
+          typingAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [1, typing.scale / open.scale],
+          })
+        ),
+      },
+    ],
+  };
+  // A dark film over the video while typing.
+  const typingDim = {
+    opacity: typingAnim.interpolate({ inputRange: [0, 1], outputRange: [0, TYPING_DIM] }),
+  };
+  // Rounded corners while shrunk. It's scaled down with the video, so make it
+  // bigger by the same amount to LOOK like SMALL_VIDEO_RADIUS.
+  const videoCorners = commentsVisible && {
+    borderRadius: SMALL_VIDEO_RADIUS / open.scale,
+    overflow: 'hidden',
+  };
+  // The caption, buttons and gradient fade out quickly as the sheet comes up...
+  const overlayFade = {
+    opacity: commentsAnim.interpolate({
+      inputRange: [0, 0.4],
+      outputRange: [1, 0],
+      extrapolate: 'clamp',
+    }),
+  };
+  // ...and a dark background fades in around the shrunk video.
+  const darkBehind = { opacity: commentsAnim };
 
   const {
     hasVideo,
@@ -121,76 +216,87 @@ function ReelItem({
 
   return (
     <View style={[styles.container, sizeStyle, { backgroundColor: tone }]}>
-      {hasVideo && isLoaded && (
-        <VideoView
-          style={StyleSheet.absoluteFill}
-          player={player}
-          contentFit="cover"
-          nativeControls={false}
-          // Android: the default "surfaceView" flashes black when a reel
-          // starts inside a scrolling list. "textureView" draws like a normal
-          // view, so there's no flash. (iOS ignores this prop.)
-          surfaceType="textureView"
-          onFirstFrameRender={onFirstFrame}
-        />
-      )}
+      <Animated.View style={[styles.darkBehind, darkBehind]} pointerEvents="none" />
 
-      {/* Covers the video until its first frame is drawn (no black flash). */}
-      <ReelPoster reel={reel} tone={tone} hidden={hasVideo && isLoaded && frameReady} />
+      {/* The video (and its poster): shrinks when the comments open. */}
+      <Animated.View style={[StyleSheet.absoluteFill, videoMotion, videoCorners]}>
+        {hasVideo && isLoaded && (
+          <VideoView
+            style={StyleSheet.absoluteFill}
+            player={player}
+            contentFit="cover"
+            nativeControls={false}
+            // Android: the default "surfaceView" flashes black when a reel
+            // starts inside a scrolling list. "textureView" draws like a normal
+            // view, so there's no flash. (iOS ignores this prop.)
+            surfaceType="textureView"
+            onFirstFrameRender={onFirstFrame}
+          />
+        )}
 
-      <ReelGradient />
+        {/* Covers the video until its first frame is drawn (no black flash). */}
+        <ReelPoster reel={reel} tone={tone} hidden={hasVideo && isLoaded && frameReady} />
 
-      <TouchableWithoutFeedback onPress={handleSurfacePress}>
+        {/* Dims the video while you type a comment. */}
+        <Animated.View style={[styles.darkFilm, typingDim]} pointerEvents="none" />
+      </Animated.View>
+
+      {/* Everything drawn over the video: fades out when the comments open. */}
+      <Animated.View style={[StyleSheet.absoluteFill, overlayFade]} pointerEvents="box-none">
+        <ReelGradient />
+
+        <TouchableWithoutFeedback onPress={handleSurfacePress}>
+          <View
+            style={StyleSheet.absoluteFill}
+            onLayout={(e) => {
+              surfaceSizeRef.current = e.nativeEvent.layout;
+            }}
+          />
+        </TouchableWithoutFeedback>
+
+        <ReelHeartBurst ref={heartBurstRef} />
+
+        {hasVideo && (
+          <ReelCenterControls
+            visible={controlsVisible}
+            paused={paused}
+            muted={muted}
+            onTogglePlay={handleTogglePlay}
+            onToggleMute={handleToggleMute}
+            centerOffset={controlsOffset}
+          />
+        )}
+
         <View
-          style={StyleSheet.absoluteFill}
-          onLayout={(e) => {
-            surfaceSizeRef.current = e.nativeEvent.layout;
-          }}
-        />
-      </TouchableWithoutFeedback>
+          style={[styles.bottomArea, { paddingBottom: SPACING.md + bottomInset }]}
+          pointerEvents="box-none"
+        >
+          <View style={styles.infoRow} pointerEvents="box-none">
+            <ReelInfoOverlay reel={reel} onCreatorPress={onCreatorPress} />
+            <ReelActionsRail
+              liked={liked}
+              likes={likes}
+              commentCount={commentCount}
+              shares={shares}
+              onLike={handleLike}
+              onOpenComments={() => setCommentsVisible(true)}
+              onShare={handleShare}
+              onMore={() => setMoreVisible(true)}
+            />
+          </View>
 
-      <ReelHeartBurst ref={heartBurstRef} />
-
-      {hasVideo && (
-        <ReelCenterControls
-          visible={controlsVisible}
-          paused={paused}
-          muted={muted}
-          onTogglePlay={handleTogglePlay}
-          onToggleMute={handleToggleMute}
-          centerOffset={controlsOffset}
-        />
-      )}
-
-      <View
-        style={[styles.bottomArea, { paddingBottom: SPACING.md + bottomInset }]}
-        pointerEvents="box-none"
-      >
-        <View style={styles.infoRow} pointerEvents="box-none">
-          <ReelInfoOverlay reel={reel} onCreatorPress={onCreatorPress} />
-          <ReelActionsRail
-            liked={liked}
-            likes={likes}
-            commentCount={commentCount}
-            shares={shares}
-            onLike={handleLike}
-            onOpenComments={() => setCommentsVisible(true)}
-            onShare={handleShare}
-            onMore={() => setMoreVisible(true)}
-          />
+          {/* Only tapes tagged to an agency get the Book bar. */}
+          {reel.agency ? (
+            <ReelBookingBar
+              agency={reel.agency}
+              location={reel.location}
+              onAgencyPress={onAgencyPress ? () => onAgencyPress(reel.agency) : undefined}
+              pending={bookingPending}
+              onPress={onBookPress ? () => onBookPress(reel) : undefined}
+            />
+          ) : null}
         </View>
-
-        {/* Only tapes tagged to an agency get the Book bar. */}
-        {reel.agency ? (
-          <ReelBookingBar
-            agency={reel.agency}
-            location={reel.location}
-            onAgencyPress={onAgencyPress ? () => onAgencyPress(reel.agency) : undefined}
-            pending={bookingPending}
-            onPress={onBookPress ? () => onBookPress(reel) : undefined}
-          />
-        ) : null}
-      </View>
+      </Animated.View>
 
       <ReelMoreSheet
         visible={moreVisible}
@@ -203,6 +309,8 @@ function ReelItem({
         thread={commentThread}
         onClose={() => setCommentsVisible(false)}
         currentUserName={user?.name}
+        progress={commentsAnim}
+        onTypingChange={handleTypingChange}
         onOpenUser={(person) => {
           setCommentsVisible(false);
           openProfile(person);
@@ -221,6 +329,14 @@ const styles = StyleSheet.create({
   },
   fill: {
     flex: 1,
+  },
+  darkBehind: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: '#000000',
+  },
+  darkFilm: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: '#000000',
   },
   bottomArea: {
     position: 'absolute',

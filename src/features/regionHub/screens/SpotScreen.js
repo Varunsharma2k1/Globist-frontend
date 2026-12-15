@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     paddingTop: 120,
     overflow: 'hidden',
   },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(12,8,20,0.38)' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(12,8,20,0.38)' },
   blurb: { ...FONTS.body, fontSize: 15, lineHeight: 21, marginTop: SPACING.sm },
   region: { ...FONTS.semibold, fontSize: 12, marginTop: SPACING.md, opacity: 0.7 },
 });

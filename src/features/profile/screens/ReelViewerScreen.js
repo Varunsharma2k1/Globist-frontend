@@ -7,6 +7,8 @@ import {
   StyleSheet,
   ActivityIndicator,
   Text,
+  Keyboard,
+  TextInput,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { ArrowLeft } from 'lucide-react-native';
@@ -78,6 +80,11 @@ function ReelPager({ navigation, reels = [], startIndex = 0 }) {
 
   const onLayout = (e) => {
     const measured = PixelRatio.roundToNearestPixel(e.nativeEvent.layout.height);
+    // Typing a comment? Keep the reels the size they are: the keyboard shrinking
+    // the window would resize them, jump to another reel and close the comments
+    // (same as ReelsScreen).
+    const typing = TextInput.State.currentlyFocusedInput() != null || Keyboard.isVisible();
+    if (height > 0 && typing) return;
     if (measured > 0 && measured !== height) setHeight(measured);
   };
 

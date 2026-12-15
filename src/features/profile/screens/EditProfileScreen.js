@@ -130,7 +130,7 @@ function getStyles(colors) {
     },
     photoInitial: { ...FONTS.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
     photoBusy: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: 'rgba(0,0,0,0.35)',
       alignItems: 'center',
       justifyContent: 'center',

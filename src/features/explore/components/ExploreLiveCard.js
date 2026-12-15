@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     backgroundColor: '#2B2238',
   },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(12,8,20,0.34)' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(12,8,20,0.34)' },
   chip: {
     position: 'absolute',
     top: SPACING.sm + 2,
