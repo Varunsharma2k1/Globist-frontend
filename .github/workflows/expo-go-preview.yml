@@ -3,7 +3,7 @@
 #
 # One-time setup (repo settings):
 #   - Secret   EXPO_TOKEN          an expo.dev access token
-#   - Variable EXPO_PUBLIC_API_URL hosted backend, e.g. https://<host>/api
+#   - Variable EXPO_PUBLIC_API_URL (optional) overrides the hosted backend below
 #
 # Open a preview: sign in to Expo Go with the same Expo account, open the
 # TripTape project, pick the branch. The run summary also has the link.
@@ -24,7 +24,7 @@ jobs:
     if: ${{ github.repository_owner == 'Varunsharma2k1' }}
     env:
       EXPO_GO_PREVIEW: '1'
-      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://triptape-api.onrender.com/api' }}
     steps:
       - uses: actions/checkout@v4
 
