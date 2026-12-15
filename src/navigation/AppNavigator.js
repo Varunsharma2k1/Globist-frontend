@@ -45,6 +45,7 @@ import MatchedTripsScreen from '../features/planner/screens/MatchedTripsScreen';
 import MyPlansScreen from '../features/plans/screens/MyPlansScreen';
 import PlanScreen from '../features/plans/screens/PlanScreen';
 import PlanJoinScreen from '../features/plans/screens/PlanJoinScreen';
+import PassJoinScreen from '../features/profile/screens/PassJoinScreen';
 import AccountTypeModal from '../features/auth/components/AccountTypeModal';
 import { useAuth } from '../hooks/useAuth';
 
@@ -144,6 +145,7 @@ export default function AppNavigator() {
             <Stack.Screen name="MyPlans" component={MyPlansScreen} />
             <Stack.Screen name="Plan" component={PlanScreen} />
             <Stack.Screen name="PlanJoin" component={PlanJoinScreen} />
+            <Stack.Screen name="PassJoin" component={PassJoinScreen} />
             <Stack.Screen name="EditProfile" component={EditProfileScreen} />
             <Stack.Screen name="FollowList" component={FollowListScreen} />
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
