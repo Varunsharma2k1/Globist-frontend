@@ -1,0 +1,80 @@
+# Publishes each pushed branch as an EAS Update that opens in Expo Go,
+# so design changes can be checked on a phone without a laptop.
+#
+# One-time setup (repo settings):
+#   - Secret   EXPO_TOKEN          an expo.dev access token
+#   - Variable EXPO_PUBLIC_API_URL hosted backend, e.g. https://<host>/api
+#
+# Open a preview: sign in to Expo Go with the same Expo account, open the
+# TripTape project, pick the branch. The run summary also has the link.
+name: Expo Go preview
+
+on:
+  push:
+    branches: ['claude/**', 'preview/**']
+  workflow_dispatch:
+
+concurrency:
+  group: expo-go-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'Varunsharma2k1' }}
+    env:
+      EXPO_GO_PREVIEW: '1'
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      # Links (or creates) the expo.dev project for this account. eas init
+      # can't edit app.config.js, so it runs against app.json alone. The
+      # projectId it writes stays in this CI checkout only.
+      - name: Link Expo project
+        run: |
+          mv app.config.js /tmp/app.config.js
+          eas init --non-interactive --force
+          mv /tmp/app.config.js app.config.js
+
+      - name: Publish update
+        id: update
+        run: |
+          eas update --branch "${GITHUB_REF_NAME}" \
+            --message "$(git log -1 --pretty=%s)" \
+            --non-interactive --json > update.json
+          cat update.json
+
+      - name: Summary
+        run: |
+          GROUP=$(node -e "console.log(require('./update.json')[0].group)")
+          PROJECT=$(node -e "const c=require('./app.json').expo; console.log(c.extra.eas.projectId)")
+          URL="https://expo.dev/projects/${PROJECT}/updates/${GROUP}"
+          {
+            echo "### Expo Go preview: \`${GITHUB_REF_NAME}\`"
+            echo ""
+            echo "Open on your phone, then tap Preview / Open in Expo Go: ${URL}"
+            echo ""
+            echo "Or in Expo Go: TripTape project -> branch \`${GITHUB_REF_NAME}\`."
+          } >> "$GITHUB_STEP_SUMMARY"
