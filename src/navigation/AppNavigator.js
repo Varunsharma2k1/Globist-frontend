@@ -38,6 +38,7 @@ import WalletScreen from '../features/wallet/screens/WalletScreen';
 import ChatThreadScreen from '../features/chat/screens/ChatThreadScreen';
 import IndiaMapScreen from '../features/indiaMap/screens/IndiaMapScreen';
 import RegionHubScreen from '../features/regionHub/screens/RegionHubScreen';
+import FactDetailScreen from '../features/facts/screens/FactDetailScreen';
 import HappeningListScreen from '../features/home/screens/HappeningListScreen';
 import RegionSectionListScreen from '../features/regionHub/screens/RegionSectionListScreen';
 import SpotScreen from '../features/regionHub/screens/SpotScreen';
@@ -112,6 +113,7 @@ export default function AppNavigator() {
               options={{ animation: 'fade' }} // splash -> app
             />
             <Stack.Screen name="TripDetail" component={TripDetailScreen} />
+            <Stack.Screen name="FactDetail" component={FactDetailScreen} />
             <Stack.Screen name="Booking" component={BookingScreen} />
             <Stack.Screen
               name="PostReel"
