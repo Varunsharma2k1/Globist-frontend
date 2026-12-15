@@ -52,6 +52,14 @@ export function useHomeActions(navigation, home) {
       explore: () => navigation.navigate('ExploreTab'),
       happening: (item) =>
         navigation.navigate('RegionHub', { regionKey: item.regionKey, itemSlug: item.id }),
+      // Question of the day: a place's tapes. No per-place tape list exists
+      // yet, so this opens its state's tapes.
+      regionTapes: (option) =>
+        navigation.navigate('RegionSection', {
+          regionKey: option.regionKey,
+          section: 'tapes',
+          title: `Tapes near ${option.name}`,
+        }),
       happeningAll: () => navigation.navigate('HappeningList'),
       openTape: (tape) => navigation.navigate('ReelViewer', { reelId: tape.id }),
       bookTape: (tape) => navigation.navigate('TripDetail', { tripId: tape.tripId }),

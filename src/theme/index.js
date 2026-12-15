@@ -85,6 +85,7 @@ export const LIGHT_COLORS = {
   inkContrast: '#FFFFFF', // text/icon color to use on top of an `ink`-filled surface
   accent: '#B8955A',
   accentSoft: 'rgba(184, 149, 90, 0.12)',
+  accentFill: 'rgba(184, 149, 90, 0.28)', // your pick's bar in Question of the day
   divider: 'rgba(60, 60, 67, 0.12)',
   // Icon chips on Home's action tiles.
   tint: {
@@ -108,6 +109,7 @@ export const DARK_COLORS = {
   inkContrast: '#000000',
   accent: '#CDAE77',
   accentSoft: 'rgba(205, 174, 119, 0.14)',
+  accentFill: 'rgba(205, 174, 119, 0.3)',
   divider: 'rgba(235, 235, 245, 0.12)',
   tint: {
     purple: { bg: '#2A2140', fg: '#B9A5FF' },
