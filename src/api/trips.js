@@ -69,6 +69,17 @@ export const getMyBookings = async () => {
   return (response.data || []).map(normalizeBooking);
 };
 
+/**
+ * One page of my bookings for My Trips (newest first), with ticket fields.
+ * @returns {Promise<{ items: Array, nextCursor: string|null }>}
+ */
+export const getMyBookingsPage = async (before) => {
+  const { data } = await client.get('/bookings', {
+    params: { limit: 20, ...(before ? { before } : {}) },
+  });
+  return { items: (data.items || []).map(normalizeBooking), nextCursor: data.nextCursor || null };
+};
+
 /** Trips the user saved (♡), from MongoDB. */
 export const getWishlist = async () =>
   ((await client.get('/users/wishlist')).data || []).map(normalizeTrip);

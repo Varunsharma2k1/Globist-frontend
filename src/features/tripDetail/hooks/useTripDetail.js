@@ -14,7 +14,9 @@ export function useTripDetail(tripId) {
     setLoading(true);
     setError(null);
     try {
-      if (!tripId) throw new Error('missing trip');
+      // Old demo trips ("local-…") saved on the phone have no server copy:
+      // don't ask the server (it would 400), just show "no longer available".
+      if (!/^[a-f0-9]{24}$/.test(String(tripId || ''))) throw new Error('missing trip');
       setTrip(await getTripById(tripId));
     } catch (e) {
       setError(
