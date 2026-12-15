@@ -11,9 +11,17 @@ const CARD_ASPECT = 1.25; // height / width
 const GAP = 14;
 
 const COUNT = CAROUSEL_SLIDES.length;
-// Three copies back to back: the user starts in the middle one and is silently
-// moved back to it whenever they drift into an outer copy, so it never ends.
-const LOOPED = [...CAROUSEL_SLIDES, ...CAROUSEL_SLIDES, ...CAROUSEL_SLIDES];
+// The slides repeated many times, starting in the middle, so the carousel
+// feels endless. It used to be 3 copies plus a silent jump back to the
+// middle one at each wrap (Explore → Kalpa); that jump fired the moment
+// Kalpa landed and showed as a flash. With 200 copies (1,000 cards, ~33 min
+// of auto-advance either way) a jump is only needed after a very long time,
+// and then only while Home is off screen (see below). The list only renders
+// the few cards near the screen, so the length costs nothing.
+const REPEATS = 200;
+const LOOPED = Array.from({ length: REPEATS }, () => CAROUSEL_SLIDES).flat();
+const MIDDLE = COUNT * Math.floor(REPEATS / 2); // first card of the middle copy
+const EDGE = COUNT * 10; // this close to either end counts as "near the end"
 
 /**
  * Endless, centre-focused carousel at the top of Home: tall framed cards, the
@@ -39,30 +47,37 @@ export default function HomeCarousel({ onSlidePress, onActiveChange }) {
   const itemWidth = cardWidth + GAP;
   const sidePad = (width - cardWidth) / 2;
 
-  // Jump back into the middle copy once the user has scrolled into an outer one.
-  const recenter = useCallback(
-    (animated = false) => {
-      if (!itemWidth) return 0;
-      let index = Math.round(offsetRef.current / itemWidth);
-      if (index < COUNT || index >= COUNT * 2) {
-        index = COUNT + (((index % COUNT) + COUNT) % COUNT);
-        listRef.current?.scrollToOffset({ offset: index * itemWidth, animated });
-        offsetRef.current = index * itemWidth;
-      }
-      return index;
-    },
-    [itemWidth]
-  );
+  // Near either end of the long list: jump back to the same slide in the
+  // middle copy (it looks identical). Only done while Home is off screen.
+  const recenter = useCallback(() => {
+    if (!itemWidth) return;
+    const index = Math.round(offsetRef.current / itemWidth);
+    if (index >= EDGE && index < LOOPED.length - EDGE) return;
+    const target = MIDDLE + (((index % COUNT) + COUNT) % COUNT);
+    listRef.current?.scrollToOffset({ offset: target * itemWidth, animated: false });
+    offsetRef.current = target * itemWidth;
+  }, [itemWidth]);
+
+  useEffect(() => {
+    if (!isFocused) recenter();
+  }, [isFocused, recenter]);
+
+  // The list opens on the middle copy (initialScrollIndex). Remember that
+  // position now, in case no scroll event reports it before the first
+  // auto-advance (which would otherwise start counting from card 0).
+  useEffect(() => {
+    if (itemWidth && offsetRef.current === 0) offsetRef.current = MIDDLE * itemWidth;
+  }, [itemWidth]);
 
   useEffect(() => {
     if (!itemWidth || dragging || !isFocused) return undefined;
     const timer = setTimeout(() => {
-      const index = recenter();
+      const index = Math.round(offsetRef.current / itemWidth);
       listRef.current?.scrollToOffset({ offset: (index + 1) * itemWidth, animated: true });
     }, AUTO_ADVANCE_MS);
     return () => clearTimeout(timer);
     // `active` changes after every slide, which re-arms the timer.
-  }, [itemWidth, dragging, isFocused, active, recenter]);
+  }, [itemWidth, dragging, isFocused, active]);
 
   const onScroll = useMemo(
     () =>
@@ -111,15 +126,15 @@ export default function HomeCarousel({ onSlidePress, onActiveChange }) {
           disableIntervalMomentum
           contentContainerStyle={{ paddingHorizontal: sidePad, paddingVertical: SPACING.sm }}
           style={{ height: cardHeight + SPACING.sm * 2 + 18 }}
-          initialScrollIndex={COUNT}
+          initialScrollIndex={MIDDLE}
+          // Render just the cards near the screen (the default renders ~20
+          // screens' worth, each with its own zoom animation).
+          windowSize={5}
           getItemLayout={(_, index) => ({ length: itemWidth, offset: itemWidth * index, index })}
           onScroll={onScroll}
           scrollEventThrottle={16}
           onScrollBeginDrag={() => setDragging(true)}
-          onMomentumScrollEnd={() => {
-            recenter();
-            setDragging(false);
-          }}
+          onMomentumScrollEnd={() => setDragging(false)}
         />
       )}
 
