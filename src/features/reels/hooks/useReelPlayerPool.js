@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createVideoPlayer } from 'expo-video';
-import { Image } from 'expo-image';
 import { playerSlots } from '../utils/playerSlots';
+import { ACTIVE_BUFFER, PRELOAD_BUFFER, createReelPlayer } from '../reelPlayerConfig';
+import { takeWarmPlayer } from '../reelsWarmup';
 
 /**
  * A pool of video players for a reel list, owned by the SCREEN instead of
@@ -12,13 +12,16 @@ import { playerSlots } from '../utils/playerSlots';
  *    ReelItem could never look that far ahead).
  *  - Leaving the tab keeps every player (paused). Coming back just presses
  *    play on a video that's already buffered: no reload, no ~300 ms wait.
+ *  - The first reel's player may already exist when the tab opens: the
+ *    warm-up (reels/reelsWarmup.js) made it in the background, and the
+ *    pool adopts it instead of starting a new download.
  *  - Every byte goes into the on-device video cache (`useCaching`, see
  *    reels/videoCache.js), so a reel you scroll back to, or watch again
  *    tomorrow, plays from the phone instead of the network.
  *
  * Memory: only the reel on screen buffers normally (10 s ahead). The others
- * buffer just their first ~2 s (≈650 KB at 720p), capped at 1.5 MB each, so
- * 7 players stay under ~17 MB together. Before this, reels used the
+ * buffer just their first ~2 s (≈1–2 MB at 1080p), capped at 2.5 MB each, so
+ * 7 players stay under ~23 MB together. Before this, reels used the
  * default ~50 s buffers and crashed 128 MB phones (see useReelPlayback).
  *
  * Usage:
@@ -29,27 +32,6 @@ import { playerSlots } from '../utils/playerSlots';
 // How many reels around the one on screen get a player.
 export const PRELOAD_AHEAD = 5;
 export const KEEP_BEHIND = 1;
-
-// The reel being watched: a real buffer, starts after 1 s is ready.
-const ACTIVE_BUFFER = {
-  preferredForwardBufferDuration: 10,
-  minBufferForPlayback: 1,
-  maxBufferBytes: 8 * 1024 * 1024,
-  prioritizeTimeOverSizeThreshold: false,
-};
-// Reels waiting their turn: just enough to start instantly.
-const PRELOAD_BUFFER = {
-  preferredForwardBufferDuration: 2,
-  minBufferForPlayback: 1,
-  maxBufferBytes: 1.5 * 1024 * 1024,
-  prioritizeTimeOverSizeThreshold: false,
-};
-
-/** Video source with on-device caching. (iOS can't cache HLS; our reels play as MP4.) */
-const sourceFor = (url) =>
-  /\.m3u8(\?|$)/.test(url)
-    ? { uri: url, contentType: 'hls', useCaching: true }
-    : { uri: url, useCaching: true };
 
 /**
  * @param {Array} list  exactly what the FlatList renders (looped or not)
@@ -80,15 +62,12 @@ export function useReelPlayerPool(list, activeIndex) {
     }
 
     // 2. Create players for reels that just entered it. They start
-    //    downloading at once, paused. Their thumbnails too (into
-    //    expo-image's cache), so ReelPoster has a picture straight away.
+    //    downloading at once, paused (see createReelPlayer). A player the
+    //    warm-up already made for this reel is adopted instead.
     let added = false;
     for (const [id, reel] of wanted) {
       if (pool.has(id)) continue;
-      if (reel.thumbnailUrl) Image.prefetch(reel.thumbnailUrl, 'memory-disk').catch(() => {});
-      const player = createVideoPlayer(sourceFor(reel.mediaUrl));
-      player.loop = true;
-      player.bufferOptions = PRELOAD_BUFFER;
+      const player = takeWarmPlayer(id) || createReelPlayer(reel);
       pool.set(id, { player, role: 'preload' });
       added = true;
     }

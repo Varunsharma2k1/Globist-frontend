@@ -125,7 +125,7 @@ function getStyles(colors) {
     initial: { ...FONTS.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
     avatarWrap: { width: 76, height: 76 },
     uploading: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: 'rgba(0,0,0,0.35)',
       alignItems: 'center',
       justifyContent: 'center',

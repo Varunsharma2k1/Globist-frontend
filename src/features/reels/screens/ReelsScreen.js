@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, FlatList, ActivityIndicator, PixelRatio, Animated, StyleSheet } from 'react-native';
+import {
+  View,
+  FlatList,
+  ActivityIndicator,
+  PixelRatio,
+  Animated,
+  Keyboard,
+  TextInput,
+  StyleSheet,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import ReelItem from '../../../components/ReelItem';
@@ -82,8 +91,18 @@ export default function ReelsScreen({ navigation }) {
 
   const handleFeedLayout = useCallback((e) => {
     const measured = PixelRatio.roundToNearestPixel(e.nativeEvent.layout.height);
+    // Typing a comment? Then keep the reels the size they are. On Android the
+    // keyboard shrinks the window, which used to resize every reel: the list
+    // then pointed at a different reel, the screen flickered, and the
+    // comments sheet (which belongs to the reel you were on) closed.
+    // A focused text box counts too: it's set the moment you tap the box,
+    // before the keyboard has finished opening.
+    const typing = TextInput.State.currentlyFocusedInput() != null || Keyboard.isVisible();
     if (measured > 0) {
-      setReelHeight((prev) => (Math.abs(prev - measured) < 0.5 ? prev : measured));
+      setReelHeight((prev) => {
+        if (prev > 0 && typing) return prev; // already sized: don't resize while typing
+        return Math.abs(prev - measured) < 0.5 ? prev : measured;
+      });
     }
   }, []);
 

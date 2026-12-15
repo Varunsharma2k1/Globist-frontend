@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   photo: { flex: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1C1C1E' },
-  image: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  image: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   caption: {
     position: 'absolute',
     left: SPACING.md + 2,

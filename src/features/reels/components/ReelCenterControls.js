@@ -88,7 +88,7 @@ const round = (size) => ({
 
 const styles = StyleSheet.create({
   layer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',

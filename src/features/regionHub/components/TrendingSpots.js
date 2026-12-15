@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   rail: { paddingHorizontal: SPACING.md + 4 },
   tile: { width: W, height: H, borderRadius: RADIUS.md, overflow: 'hidden' },
   ridges: { position: 'absolute', bottom: 0, left: 0 },
-  photoScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,6,18,0.32)' },
+  photoScrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,6,18,0.32)' },
   rank: {
     position: 'absolute',
     top: 10,

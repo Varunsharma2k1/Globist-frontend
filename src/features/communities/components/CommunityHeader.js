@@ -153,7 +153,7 @@ function SortSwitch({ sort, onSort, colors, styles }) {
 function getStyles(colors) {
   return StyleSheet.create({
     banner: { width: '100%', height: 170, backgroundColor: colors.surfaceMuted },
-    bannerShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.18)' },
+    bannerShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.18)' },
     topBar: {
       position: 'absolute',
       left: SPACING.md,

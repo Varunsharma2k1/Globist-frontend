@@ -14,13 +14,15 @@ export function usePlan(planId) {
   const [gone, setGone] = useState(false);
   const timer = useRef(null);
   const alive = useRef(true);
-  useEffect(
-    () => () => {
+  // Set on every mount, not only the first: React remounts on live reload
+  // (and in StrictMode), and a flag left at false would ignore every update.
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
       clearTimeout(timer.current);
-    },
-    []
-  );
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {
