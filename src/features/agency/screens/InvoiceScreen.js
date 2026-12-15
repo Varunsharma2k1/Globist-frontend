@@ -9,6 +9,7 @@ import { OCCUPANCY_LABELS } from '../../../data/occupancy';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
 import { useTripLedger } from '../../../hooks/useTripLedger';
+import CancelBookingRow from '../../profile/components/CancelBookingRow';
 import { formatDate, formatINR, STATUS_TAG } from '../utils/format';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 
@@ -128,6 +129,8 @@ export default function InvoiceScreen({ navigation, route }) {
           onPress={share}
           style={{ marginTop: SPACING.md }}
         />
+        {/* Travellers only: agencies open invoices by id, not with a booking object. */}
+        {route.params?.booking ? <CancelBookingRow booking={booking} /> : null}
       </ScrollView>
     </View>
   );

@@ -16,6 +16,29 @@ const SHARED = {
   error: '#E24B4A',
   errorBg: 'rgba(226, 75, 74, 0.12)',
   verified: '#1D9BF0', // blue tick for verified agencies
+  // My Trips boarding passes: printed paper in both themes (cream for
+  // upcoming, a greyer "used" paper for past trips), with dark ink.
+  ticket: {
+    cream: '#F4F0E8',
+    used: '#E7E3DA',
+    edge: '#DDD6C8',
+    ink: '#15171B',
+    inkMuted: '#6A6F77',
+    dash: '#C4BEB2',
+    pill: '#15171B',
+    pillText: '#7CC0FF',
+    accent: '#1C6FD1',
+    star: '#F2A900',
+    starEmpty: '#D3CDBF',
+    stampDone: '#178A63',
+    stampCancel: '#C8413A',
+    warning: '#B86E00',
+    pillWarning: '#F5A524',
+    // Light theme: white pass, soft grey edge, tinted tear-off stub.
+    lightEdge: '#D9DDE3',
+    lightDash: '#C3C8CF',
+    lightStub: '#F5F6F8',
+  },
   // Home: deep-blue feature cards (same in both themes), their pills and tags.
   feature: {
     card: '#15365A',
@@ -121,6 +144,8 @@ export const FONT_SIZE = {
   body: 14,
   title: 18,
   display: 28,
+  // My Trips ticket dates only (between title and display).
+  ticketDate: 17,
 };
 
 // Typeface: the platform system font (SF Pro on iOS, Roboto on Android),

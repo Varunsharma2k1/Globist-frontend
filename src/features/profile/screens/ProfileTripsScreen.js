@@ -3,18 +3,23 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../../components/Header';
 import ProfileTripsList from '../components/ProfileTripsList';
+import MyTripsView from '../components/MyTripsView';
 import { useProfileTrips } from '../hooks/useProfileTrips';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, LAYOUT } from '../../../theme';
 
 const COPY = {
-  booked: { title: 'My Trips', subtitle: 'Tap a trip to see its invoice' },
   saved: { title: 'Saved Trips', subtitle: 'Trips you have saved for later' },
 };
 
-/** Full-screen My Trips / Saved Trips (route param `kind`). */
+/** Full-screen My Trips (boarding passes) / Saved Trips (route param `kind`). */
 export default function ProfileTripsScreen({ navigation, route }) {
-  const kind = route.params?.kind === 'saved' ? 'saved' : 'booked';
+  if (route.params?.kind !== 'saved') return <MyTripsView navigation={navigation} />;
+  return <SavedTrips navigation={navigation} />;
+}
+
+function SavedTrips({ navigation }) {
+  const kind = 'saved';
   const insets = useSafeAreaInsets();
   const { colors, typography } = useTheme();
   const styles = getStyles(colors);

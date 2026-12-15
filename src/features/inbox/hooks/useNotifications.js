@@ -29,7 +29,11 @@ const COPY = {
     text: (n) => `${n.who} replied to your comment: "${n.text}"`,
   },
   // Grouped like likes on tapes: "Riya and 3 others liked your comment".
-  comment_like: { icon: Heart, tone: 'error', text: (n) => `${n.who} liked your comment: "${n.text}"` },
+  comment_like: {
+    icon: Heart,
+    tone: 'error',
+    text: (n) => `${n.who} liked your comment: "${n.text}"`,
+  },
   follow: {
     icon: UserPlus,
     tone: 'success',
@@ -78,6 +82,12 @@ const COPY = {
     text: (n) => `It's decided: ${n.text} 🎒 Tap to book your seat.`,
   },
   plan_removed: { icon: UserX, tone: 'error', text: (n) => `You were removed from “${n.text}”.` },
+  // Traveller side: a co-traveller joined the pass they shared.
+  pass_joined: {
+    icon: Users,
+    tone: 'success',
+    text: (n) => `${n.who} joined your ${n.text} pass 🎒`,
+  },
 };
 
 /**

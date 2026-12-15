@@ -6,6 +6,7 @@ import { navigationRef } from './navigationRef';
  * TripTape links (custom scheme; works in the installed build or a dev
  * client, not Expo Go):
  *   triptape://plans/join/<token>   -> PlanJoin
+ *   triptape://passes/join/<token>  -> PassJoin (a friend's shared pass)
  *   triptape://plans/<planId>       -> Plan
  *   triptape://regions/<regionKey>  -> RegionHub
  *
@@ -16,6 +17,7 @@ import { navigationRef } from './navigationRef';
  */
 const ROUTES = [
   { re: /^plans\/join\/([A-Za-z0-9_-]{32})$/, to: (m) => ['PlanJoin', { token: m[1] }] },
+  { re: /^passes\/join\/([A-Za-z0-9_-]{32})$/, to: (m) => ['PassJoin', { token: m[1] }] },
   { re: /^plans\/([a-f0-9]{24})$/, to: (m) => ['Plan', { planId: m[1] }] },
   { re: /^regions\/([a-z0-9-]{1,60})$/, to: (m) => ['RegionHub', { regionKey: m[1] }] },
 ];
