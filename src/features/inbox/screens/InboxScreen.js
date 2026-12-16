@@ -11,7 +11,7 @@ import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { useNotifications } from '../hooks/useNotifications';
 import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import InboxHeader from '../components/InboxHeader';
-import NotificationRow from '../components/NotificationRow';
+import NotificationList from '../components/NotificationList';
 import ChatRow from '../components/ChatRow';
 import CommunityRow from '../components/CommunityRow';
 import RateTripSheet from '../../ratings/components/RateTripSheet';
@@ -53,6 +53,10 @@ export default function InboxScreen() {
   const { ratings, remember } = useMyRatings();
   const [rateTarget, setRateTarget] = useState(null);
   const openProfile = useOpenProfile();
+  // A tape in a notification opens in the Tapes tab, on top of the feed
+  // (see usePinnedReel). `openKey`: tapping the same one again jumps back to it.
+  const openReel = (n) =>
+    navigation.navigate('ReelsTab', { openReelId: n.reelId, thumb: n.thumb, openKey: Date.now() });
 
   // Looking at the Notifications tab clears its unread dots.
   React.useEffect(() => {
@@ -75,8 +79,10 @@ export default function InboxScreen() {
       <InboxHeader activeTab={tab} onChangeTab={setTab} unreadCountFor={unreadCountFor} />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Switching tabs fades the new tab's content in. */}
-        <FadeIn key={tab}>
+        {/* Switching tabs fades the new tab's content in.
+            The gap lives here (not on the ScrollView) because the rows are
+            FadeIn's children — gap only spaces out direct children. */}
+        <FadeIn key={tab} style={styles.list}>
           {!isSignedIn && (
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>{GUEST_COPY[tab].title}</Text>
@@ -102,23 +108,33 @@ export default function InboxScreen() {
             </View>
           )}
 
-          {isSignedIn &&
-            tab === 'notifications' &&
-            notifications.map((n) => (
-              <NotificationRow
-                key={n.id}
-                notification={n}
-                onPress={
-                  n.rate
-                    ? () => setRateTarget({ ...n.rate, ...ratings[n.rate.bookingId] })
-                    : n.planId
-                      ? () => navigation.navigate('Plan', { planId: n.planId })
+          {isSignedIn && tab === 'notifications' && notifications.length > 0 && (
+            <NotificationList
+              notifications={notifications}
+              // Tap the row: its main action (rate, plan, the tape, or the person).
+              rowPress={(n) =>
+                n.rate
+                  ? () => setRateTarget({ ...n.rate, ...ratings[n.rate.bookingId] })
+                  : n.planId
+                    ? () => navigation.navigate('Plan', { planId: n.planId })
+                    : n.reelId
+                      ? () => openReel(n)
                       : n.actor?._id
                         ? () => openProfile(n.actor)
                         : undefined
-                }
-              />
-            ))}
+              }
+              // Tap the face: that person's profile.
+              avatarPress={(n) => {
+                // One-off rows have `actor`; grouped rows always have `actors`.
+                const person = n.actor?._id ? n.actor : n.people?.[0];
+                return person ? () => openProfile(person) : undefined;
+              }}
+              // Tap the tape thumbnail: open the tape.
+              thumbPress={(n) => (n.reelId ? () => openReel(n) : undefined)}
+              // Tap a name in the sentence: that person's profile.
+              onPressPerson={openProfile}
+            />
+          )}
 
           {tab === 'chat' && isSignedIn && chat.conversations.length === 0 && (
             <View style={styles.empty}>
@@ -204,7 +220,8 @@ function getStyles(colors) {
       width: '100%',
       maxWidth: LAYOUT.contentMaxWidth,
       alignSelf: 'center',
-      gap: SPACING.sm,
     },
+    // Space between each row card (Notifications, Chat, Communities).
+    list: { gap: SPACING.sm + 4 },
   });
 }

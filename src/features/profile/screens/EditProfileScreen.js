@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, Alert, StyleSheet } from 'react-native';
+import { View, Text, Alert, ActivityIndicator, StyleSheet } from 'react-native';
+import { Check, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../../components/Header';
 import Input from '../../../components/Input';
@@ -9,10 +10,10 @@ import { updateProfile } from '../../../api/auth';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, LAYOUT, FONTS } from '../../../theme';
+import BioEditor from '../components/BioEditor';
+import { useUsernameCheck } from '../hooks/useUsernameCheck';
 
-const BIO_MAX = 160;
-
-/** Photo, name, username, bio, home city and website — saved to MongoDB (PUT /users/profile). */
+/** Name, username, bio and home city — saved to MongoDB (PUT /users/profile). Only the name is required. */
 export default function EditProfileScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -22,20 +23,27 @@ export default function EditProfileScreen({ navigation }) {
   const [bio, setBio] = useState(user?.bio || '');
   const [location, setLocation] = useState(user?.location || '');
   const [username, setUsername] = useState(user?.username || '');
-  const [website, setWebsite] = useState(user?.website || '');
   const [saving, setSaving] = useState(false);
+  // Live "is it free?" check while you type, like Instagram.
+  const check = useUsernameCheck(username, user?.username);
 
   const save = async () => {
     if (!name.trim()) {
       Alert.alert('Name required', 'Please enter your name.');
       return;
     }
+    if (check.status === 'bad') {
+      Alert.alert('Pick another username', check.message);
+      return;
+    }
+    if (check.status === 'checking') return; // a moment: the answer is on its way
     setSaving(true);
     try {
       const updated = await updateProfile({
         name: name.trim(),
-        bio: bio.trim(),
+        bio, // exactly as typed: spaces, line breaks and formatting marks stay
         location: location.trim(),
+        username: username.trim(),
       });
       const { wishlist, ...rest } = updated;
       await updateUser(rest);
@@ -72,36 +80,34 @@ export default function EditProfileScreen({ navigation }) {
           autoCapitalize="none"
           autoCorrect={false}
           maxLength={30}
+          rightIcon={
+            check.status === 'checking' ? (
+              <ActivityIndicator size="small" color={colors.textMuted} />
+            ) : check.status === 'ok' ? (
+              <Check size={18} color={colors.success} strokeWidth={2.6} />
+            ) : check.status === 'bad' ? (
+              <X size={18} color={colors.error} strokeWidth={2.6} />
+            ) : null
+          }
         />
-        <Text style={styles.hint}>
-          {username ? `triptape.app/@${username}` : '3–30 letters, numbers, "." or "_"'}
+        <Text style={[styles.hint, check.status === 'bad' && { color: colors.error }]}>
+          {check.status === 'bad'
+            ? check.message
+            : username
+              ? `triptape.app/@${username}`
+              : '3–30 letters, numbers, "." or "_"'}
         </Text>
+        <BioEditor value={bio} onChange={setBio} />
         <Input
-          label="Bio"
-          value={bio}
-          onChangeText={(t) => setBio(t.slice(0, BIO_MAX))}
-          placeholder="Mountains over beaches. Chasing sunrises."
-          multiline
-        />
-        <Text style={styles.counter}>
-          {bio.length}/{BIO_MAX}
-        </Text>
-        <Input
-          label="Home city"
+          label={
+            <>
+              Home city <Text style={styles.optional}>(optional)</Text>
+            </>
+          }
           value={location}
           onChangeText={setLocation}
           placeholder="e.g. Pune, Maharashtra"
           maxLength={80}
-        />
-        <Input
-          label="Website"
-          value={website}
-          onChangeText={setWebsite}
-          placeholder="yoursite.com"
-          keyboardType="url"
-          autoCapitalize="none"
-          autoCorrect={false}
-          maxLength={100}
         />
         <Button title="Save" loading={saving} onPress={save} style={{ marginTop: SPACING.md }} />
       </KeyboardAwareScrollView>
@@ -142,20 +148,13 @@ function getStyles(colors) {
       color: colors.ink,
       marginTop: SPACING.sm,
     },
+    // Same light grey as "(optional)" next to Bio (see BioEditor).
+    optional: { ...FONTS.body, color: colors.textMuted },
     hint: {
       ...FONTS.body,
       fontSize: 12,
       lineHeight: 16,
       color: colors.textMuted,
-      marginTop: -SPACING.sm,
-      marginBottom: SPACING.sm,
-    },
-    counter: {
-      ...FONTS.body,
-      fontSize: 12,
-      lineHeight: 16,
-      color: colors.textMuted,
-      textAlign: 'right',
       marginTop: -SPACING.sm,
       marginBottom: SPACING.sm,
     },

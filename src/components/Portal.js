@@ -5,10 +5,9 @@ import { StyleSheet, View } from 'react-native';
  * Draws something on top of the whole app, inside the app's OWN window.
  *
  * Why not React Native's <Modal>? On Android a Modal opens a separate
- * window. The app hides Android's navigation bar (useImmersiveNavBar), but a
- * new window starts with it showing; React Native hides it again only once
- * the window is up. So every Modal opened with a flick: the bar appeared,
- * the layout jumped, then settled. Drawing in the same window avoids that.
+ * window, which can flicker and re-lay-out the system bars as it opens
+ * (this was worst when the app hid Android's navigation bar). Drawing in
+ * the same window avoids that.
  *
  * Usage:
  *   <PortalHost />            once, near the root (App.js), above the screens

@@ -61,3 +61,28 @@ export const ThemeProvider = ({ children }) => {
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
+
+/**
+ * Shows everything inside it in the dark palette (black page, white text),
+ * whatever the app's theme is. Used for pages that are always black, like
+ * someone's profile (Instagram-style). Screens and components inside just
+ * call useTheme() as usual and get the dark colors.
+ *
+ *   <AlwaysDark>
+ *     <CreatorProfileContent />
+ *   </AlwaysDark>
+ */
+export function AlwaysDark({ children }) {
+  const parent = React.useContext(ThemeContext);
+  const value = useMemo(
+    () => ({
+      ...parent,
+      resolvedScheme: 'dark',
+      colors: DARK_COLORS,
+      shadow: buildShadow(DARK_COLORS),
+      typography: buildTypography(DARK_COLORS),
+    }),
+    [parent]
+  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}

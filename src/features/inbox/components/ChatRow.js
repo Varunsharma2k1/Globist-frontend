@@ -4,7 +4,8 @@ import { BadgeCheck } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { FONTS } from '../../../theme';
 import { getSharedInboxRowStyles } from './sharedInboxRowStyles';
-import { relativeTime, initialOf } from '../../chat/utils/format';
+import { relativeTime } from '../../chat/utils/format';
+import Avatar from '../../../components/Avatar';
 
 /** One inbox row for a conversation from ChatContext. */
 export default function ChatRow({ chat, myId, typing, online, onPress }) {
@@ -22,8 +23,8 @@ export default function ChatRow({ chat, myId, typing, online, onPress }) {
 
   return (
     <TouchableOpacity style={sharedStyles.row} activeOpacity={0.7} onPress={onPress}>
-      <View style={styles.avatar}>
-        <Text style={styles.avatarInitial}>{initialOf(name)}</Text>
+      <View>
+        <Avatar uri={chat.other?.avatar} size={38} />
         {online && <View style={[styles.onlineDot, { borderColor: colors.surface }]} />}
       </View>
       <View style={{ flex: 1 }}>
@@ -54,20 +55,6 @@ export default function ChatRow({ chat, myId, typing, online, onPress }) {
 
 function getStyles(colors) {
   return StyleSheet.create({
-    avatar: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      backgroundColor: colors.pastel.peach.bg,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarInitial: {
-      ...FONTS.heading,
-      fontSize: 14,
-      lineHeight: 19,
-      color: colors.pastel.peach.fg,
-    },
     onlineDot: {
       position: 'absolute',
       right: 0,

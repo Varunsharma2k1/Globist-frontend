@@ -18,10 +18,24 @@ const LOOP_REPEATS = 60;
  * @param {Array} reels
  * @param {number} reelHeight
  * @param {number} [initial] - which reel to open on (profile / agency viewers)
- * @param {{loop?: boolean}} [options]
+ * @param {{loop?: boolean, resetKey?: any}} [options]
+ *   resetKey: change it to jump back to the start (e.g. a tape was just
+ *   pinned to the top of the feed, see ReelsScreen).
  */
-export function useInfiniteReelPaging(reels, reelHeight, initial = 0, { loop = true } = {}) {
-  const [activeIndex, setActiveIndex] = useState(0);
+export function useInfiniteReelPaging(
+  reels,
+  reelHeight,
+  initial = 0,
+  { loop = true, resetKey = null } = {}
+) {
+  const [activeIndex, setActiveIndexState] = useState(0);
+  // The same index as a ref, so effects that run in the same commit as a
+  // reset (the focus scroll below) already see the new value.
+  const activeRef = useRef(0);
+  const setActiveIndex = useCallback((i) => {
+    activeRef.current = i;
+    setActiveIndexState(i);
+  }, []);
   const listRef = useRef(null);
 
   const onViewableItemsChanged = useRef(({ viewableItems }) => {
@@ -43,17 +57,20 @@ export function useInfiniteReelPaging(reels, reelHeight, initial = 0, { loop = t
 
   // Looping: the repeated list is rebuilt whenever the count changes, so move
   // to the new start. Plain list: only on the first load, since later pages
-  // are added below the reel being watched.
+  // are added below the reel being watched. A new resetKey: always.
   const placedRef = useRef(false);
+  const lastResetKey = useRef(resetKey);
   useEffect(() => {
     if (!reels.length) {
       placedRef.current = false;
       return;
     }
-    if (loop || !placedRef.current) setActiveIndex(startIndex);
+    const reset = resetKey !== lastResetKey.current;
+    lastResetKey.current = resetKey;
+    if (loop || !placedRef.current || reset) setActiveIndex(startIndex);
     placedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reels.length]);
+  }, [reels.length, resetKey]);
 
   // Re-syncing the scroll position on refocus guards against a known RN FlatList
   // quirk where returning from a pushed screen (e.g. CreatorProfile) can leave
@@ -62,12 +79,12 @@ export function useInfiniteReelPaging(reels, reelHeight, initial = 0, { loop = t
     useCallback(() => {
       if (reels.length) {
         listRef.current?.scrollToOffset({
-          offset: activeIndex * reelHeight,
+          offset: activeRef.current * reelHeight,
           animated: false,
         });
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [reels.length, reelHeight])
+    }, [reels.length, reelHeight, resetKey])
   );
 
   const getItemLayout = useCallback(

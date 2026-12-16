@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Alert, StyleSheet } from 'react-native';
+import { View, Text, Alert, Share, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import {
   UserCircle2,
@@ -27,7 +27,8 @@ import ProfileHeaderBar from '../components/ProfileHeaderBar';
 import ProfileCard from '../components/ProfileCard';
 import AgencyDashboard from '../../agency/components/AgencyDashboard';
 import { useMyAgency } from '../../agency/hooks/useMyAgency';
-import ProfileHero from '../components/ProfileHero';
+import ProfileHero, { HeroButton } from '../components/ProfileHero';
+import PhotoViewer from '../components/PhotoViewer';
 import { QuickAccessGrid, RowGroup } from '../components/ProfileSections';
 import ProfilePressable from '../components/ProfilePressable';
 import { PROFILE_TYPE } from '../components/profileDesign';
@@ -36,7 +37,7 @@ import { APP_VERSION } from '../../settings/data/settingsGroups';
 
 /**
  * ProfileScreen — card layout:
- *   "Profile" title · green greeting card (avatar, Hi <name> 👋, bio, real
+ *   "Profile" title · profile card (avatar, name, bio, real
  *   Trips / Tapes counts) · Quick access (My trips, Saved, My tapes, Wallet)
  *   · Preferences (Edit profile, Settings) · Support (Help, About) · Log out.
  * Every number is real. Guests see a sign-in prompt; agency accounts get
@@ -50,6 +51,7 @@ export default function ProfileScreen({ navigation }) {
   const tripsCount = useBookedTripsCount();
   const { reels } = useMyReels();
   const avatar = useAvatarPicker();
+  const [photoOpen, setPhotoOpen] = useState(false); // your photo, big
   const follow = useMyFollowCounts();
   const myAgency = useMyAgency(user?.role === 'agency');
   // Header floats over the content (translucent); scroll drives its hairline.
@@ -121,6 +123,16 @@ export default function ProfileScreen({ navigation }) {
   }
 
   const go = (name, params) => () => navigation.navigate(name, params);
+
+  // Share profile: the system share sheet with a link to your profile.
+  const shareProfile = () => {
+    const link = user?.username ? `https://triptape.app/@${user.username}` : null;
+    Share.share({
+      message: link
+        ? `Check out ${user.name} on TripTape: ${link}`
+        : `Check out ${user?.name || 'my'} profile on TripTape`,
+    }).catch(() => {});
+  };
 
   const confirmLogout = () =>
     Alert.alert('Log out?', 'You can sign back in anytime.', [
@@ -220,8 +232,15 @@ export default function ProfileScreen({ navigation }) {
           following={follow.following}
           onPressFollowers={go('FollowList', { userId: user?._id, kind: 'followers' })}
           onPressFollowing={go('FollowList', { userId: user?._id, kind: 'following' })}
-          onPressAvatar={avatar.open}
+          onPressPhoto={() => setPhotoOpen(true)}
+          onPickPhoto={avatar.pick}
           avatarUploading={avatar.uploading}
+          actions={
+            <>
+              <HeroButton label="Edit profile" onPress={go('EditProfile')} />
+              <HeroButton label="Share profile" onPress={shareProfile} />
+            </>
+          }
         />
 
         <Section>Quick access</Section>
@@ -243,6 +262,12 @@ export default function ProfileScreen({ navigation }) {
           <Text style={styles.logoutText}>Log out</Text>
         </ProfilePressable>
       </Animated.ScrollView>
+      <PhotoViewer
+        uri={user?.avatar}
+        name={user?.name}
+        visible={photoOpen}
+        onClose={() => setPhotoOpen(false)}
+      />
       {/* Rendered last so it sits above the scrolling content. */}
       <ProfileHeaderBar onOpenSettings={go('Settings')} scrollY={scrollY} onHeight={setHeaderH} />
     </View>

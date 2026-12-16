@@ -1,13 +1,22 @@
 import React from 'react';
-import { View, Text, Image, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Camera } from 'lucide-react-native';
-import { absoluteMediaUrl } from '../../../utils/mediaUrl';
+import Avatar from '../../../components/Avatar';
+import RichText from '../../../components/RichText';
 import { useTheme } from '../../../hooks/useTheme';
-import { SPACING, RADIUS, FONTS } from '../../../theme';
+import { SPACING, FONTS } from '../../../theme';
+import Skeleton from '../../../components/Skeleton';
+
+const PHOTO = 80;
+const RING_GAP = 3; // space between the photo and its thin ring
 
 /**
- * Greeting card (neutral, iOS grouped style): avatar, "Hi, <first name> 👋",
- * bio, and four real counts: Trips · Tapes · Followers · Following.
+ * The top of a profile, Instagram-style, on the page's own background (no
+ * card): photo on the left; name and counts on the right; then the bio
+ * (rich text, exactly as typed) and `actions` (buttons).
+ *
+ * Your own profile: tap the photo to see it big (`onPressPhoto`); the
+ * camera badge picks a new one (`onPickPhoto`).
  */
 export default function ProfileHero({
   user,
@@ -19,155 +28,217 @@ export default function ProfileHero({
   onPressTapes,
   onPressFollowers,
   onPressFollowing,
-  onPressAvatar,
+  onPressPhoto,
+  onPickPhoto,
   avatarUploading,
-  title, // overrides "Hi, <first> 👋" (e.g. someone else's name)
-  tagline,
-  items, // overrides the four stats: [{ label, value, onPress }]
+  title, // the name shown (defaults to user.name)
+  tagline, // the bio (defaults to user.bio)
+  items, // overrides the four counts: [{ label, value, onPress }]
+  statsLoading, // true = numbers not loaded yet: grey placeholders instead of "–"
+  actions, // buttons under the bio (Edit profile · Share profile, or Follow · Message)
 }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
-  const first = (user?.name || 'Traveller').split(' ')[0];
-  const initial = first.charAt(0).toUpperCase();
+  const name = title || user?.name || 'Traveller';
+  const bio = tagline ?? user?.bio;
+
+  const stats = items || [
+    { label: 'Trips', value: trips, onPress: onPressTrips },
+    { label: 'Tapes', value: tapes, onPress: onPressTapes },
+    { label: 'Followers', value: followers, onPress: onPressFollowers },
+    { label: 'Following', value: following, onPress: onPressFollowing },
+  ];
 
   return (
-    <View style={styles.card}>
+    <View style={styles.wrap}>
       <View style={styles.top}>
-        <Pressable
-          onPress={onPressAvatar}
-          disabled={!onPressAvatar}
-          style={styles.avatarWrap}
-          accessibilityRole="button"
-          accessibilityLabel="Change profile photo"
-        >
-          <View style={styles.avatar}>
-            {user?.avatar ? (
-              <Image
-                source={{ uri: absoluteMediaUrl(user.avatar) }}
-                style={StyleSheet.absoluteFill}
-              />
-            ) : (
-              <Text style={styles.initial}>{initial}</Text>
-            )}
+        <View style={styles.photoWrap}>
+          <Pressable
+            onPress={onPressPhoto}
+            disabled={!onPressPhoto}
+            style={({ pressed }) => [styles.ring, pressed && styles.pressed]}
+            accessibilityRole="imagebutton"
+            accessibilityLabel="View profile photo"
+          >
+            <Avatar uri={user?.avatar} size={PHOTO} />
             {avatarUploading ? (
               <View style={styles.uploading}>
                 <ActivityIndicator color="#FFFFFF" />
               </View>
             ) : null}
-          </View>
-          {onPressAvatar ? (
-            <View style={styles.cameraBadge}>
-              <Camera size={13} color={colors.inkContrast} strokeWidth={2.4} />
-            </View>
+          </Pressable>
+          {onPickPhoto ? (
+            <Pressable
+              onPress={onPickPhoto}
+              hitSlop={8}
+              style={({ pressed }) => [styles.camera, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Upload a new profile photo"
+            >
+              <Camera size={14} color={colors.inkContrast} strokeWidth={2.4} />
+            </Pressable>
           ) : null}
-        </Pressable>
-        <View style={styles.greeting}>
-          <Text style={styles.hi} numberOfLines={1}>
-            {title || `Hi, ${first} 👋`}
+        </View>
+
+        <View style={styles.side}>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
           </Text>
-          <Text style={styles.tagline} numberOfLines={2}>
-            {tagline ?? (user?.bio || 'Travel more, scroll less.')}
-          </Text>
+          <View style={styles.stats}>
+            {stats.map((item) => (
+              <Pressable
+                key={item.label}
+                onPress={item.onPress}
+                disabled={!item.onPress}
+                style={({ pressed }) => [styles.stat, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.value ?? 0} ${item.label}`}
+              >
+                {statsLoading ? (
+                  // Same height as the number, so nothing moves when it arrives.
+                  <Skeleton width={26} height={18} radius={5} style={styles.statSkeleton} />
+                ) : (
+                  <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
+                    {item.value ?? '–'}
+                  </Text>
+                )}
+                {/* One line, centred; shrinks a touch on narrow phones instead
+                    of running into the next count. */}
+                <Text
+                  style={styles.statLabel}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
       </View>
 
-      <View style={styles.stats}>
-        {(
-          items || [
-            { label: 'Trips', value: trips, onPress: onPressTrips },
-            { label: 'Tapes', value: tapes, onPress: onPressTapes },
-            { label: 'Followers', value: followers, onPress: onPressFollowers },
-            { label: 'Following', value: following, onPress: onPressFollowing },
-          ]
-        ).map((item, i) => (
-          <Pressable
-            key={item.label}
-            onPress={item.onPress}
-            style={[styles.stat, i > 0 && styles.statDivider]}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.value ?? 0} ${item.label}`}
-          >
-            <Text style={styles.statValue}>{item.value ?? '–'}</Text>
-            <Text style={styles.statLabel} numberOfLines={1}>
-              {item.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      {statsLoading ? (
+        // Bio not loaded yet: two grey lines where it will be.
+        <View style={styles.bioSkeleton}>
+          <Skeleton width="80%" height={12} radius={6} />
+          <Skeleton width="55%" height={12} radius={6} />
+        </View>
+      ) : bio ? (
+        <RichText text={bio} style={styles.bio} />
+      ) : null}
+
+      {actions ? <View style={styles.actions}>{actions}</View> : null}
     </View>
   );
 }
 
+/**
+ * A grey button under the profile (Edit profile, Share profile, Message…),
+ * the only grey on the top of the profile. `filled`: white on black (in
+ * dark mode) for the one main action, like Follow.
+ */
+export function HeroButton({ label, onPress, filled, icon, accessibilityLabel }) {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: filled ? colors.ink : colors.surfaceMuted },
+        pressed && styles.buttonPressed,
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label}
+    >
+      {icon}
+      <Text style={[styles.buttonText, filled && { color: colors.inkContrast }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function getStyles(colors) {
-  const dark = colors.mode === 'dark';
-  // iOS layering. Light: grey card, white parts inside. Dark: black page ->
-  // card one step up (#1C1C1E) -> parts inside one more step (#2C2C2E), so
-  // each layer is lighter than the one under it.
-  const cardBg = dark ? colors.surface : colors.surfaceMuted;
-  const innerBg = dark ? colors.surfaceMuted : colors.surface;
   return StyleSheet.create({
-    card: {
-      borderRadius: RADIUS.lg,
-      padding: SPACING.md,
-      backgroundColor: cardBg,
-      ...(dark ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.divider } : null),
-    },
-    top: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.xs },
-    avatar: {
-      width: 76,
-      height: 76,
-      borderRadius: 38,
-      backgroundColor: innerBg,
-      alignItems: 'center',
-      justifyContent: 'center',
+    wrap: { paddingTop: SPACING.xs },
+    top: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+    photoWrap: { width: PHOTO + RING_GAP * 2 + 3, height: PHOTO + RING_GAP * 2 + 3 },
+    // A thin ring around the photo, a few points out (like a story ring,
+    // but quiet: no colour).
+    ring: {
+      padding: RING_GAP,
+      borderRadius: PHOTO,
+      borderWidth: 1.5,
+      borderColor: colors.divider,
       overflow: 'hidden',
     },
-    initial: { ...FONTS.heading, fontSize: 28, lineHeight: 34, color: colors.ink },
-    avatarWrap: { width: 76, height: 76 },
     uploading: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: 'rgba(0,0,0,0.35)',
+      margin: RING_GAP,
+      borderRadius: PHOTO / 2,
+      backgroundColor: 'rgba(0,0,0,0.45)',
       alignItems: 'center',
       justifyContent: 'center',
     },
-    cameraBadge: {
+    camera: {
       position: 'absolute',
-      right: -2,
-      bottom: -2,
-      width: 26,
-      height: 26,
-      borderRadius: 13,
+      right: 0,
+      bottom: 0,
+      width: 28,
+      height: 28,
+      borderRadius: 14,
       backgroundColor: colors.ink,
-      borderWidth: 2,
-      borderColor: cardBg,
+      borderWidth: 2.5,
+      borderColor: colors.background,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    greeting: { flex: 1 },
-    hi: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
-    tagline: {
-      ...FONTS.body,
-      fontSize: 14,
-      lineHeight: 20,
-      color: colors.text,
-      marginTop: 2,
+    pressed: { opacity: 0.6 },
+    side: { flex: 1, gap: SPACING.sm + 2 },
+    name: {
+      ...FONTS.heading,
+      fontSize: 17,
+      lineHeight: 22,
+      color: colors.ink,
     },
-    stats: {
-      flexDirection: 'row',
-      backgroundColor: innerBg,
-      borderRadius: RADIUS.md,
-      paddingVertical: SPACING.sm + 4,
-      marginTop: SPACING.md,
-    },
+    // Equal columns, each centred: the number over its label, Instagram-style.
+    stats: { flexDirection: 'row' },
     stat: { flex: 1, alignItems: 'center', paddingHorizontal: 2 },
-    statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.divider },
-    statValue: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
+    statValue: {
+      ...FONTS.display,
+      fontSize: 18,
+      lineHeight: 23,
+      color: colors.ink,
+      fontVariant: ['tabular-nums'],
+    },
+    statSkeleton: { marginVertical: 2.5 },
     statLabel: {
       ...FONTS.body,
       fontSize: 12,
       lineHeight: 16,
       color: colors.textMuted,
-      marginTop: 2,
+      marginTop: 1,
     },
+    bio: {
+      ...FONTS.body,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.ink,
+      marginTop: SPACING.md,
+    },
+    bioSkeleton: { gap: 6, marginTop: SPACING.md },
+    actions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md },
+    button: {
+      flex: 1,
+      height: 38,
+      borderRadius: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    // Pressed: shrinks a touch and dims, so a tap feels physical.
+    buttonPressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
+    buttonText: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
   });
 }

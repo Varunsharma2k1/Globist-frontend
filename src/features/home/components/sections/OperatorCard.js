@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import Avatar from '../../../../components/Avatar';
 import { Star, ChevronRight } from 'lucide-react-native';
 import PressableScale from '../../../../components/PressableScale';
 import VerifiedBadge from '../../../../components/VerifiedBadge';
@@ -8,9 +8,10 @@ import { useTheme } from '../../../../hooks/useTheme';
 import { rupees } from '../../../regionHub/utils/hubStyle';
 import { T, TITLE_SCALE } from './layout';
 
+// Price tag colours, one per card in turn.
 const TINTS = ['purple', 'blue', 'green', 'amber'];
 
-/** One verified operator: coloured initial, name + badge, rating and price. */
+/** One verified operator: photo (or the default silhouette), name + badge, rating and price. */
 export default function OperatorCard({ agency: a, index, onPress }) {
   const { colors } = useTheme();
   const tint = colors.tint[TINTS[index % TINTS.length]];
@@ -29,21 +30,7 @@ export default function OperatorCard({ agency: a, index, onPress }) {
       accessibilityRole="button"
       accessibilityLabel={`${a.name}${a.isVerified ? ', verified' : ''}`}
     >
-      <View style={[styles.avatar, { backgroundColor: tint.bg }]}>
-        {a.avatar ? (
-          <Image
-            source={{ uri: a.avatar }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            transition={150}
-          />
-        ) : (
-          <Text style={[styles.initial, { color: tint.fg }]}>
-            {(a.name || '?')[0].toUpperCase()}
-          </Text>
-        )}
-      </View>
+      <Avatar uri={a.avatar} size={52} />
       <View style={styles.copy}>
         <View style={styles.nameRow}>
           <Text
@@ -93,15 +80,6 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initial: { ...T.bigTitle, fontSize: 22, lineHeight: 26 },
   copy: { flex: 1, gap: 6 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },

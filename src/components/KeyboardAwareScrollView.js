@@ -46,21 +46,32 @@ export default function KeyboardAwareScrollView({
   useEffect(() => {
     const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const timers = [];
+    const later = (ms) => timers.push(setTimeout(revealFocused, ms));
 
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const { height, screenY } = e.endCoordinates;
-      const windowH = Dimensions.get('window').height;
-      keyboardTop.current = screenY && screenY < windowH ? screenY : windowH - height;
+    const onShow = (e) => {
+      const { height } = e.endCoordinates;
+      // The keyboard's top edge, from the bottom of the window (the same
+      // coordinates measureInWindow gives the field in).
+      keyboardTop.current = Dimensions.get('window').height - height;
       setKeyboardHeight(height);
-      // Wait for the padding to apply and the keyboard animation to settle.
-      setTimeout(revealFocused, Platform.OS === 'ios' ? 280 : 80);
-    });
+      // Wait for the padding to apply and the keyboard to finish sliding up.
+      later(Platform.OS === 'ios' ? 300 : 80);
+    };
+    const show = Keyboard.addListener(showEvt, onShow);
+    // iOS: check once more when the keyboard has fully arrived. If the first
+    // check came too early (the page was still laying out), this one lifts
+    // the field; if it already fits, it does nothing.
+    const shown =
+      Platform.OS === 'ios' ? Keyboard.addListener('keyboardDidShow', () => later(50)) : null;
     const hide = Keyboard.addListener(hideEvt, () => {
       keyboardTop.current = null;
       setKeyboardHeight(0);
     });
     return () => {
+      timers.forEach(clearTimeout);
       show.remove();
+      shown?.remove();
       hide.remove();
     };
   }, [revealFocused]);
@@ -70,9 +81,12 @@ export default function KeyboardAwareScrollView({
     onScroll?.(e);
   };
 
-  // Switching fields while the keyboard is already open.
+  // Switching fields while the keyboard is already open (twice: right after
+  // the tap, and again once the new field's keyboard has settled).
   const handleTouchEnd = () => {
-    if (keyboardTop.current != null) setTimeout(revealFocused, 120);
+    if (keyboardTop.current == null) return;
+    setTimeout(revealFocused, 120);
+    setTimeout(revealFocused, 400);
   };
 
   return (

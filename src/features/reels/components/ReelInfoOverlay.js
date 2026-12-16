@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Music2, MapPin } from 'lucide-react-native';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
-import { initialsOf } from '../utils/reelFormat';
+import Avatar from '../../../components/Avatar';
 import CreatorTierBadge from './CreatorTierBadge';
 import ReelFadingName from './ReelFadingName';
 import { useNavigation } from '@react-navigation/native';
@@ -38,13 +38,7 @@ export default function ReelInfoOverlay({ reel, onCreatorPress }) {
             accessibilityRole="button"
             accessibilityLabel={`Open ${handle}'s profile`}
           >
-            {avatarUri ? (
-              <Image source={{ uri: avatarUri }} style={styles.avatar} />
-            ) : (
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initialsOf(handle)}</Text>
-              </View>
-            )}
+            <Avatar uri={avatarUri} size={34} style={styles.avatar} />
           </TouchableOpacity>
           <ReelFadingName name={handle} onPress={() => onCreatorPress && onCreatorPress(reel)} />
         </View>
@@ -120,16 +114,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
     marginRight: SPACING.sm,
-  },
-  avatarText: {
-    ...FONTS.bold,
-    fontSize: 14,
-    lineHeight: 19,
-    color: '#FFFFFF',
   },
   tierBadgeWrap: {
     flexShrink: 0,

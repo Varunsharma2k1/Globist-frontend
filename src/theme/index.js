@@ -83,6 +83,7 @@ export const LIGHT_COLORS = {
   ink: '#3B2E4F', // deep plum: primary text, icons and filled capsules (chips, tabs, buttons)
   heading: '#4A3D5E', // page and section titles: a lighter plum-black
   inkContrast: '#FFFFFF', // text/icon color to use on top of an `ink`-filled surface
+  link: '#0064E0', // links in bios (blue, like Instagram's)
   accent: '#B8955A',
   accentSoft: 'rgba(184, 149, 90, 0.12)',
   accentFill: 'rgba(184, 149, 90, 0.28)', // your pick's bar in Question of the day
@@ -107,6 +108,7 @@ export const DARK_COLORS = {
   ink: '#FFFFFF', // inverted in dark mode (light-on-dark)
   heading: '#FFFFFF',
   inkContrast: '#000000',
+  link: '#4DA3FF', // links in bios: a lighter blue that reads on black
   accent: '#CDAE77',
   accentSoft: 'rgba(205, 174, 119, 0.14)',
   accentFill: 'rgba(205, 174, 119, 0.3)',

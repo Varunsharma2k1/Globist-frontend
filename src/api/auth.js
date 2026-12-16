@@ -85,3 +85,11 @@ export const updateProfile = async (fields) =>
 
 /** Permanently deletes the account. Re-auth: { password } or, for Google-only accounts, { confirm: 'DELETE' }. */
 export const deleteMyAccount = (body) => client.delete('/users/me', { data: body });
+
+/**
+ * Is this username free? (Asked while typing in Edit profile.)
+ * Your own current username counts as free.
+ * @returns {Promise<{ available: boolean, message?: string }>}
+ */
+export const checkUsername = async (u, signal) =>
+  (await client.get('/users/username-available', { params: { u }, signal })).data;

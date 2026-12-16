@@ -1,9 +1,9 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Medal } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
-import { absoluteMediaUrl } from '../../../utils/mediaUrl';
+import Avatar from '../../../components/Avatar';
 
 // Explorer tier → medal colour.
 const TIER_COLOR = { bronze: '#CD7F32', silver: '#A8A9AD', gold: '#E0A800', elite: '#7C5CFF' };
@@ -15,17 +15,10 @@ export default function ProfileCard({ user }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const tier = (user?.explorerTier || 'bronze').toLowerCase();
-  const initial = (user?.name || 'E').charAt(0).toUpperCase();
 
   return (
     <View style={styles.profileCard}>
-      <View style={styles.avatarCircle}>
-        {user?.avatar ? (
-          <Image source={{ uri: absoluteMediaUrl(user.avatar) }} style={styles.avatarImage} />
-        ) : (
-          <Text style={styles.avatarInitial}>{initial}</Text>
-        )}
-      </View>
+      <Avatar uri={user?.avatar} size={80} style={styles.avatar} />
       <Text style={styles.name}>{user?.name || 'Explorer User'}</Text>
       {user?.role !== 'agency' && (
         <View style={styles.tagRow}>
@@ -56,26 +49,7 @@ function getStyles(colors) {
       shadowRadius: 10,
       elevation: 2,
     },
-    avatarCircle: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: colors.pastel.peach.bg,
-      justifyContent: 'center',
-      alignItems: 'center',
-      overflow: 'hidden',
-      marginBottom: SPACING.sm,
-    },
-    avatarImage: {
-      width: '100%',
-      height: '100%',
-    },
-    avatarInitial: {
-      ...FONTS.heading,
-      fontSize: 28,
-      lineHeight: 34,
-      color: colors.pastel.peach.fg,
-    },
+    avatar: { marginBottom: SPACING.sm },
     name: {
       ...FONTS.heading,
       fontSize: 18,

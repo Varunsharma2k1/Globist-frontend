@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Star, ChevronRight } from 'lucide-react-native';
 import VerifiedBadge from '../../../components/VerifiedBadge';
+import Avatar from '../../../components/Avatar';
 import { useTheme } from '../../../hooks/useTheme';
 import { FONTS, SPACING, RADIUS } from '../../../theme';
 import { rupees } from '../utils/hubStyle';
@@ -22,9 +23,7 @@ export default function OperatorsList({ agencies, total, onOpen, onAll }) {
           ]}
           accessibilityRole="button"
         >
-          <View style={[styles.avatar, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.initial, { color: colors.ink }]}>{(a.name || '?')[0]}</Text>
-          </View>
+          <Avatar uri={a.avatar} size={40} />
           <View style={styles.copy}>
             <View style={styles.nameRow}>
               <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
@@ -73,14 +72,6 @@ export default function OperatorsList({ agencies, total, onOpen, onAll }) {
 const styles = StyleSheet.create({
   card: { borderRadius: RADIUS.md, paddingHorizontal: SPACING.md - 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: SPACING.md - 4 },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initial: { ...FONTS.heading, fontSize: 16 },
   copy: { flex: 1, marginHorizontal: SPACING.md - 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   name: { ...FONTS.semibold, fontSize: 15, flexShrink: 1 },

@@ -6,7 +6,9 @@ import { useCommunityActions } from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 import { compact, timeAgo } from '../utils/format';
+import Avatar from '../../../components/Avatar';
 
+const AVATAR_SIZE = 32;
 const FLAIR_TONES = ['mountain', 'beach', 'desert', 'peach', 'luxury'];
 const toneFor = (flair = '') =>
   FLAIR_TONES[[...flair].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % FLAIR_TONES.length];
@@ -30,11 +32,7 @@ export default function PostCard({ post, community, full, onPress, onComment }) 
   return (
     <Pressable onPress={onPress} disabled={full} style={styles.card}>
       <View style={styles.metaRow}>
-        <View style={[styles.avatar, { backgroundColor: tone.bg }]}>
-          <Text style={[styles.avatarText, { color: tone.fg }]}>
-            {post.handle[0].toUpperCase()}
-          </Text>
-        </View>
+        <Avatar uri={post.avatar} size={AVATAR_SIZE} />
         <Text style={styles.meta} numberOfLines={1}>
           <Text style={styles.metaStrong}>u/{post.handle}</Text> · {timeAgo(post.hoursAgo)}
         </Text>
@@ -86,14 +84,6 @@ function getStyles(colors) {
       gap: SPACING.sm,
       marginBottom: SPACING.sm + 4,
     },
-    avatar: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarText: { ...FONTS.heading, fontSize: 14, lineHeight: 19 },
     meta: { flex: 1, ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
     metaStrong: { ...FONTS.semibold, color: colors.text },
     flair: { paddingHorizontal: SPACING.sm, paddingVertical: 2, borderRadius: RADIUS.pill },
