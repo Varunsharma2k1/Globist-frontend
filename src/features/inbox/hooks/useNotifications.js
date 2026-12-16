@@ -19,26 +19,37 @@ import {
 import { getNotifications, markNotificationsRead } from '../../../api/notifications';
 import { refreshInboxBadge } from '../../../hooks/useInboxBadge';
 import { formatRelativeTime } from '../../reels/utils/reelFormat';
+import { absoluteMediaUrl } from '../../../utils/mediaUrl';
+
+// Each type's sentence. Rows with `actor: true` start with the person's
+// name (shown in bold, Instagram-style), so `text` is only what comes AFTER
+// it: "Riya" + " liked your tape.". The others are full sentences.
+// Likes get their own vivid red (close to Instagram's heart), brighter
+// than the app's `error` red used for warnings.
+const LIKE_RED = '#FF3040';
 
 const COPY = {
-  like: { icon: Heart, tone: 'error', text: (n) => `${n.who} liked your tape${n.place}.` },
-  comment: { icon: MessageCircle, tone: 'ink', text: (n) => `${n.who} commented: "${n.text}"` },
+  like: { icon: Heart, tone: LIKE_RED, actor: true, text: (n) => ` liked your tape${n.place}.` },
+  comment: {
+    icon: MessageCircle,
+    tone: 'verified',
+    actor: true,
+    text: (n) => ` commented: ${n.text}`,
+  },
   comment_reply: {
     icon: MessageSquareReply,
-    tone: 'ink',
-    text: (n) => `${n.who} replied to your comment: "${n.text}"`,
+    tone: 'verified',
+    actor: true,
+    text: (n) => ` replied to your comment: ${n.text}`,
   },
   // Grouped like likes on tapes: "Riya and 3 others liked your comment".
   comment_like: {
     icon: Heart,
-    tone: 'error',
-    text: (n) => `${n.who} liked your comment: "${n.text}"`,
+    tone: LIKE_RED,
+    actor: true,
+    text: (n) => ` liked your comment: ${n.text}`,
   },
-  follow: {
-    icon: UserPlus,
-    tone: 'success',
-    text: (n) => `${n.who} started following your travels.`,
-  },
+  follow: { icon: UserPlus, tone: 'success', actor: true, text: () => ' started following you.' },
   booking: { icon: Plane, tone: 'verified', text: (n) => `You're going! ${n.text} is booked.` },
   // Surprise moments: the server writes the full sentence.
   milestone: { icon: PartyPopper, tone: 'accent', text: (n) => n.text },
@@ -47,13 +58,14 @@ const COPY = {
   new_booking: {
     icon: CalendarCheck,
     tone: 'success',
-    text: (n) => `New booking 🎉 ${n.who} booked ${n.text}.`,
+    actor: true,
+    text: (n) => ` booked ${n.text} 🎉`,
   },
   booking_cancelled: {
     icon: CalendarX,
     tone: 'error',
-    text: (n) =>
-      `${n.who} cancelled your ${n.text} booking. Any points you used are back in your wallet.`,
+    actor: true,
+    text: (n) => ` cancelled your ${n.text} booking. Any points you used are back in your wallet.`,
   },
   // Traveller side: a trip just ended. Tapping opens the rating sheet.
   rate_trip: { icon: Star, tone: 'accent', text: (n) => `How was ${n.text}? Tap to rate it ⭐` },
@@ -61,21 +73,29 @@ const COPY = {
   traveller_cancelled: {
     icon: UserX,
     tone: 'error',
-    text: (n) => `${n.who} cancelled their ${n.text} booking. Their seats are free again.`,
+    actor: true,
+    text: (n) => ` cancelled their ${n.text} booking. Their seats are free again.`,
   },
   // Traveller side: the agency answered their review.
   rating_reply: {
     icon: MessageSquareReply,
-    tone: 'ink',
-    text: (n) => `${n.who} replied to your review: “${n.text}”`,
+    tone: 'verified',
+    actor: true,
+    text: (n) => ` replied to your review: ${n.text}`,
   },
   // Group trip plans (tap opens the plan).
   plan_joined: {
     icon: Users,
     tone: 'success',
-    text: (n) => `${n.who} joined your plan “${n.text}”.`,
+    actor: true,
+    text: (n) => ` joined your plan “${n.text}”.`,
   },
-  plan_item_added: { icon: ListPlus, tone: 'ink', text: (n) => `${n.who} shortlisted ${n.text}.` },
+  plan_item_added: {
+    icon: ListPlus,
+    tone: 'verified',
+    actor: true,
+    text: (n) => ` shortlisted ${n.text}.`,
+  },
   plan_decided: {
     icon: CheckCircle2,
     tone: 'accent',
@@ -86,21 +106,60 @@ const COPY = {
   pass_joined: {
     icon: Users,
     tone: 'success',
-    text: (n) => `${n.who} joined your ${n.text} pass 🎒`,
+    actor: true,
+    text: (n) => ` joined your ${n.text} pass 🎒`,
   },
 };
 
 /**
- * Who did it. Likes and follows come grouped from the server (one row for
- * many people, with `count`), shown Instagram-style:
- * "Riya", "Riya and Kabir", "Riya and 24 others".
+ * Splits the list into Instagram-style sections by the day it happened:
+ * Today, Last 7 days, Last 30 days, Older. Empty sections are
+ * dropped. The list is already newest-first, so each section stays in order.
  */
-function whoText(n) {
-  const first = n.actor?.name || n.actors?.[0]?.name || 'Someone';
+const SECTIONS = ['Today', 'Last 7 days', 'Last 30 days', 'Older'];
+
+function sectionFor(timeMs) {
+  const DAY = 24 * 60 * 60 * 1000;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // midnight, on the phone's own clock
+  const midnight = today.getTime();
+  if (timeMs >= midnight) return 'Today';
+  if (timeMs >= midnight - 7 * DAY) return 'Last 7 days';
+  if (timeMs >= midnight - 30 * DAY) return 'Last 30 days';
+  return 'Older';
+}
+
+export function groupBySection(notifications) {
+  const buckets = new Map(SECTIONS.map((title) => [title, []]));
+  notifications.forEach((n) => buckets.get(sectionFor(n.timeMs)).push(n));
+  return SECTIONS.filter((title) => buckets.get(title).length).map((title) => ({
+    title,
+    data: buckets.get(title),
+  }));
+}
+
+/**
+ * Who did it, as pieces the row can make tappable. Likes and follows come
+ * grouped from the server (one row for many people, with `count`), shown
+ * Instagram-style: "Riya", "Riya and Kabir", "Riya and 24 others".
+ *
+ * Each piece is { text, person? }. A piece WITH a person is a name: the row
+ * draws it bold and tapping it opens that person's profile. " and " and
+ * "24 others" have no person (tapping them acts like tapping the row).
+ */
+function whoParts(n) {
+  const firstPerson = n.actor || n.actors?.[0] || null;
+  const first = {
+    text: firstPerson?.name || 'Someone',
+    person: firstPerson?._id ? firstPerson : null,
+  };
   const count = n.count || 1;
-  if (count <= 1) return first;
-  if (count === 2 && n.actors?.[1]?.name) return `${first} and ${n.actors[1].name}`;
-  return `${first} and ${(count - 1).toLocaleString('en-IN')} others`;
+  if (count <= 1) return [first];
+  const second = n.actors?.[1];
+  if (count === 2 && second?.name) {
+    return [first, { text: ' and ' }, { text: second.name, person: second }];
+  }
+  return [first, { text: ' and ' }, { text: `${(count - 1).toLocaleString('en-IN')} others` }];
 }
 
 /**
@@ -143,15 +202,32 @@ export function useNotifications(signedIn, colors) {
     .map((n) => {
       const c = COPY[n.type];
       const place = n.reel?.location ? ` from ${n.reel.location.split(',')[0]}` : '';
+      // Grouped rows (likes/follows) are dated by when the LATEST person acted.
+      const timeMs = new Date(n.lastActivityAt || n.createdAt).getTime();
+      // Who to picture on the left: up to two faces (the second one is
+      // stacked behind, for "Riya and 24 others"). Falls back to `actor`
+      // for one-off rows, which have no `actors` list.
+      const people = (n.actors?.length ? n.actors : n.actor ? [n.actor] : []).slice(0, 2);
       return {
         id: n._id,
+        type: n.type,
         icon: c.icon,
-        tone: colors[c.tone],
-        text: c.text({ who: whoText(n), text: n.text, place }),
-        // Grouped rows (likes/follows) show when the LATEST person acted.
-        time: formatRelativeTime(new Date(n.lastActivityAt || n.createdAt).getTime()),
+        tone: colors[c.tone] ?? c.tone, // a theme colour name, or a colour itself
+        who: c.actor ? whoParts(n) : null, // bold, tappable names; null for system rows
+        text: c.text({ text: n.text, place }),
+        time: formatRelativeTime(timeMs),
+        timeMs,
         unread: !n.read,
         actor: n.actor,
+        people: people.filter((p) => p?._id), // the faces shown, as full person objects
+        avatars: people.map((p) => ({
+          id: String(p._id),
+          name: p.name || '',
+          uri: absoluteMediaUrl(p.avatar),
+        })),
+        // The tape this is about, shown on the right (likes, comments…).
+        reelId: n.reel?._id ? String(n.reel._id) : null,
+        thumb: absoluteMediaUrl(n.reel?.thumbnailUrl),
         planId:
           n.type.startsWith('plan_') && n.type !== 'plan_removed' && n.plan ? String(n.plan) : null,
         rate:

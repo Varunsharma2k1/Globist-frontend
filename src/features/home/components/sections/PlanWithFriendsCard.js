@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
-import { Plus, User } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
+import Avatar from '../../../../components/Avatar';
 import { useTheme } from '../../../../hooks/useTheme';
 import { FONTS } from '../../../../theme';
 import { TypingDots } from './motion';
@@ -9,22 +9,12 @@ import { PAD, T, TITLE_SCALE } from './layout';
 
 const AV = 38;
 
-function Avatar({ member, index, ring, colors }) {
-  const t = colors.tint[['amber', 'green', 'purple'][index % 3]];
+// A member's face in a ring of the card's colour. No photo (or an empty
+// seat): the app-wide black-and-white silhouette.
+function MemberFace({ member, index, ring }) {
   return (
-    <View
-      style={[
-        styles.avatar,
-        { backgroundColor: t.bg, borderColor: ring, marginLeft: index ? -10 : 0 },
-      ]}
-    >
-      {member?.avatar ? (
-        <Image source={{ uri: member.avatar }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      ) : member?.name ? (
-        <Text style={[T.button, { color: t.fg }]}>{member.name[0].toUpperCase()}</Text>
-      ) : (
-        <User size={18} color={t.fg} strokeWidth={2.2} />
-      )}
+    <View style={[styles.avatar, { borderColor: ring, marginLeft: index ? -10 : 0 }]}>
+      <Avatar uri={member?.avatar} size={AV - 6} />
     </View>
   );
 }
@@ -58,7 +48,7 @@ export default function PlanWithFriendsCard({ plan, onStart, onInvite, onOpenPla
     <View style={[styles.card, { backgroundColor: f.card }]}>
       <View style={styles.people}>
         {members.map((m, i) => (
-          <Avatar key={i} member={m} index={i} ring={f.card} colors={colors} />
+          <MemberFace key={i} member={m} index={i} ring={f.card} />
         ))}
         <View
           style={[styles.avatar, styles.plus, { backgroundColor: f.button, borderColor: f.card }]}

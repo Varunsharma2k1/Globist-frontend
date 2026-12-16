@@ -3,26 +3,15 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Heart } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS } from '../../../theme';
-import { formatCount, formatRelativeTime, initialsOf } from '../utils/reelFormat';
+import { formatCount, formatRelativeTime } from '../utils/reelFormat';
+import Avatar from '../../../components/Avatar';
 
-// Avatar backgrounds for commenters without a photo, picked by name so the
-// same person always gets the same color.
-const AVATAR_TONES = ['mountain', 'beach', 'desert', 'luxury', 'peach'];
-
-function toneFor(name, colors) {
-  const sum = [...(name || '')].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  return colors.pastel[AVATAR_TONES[sum % AVATAR_TONES.length]];
-}
-
-/** Initials avatar used for commenters (and the composer's own avatar). */
-export function CommentAvatar({ name, small }) {
-  const { colors } = useTheme();
-  const tone = toneFor(name, colors);
-  return (
-    <View style={[styles.avatar, small && styles.avatarSmall, { backgroundColor: tone.bg }]}>
-      <Text style={[styles.avatarText, { color: tone.fg }]}>{initialsOf(name)}</Text>
-    </View>
-  );
+/**
+ * A commenter's photo (and the composer's own). No photo: the app-wide
+ * black-and-white silhouette (see components/Avatar).
+ */
+export function CommentAvatar({ uri, small }) {
+  return <Avatar uri={uri} size={small ? 24 : 32} />;
 }
 
 /**
@@ -56,7 +45,7 @@ export default function ReelCommentRow({
       accessibilityHint={comment.canDelete ? 'Long-press to delete' : undefined}
     >
       <Pressable onPress={open} disabled={!open} accessibilityLabel={`Open ${comment.author}`}>
-        <CommentAvatar name={comment.author} small={small} />
+        <CommentAvatar uri={comment.user?.avatar} small={small} />
       </Pressable>
 
       <View style={styles.body}>
@@ -111,19 +100,6 @@ const styles = StyleSheet.create({
     gap: SPACING.sm + 2,
   },
   dimmed: { opacity: 0.6 },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarSmall: { width: 24, height: 24, borderRadius: 12 },
-  avatarText: {
-    ...FONTS.bold,
-    fontSize: 12,
-    lineHeight: 16,
-  },
   body: {
     flex: 1,
   },

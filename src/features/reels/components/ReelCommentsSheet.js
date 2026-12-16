@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Send, X } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
+import { useAuth } from '../../../hooks/useAuth';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 import { CommentAvatar } from './ReelCommentRow';
 import ReelCommentThread from './ReelCommentThread';
@@ -69,12 +70,12 @@ export default function ReelCommentsSheet({
   visible,
   thread,
   onClose,
-  currentUserName,
   onOpenUser,
   progress,
   onTypingChange,
 }) {
   const { colors } = useTheme();
+  const { user: me } = useAuth(); // your photo, next to the comment box
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
@@ -341,7 +342,7 @@ export default function ReelCommentsSheet({
               { paddingBottom: keyboardOpen ? SPACING.sm : SPACING.sm + insets.bottom },
             ]}
           >
-            <CommentAvatar name={currentUserName || 'You'} />
+            <CommentAvatar uri={me?.avatar} />
             <TextInput
               ref={inputRef}
               style={styles.commentInput}

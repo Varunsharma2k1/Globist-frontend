@@ -1,18 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  FlatList,
-  Pressable,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, FlatList, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import Header from '../../../components/Header';
 import { getFollowList } from '../../../api/follows';
 import { useTheme } from '../../../hooks/useTheme';
 import { useOpenProfile } from '../../../hooks/useOpenProfile';
-import { absoluteMediaUrl } from '../../../utils/mediaUrl';
+import Avatar from '../../../components/Avatar';
 import { SPACING, FONTS, LAYOUT } from '../../../theme';
 
 /** Followers or Following of a user. Route params: { userId, kind }. */
@@ -60,16 +52,7 @@ export default function FollowListScreen({ navigation, route }) {
               onPress={() => openProfile(item)}
               accessibilityRole="button"
             >
-              <View style={styles.avatar}>
-                {item.avatar ? (
-                  <Image
-                    source={{ uri: absoluteMediaUrl(item.avatar) }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                ) : (
-                  <Text style={styles.initial}>{(item.name || '?').charAt(0).toUpperCase()}</Text>
-                )}
-              </View>
+              <Avatar uri={item.avatar} size={44} />
               <Text style={styles.name}>{item.name}</Text>
             </Pressable>
           )}
@@ -94,16 +77,6 @@ function getStyles(colors) {
       gap: SPACING.md,
       paddingVertical: SPACING.sm,
     },
-    avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: colors.surfaceMuted,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    initial: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
     name: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
     empty: {
       ...FONTS.body,

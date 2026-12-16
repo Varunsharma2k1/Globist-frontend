@@ -15,26 +15,11 @@ import { MessageCircle } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import Card from '../../../components/Card';
 import Tag from '../../../components/Tag';
-import { Image } from 'expo-image';
+import Avatar from '../../../components/Avatar';
 import { useTheme } from '../../../hooks/useTheme';
 import { getMyBookings, cancelAgencyBooking, apiMessage } from '../../../api/agencyPortal';
 import { BOOKING_STATUS, inr, shortDate } from '../utils/portal';
 import { SPACING, LAYOUT, FONTS, RADIUS } from '../../../theme';
-
-function Avatar({ uri, name, size, colors }) {
-  const box = { width: size, height: size, borderRadius: size / 2 };
-  if (uri) return <Image source={{ uri }} style={box} />;
-  return (
-    <View
-      style={[
-        box,
-        { backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
-      ]}
-    >
-      <Text style={{ ...FONTS.heading, color: colors.text }}>{(name || '?')[0].toUpperCase()}</Text>
-    </View>
-  );
-}
 
 const SCOPES = [
   { key: 'upcoming', label: 'Upcoming' },
@@ -125,7 +110,7 @@ export default function AgencyBookingsScreen({ route, navigation }) {
     return (
       <Card>
         <View style={styles.rowTop}>
-          <Avatar uri={b.user?.avatar} name={b.user?.name} size={36} colors={colors} />
+          <Avatar uri={b.user?.avatar} size={36} />
           <View style={{ flex: 1 }}>
             <Text style={styles.name} numberOfLines={1}>
               {b.user?.name || 'Traveller'}

@@ -1,35 +1,19 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import Avatar from '../../../../components/Avatar';
 import { Plus } from 'lucide-react-native';
 import { useTheme } from '../../../../hooks/useTheme';
-import { absoluteMediaUrl } from '../../../../utils/mediaUrl';
 import { FONTS, FONT_SIZE, SPACING } from '../../../../theme';
 
 const SIZE = SPACING.lg + 2; // 26
 const SHOWN = 4;
 
-/** One round avatar (photo, else first initial). */
+/** One round avatar in a ring (photo, else the black-and-white silhouette). */
 export function PersonAvatar({ person, size = SIZE, ring, style }) {
-  const { colors } = useTheme();
   const box = { width: size, height: size, borderRadius: size / 2 };
-  const uri = person?.avatar ? absoluteMediaUrl(person.avatar) : null;
   return (
-    <View
-      style={[
-        styles.avatar,
-        box,
-        { backgroundColor: colors.ticket.pill, borderColor: ring },
-        style,
-      ]}
-    >
-      {uri ? (
-        <Image source={{ uri }} style={box} contentFit="cover" cachePolicy="memory-disk" />
-      ) : (
-        <Text style={[styles.initial, { color: colors.ticket.cream, fontSize: size * 0.42 }]}>
-          {(person?.name || '?').charAt(0).toUpperCase()}
-        </Text>
-      )}
+    <View style={[styles.avatar, box, { borderColor: ring }, style]}>
+      <Avatar uri={person?.avatar} size={size - 4} />
     </View>
   );
 }
@@ -90,6 +74,5 @@ const styles = StyleSheet.create({
   },
   overlap: { marginLeft: -SPACING.sm },
   slot: { borderStyle: 'dashed', borderWidth: 1.5 },
-  initial: { ...FONTS.semibold },
   extra: { ...FONTS.semibold, fontSize: FONT_SIZE.caption, marginLeft: SPACING.xs },
 });

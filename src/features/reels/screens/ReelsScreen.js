@@ -24,6 +24,8 @@ import { useReelBooking } from '../hooks/useReelBooking';
 import { useTabSwipe } from '../hooks/useTabSwipe';
 import ReelsHeaderOverlay from '../components/ReelsHeaderOverlay';
 import ReelsEmptyState from '../components/ReelsEmptyState';
+import ReelLoadingSkeleton from '../components/ReelLoadingSkeleton';
+import { usePinnedReel } from '../hooks/usePinnedReel';
 
 /**
  * ReelsScreen Component
@@ -49,7 +51,7 @@ const CONTROLS_NUDGE = 20;
 // the viewer gets there.
 const PREFETCH_WHEN_LEFT = 3;
 
-export default function ReelsScreen({ navigation }) {
+export default function ReelsScreen({ navigation, route }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
@@ -62,7 +64,10 @@ export default function ReelsScreen({ navigation }) {
   // Height of the glass tab bar (it turns dark by itself on this tab).
   const tabBarHeight = tabBarHeightFor(insets);
 
-  const { reels, loading, error, retry, loadMore, hasMore, singlePage } = useReelsFeed();
+  const { reels: feedReels, loading, error, retry, loadMore, hasMore, singlePage } = useReelsFeed();
+  // A tape opened from elsewhere (a notification) goes on top of the feed.
+  const pin = usePinnedReel(route?.params, feedReels);
+  const reels = pin.reels;
   // A short feed that fits in one page loops endlessly (as before). A longer
   // one is a plain list that loads the next page as you scroll.
   const loop = singlePage;
@@ -75,7 +80,7 @@ export default function ReelsScreen({ navigation }) {
     viewabilityConfig,
     getItemLayout,
     handleMomentumEnd,
-  } = useInfiniteReelPaging(reels, reelHeight, 0, { loop });
+  } = useInfiniteReelPaging(reels, reelHeight, 0, { loop, resetKey: pin.resetKey });
   // Players for the reel on screen, the next 5 and the previous one. They
   // stay alive (paused) while you're on another tab, so coming back is instant.
   const playerFor = useReelPlayerPool(loopedReels, activeIndex);
@@ -156,8 +161,12 @@ export default function ReelsScreen({ navigation }) {
   );
 
   const renderFeed = () => {
+    // Opening a tape: its thumbnail + placeholder shapes until it's loaded.
+    if (pin.pending) {
+      return <ReelLoadingSkeleton thumb={pin.thumb} background={colors.reelTone.default} />;
+    }
     if (loading) return <ActivityIndicator color={colors.white} style={styles.loader} />;
-    if (error) return <ReelsEmptyState error onRetry={retry} />;
+    if (error && reels.length === 0) return <ReelsEmptyState error onRetry={retry} />;
     if (reels.length === 0) return <ReelsEmptyState />;
     // Wait for the first measurement so items and snap points agree from
     // the very first frame.
@@ -167,7 +176,12 @@ export default function ReelsScreen({ navigation }) {
         // Looping: remount if the number of reels changes, so the loop's start
         // position stays right. Plain list: keep it mounted while pages are
         // appended; remount only if a new reel lands on top (e.g. one just posted).
-        key={loop ? `loop-${reels.length}` : `paged-${reels[0]?._id ?? 'none'}`}
+        // A newly pinned tape (pin.resetKey) also remounts, to start on it.
+        key={
+          loop
+            ? `loop-${reels.length}-${pin.resetKey ?? ''}`
+            : `paged-${reels[0]?._id ?? 'none'}-${pin.resetKey ?? ''}`
+        }
         ref={listRef}
         style={{ height: reelHeight }}
         data={loopedReels}

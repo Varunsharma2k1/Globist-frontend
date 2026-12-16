@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { playerSlots } from '../utils/playerSlots';
 import { ACTIVE_BUFFER, PRELOAD_BUFFER, createReelPlayer } from '../reelPlayerConfig';
 import { takeWarmPlayer } from '../reelsWarmup';
@@ -24,6 +25,11 @@ import { takeWarmPlayer } from '../reelsWarmup';
  * 7 players stay under ~23 MB together. Before this, reels used the
  * default ~50 s buffers and crashed 128 MB phones (see useReelPlayback).
  *
+ * Never plays off-screen: leaving the screen (another tab, a pushed
+ * screen) pauses every player right away, straight from the navigation
+ * event, and any player that starts playing while the screen is hidden is
+ * paused again at once. See "Background playback guard" below.
+ *
  * Usage:
  *   const playerFor = useReelPlayerPool(loopedReels, activeIndex);
  *   <ReelItem player={playerFor(index)} … />   // null = show the thumbnail
@@ -39,8 +45,47 @@ export const KEEP_BEHIND = 1;
  * @returns {(index: number) => import('expo-video').VideoPlayer | null}
  */
 export function useReelPlayerPool(list, activeIndex) {
-  const poolRef = useRef(new Map()); // reel id → { player, role: 'active' | 'preload' }
+  const poolRef = useRef(new Map()); // reel id → { player, role, sub }
   const [version, setVersion] = useState(0); // bumped when players are added
+
+  // ── Background playback guard ─────────────────────────────────────────
+  // Bug this fixes: switching tabs fast, the reel kept playing (with sound)
+  // behind the new tab. Pausing used to depend on React re-rendering the
+  // reel with isActive=false, and that render can come too late or never:
+  // a hidden tab is frozen (freezeOnBlur), and a "play" queued just before
+  // you left could still run after. So pausing no longer waits on React:
+  //  1. On 'blur' (fired the moment you leave), pause every player directly.
+  //  2. Each player is watched: if it starts playing while the screen is
+  //     hidden, for any reason, it's paused immediately.
+  //  3. On 'focus', the reel you were watching carries on, if it was playing.
+  const navigation = useNavigation();
+  const focusedRef = useRef(navigation.isFocused());
+  const activeIdRef = useRef(null); // reel on screen (kept by the effect below)
+  const resumeOnFocusRef = useRef(false);
+
+  useEffect(() => {
+    const offBlur = navigation.addListener('blur', () => {
+      focusedRef.current = false;
+      const active = poolRef.current.get(activeIdRef.current);
+      resumeOnFocusRef.current = Boolean(active?.player.playing);
+      for (const { player } of poolRef.current.values()) player.pause();
+    });
+    const offFocus = navigation.addListener('focus', () => {
+      focusedRef.current = true;
+      if (resumeOnFocusRef.current) poolRef.current.get(activeIdRef.current)?.player.play();
+      resumeOnFocusRef.current = false;
+    });
+    return () => {
+      offBlur();
+      offFocus();
+    };
+  }, [navigation]);
+
+  // Pause this player whenever it starts playing while the screen is hidden.
+  const guard = (player) =>
+    player.addListener('playingChange', ({ isPlaying }) => {
+      if (isPlaying && !focusedRef.current) player.pause();
+    });
 
   const slots = useMemo(
     () => playerSlots(list, activeIndex, { ahead: PRELOAD_AHEAD, behind: KEEP_BEHIND }),
@@ -52,10 +97,12 @@ export function useReelPlayerPool(list, activeIndex) {
     const wanted = new Map(); // reel id → reel
     slots.forEach((id, index) => wanted.set(id, list[index]));
     const activeId = slots.get(activeIndex);
+    activeIdRef.current = activeId;
 
     // 1. Release players that fell out of the window (frees memory).
     for (const [id, entry] of pool) {
       if (!wanted.has(id)) {
+        entry.sub.remove();
         entry.player.release();
         pool.delete(id);
       }
@@ -68,7 +115,8 @@ export function useReelPlayerPool(list, activeIndex) {
     for (const [id, reel] of wanted) {
       if (pool.has(id)) continue;
       const player = takeWarmPlayer(id) || createReelPlayer(reel);
-      pool.set(id, { player, role: 'preload' });
+      if (!focusedRef.current) player.pause(); // created while hidden: stay quiet
+      pool.set(id, { player, role: 'preload', sub: guard(player) });
       added = true;
     }
 
@@ -101,7 +149,10 @@ export function useReelPlayerPool(list, activeIndex) {
   useEffect(() => {
     const pool = poolRef.current;
     return () => {
-      for (const { player } of pool.values()) player.release();
+      for (const { player, sub } of pool.values()) {
+        sub.remove();
+        player.release();
+      }
       pool.clear();
     };
   }, []);

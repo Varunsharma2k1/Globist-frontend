@@ -129,7 +129,13 @@ export default function AppNavigator() {
             <Stack.Screen name="CommunityDetail" component={CommunityDetailScreen} />
             <Stack.Screen name="PostDetail" component={PostDetailScreen} />
             <Stack.Screen name="MyReels" component={MyReelsScreen} />
-            <Stack.Screen name="ReelViewer" component={ReelViewerScreen} options={MEDIA} />
+            <Stack.Screen
+              name="ReelViewer"
+              component={ReelViewerScreen}
+              // From a grid it fades in like a photo; from a notification
+              // (`transition: 'push'`) it slides in like every other page.
+              options={({ route }) => (route.params?.transition === 'push' ? {} : MEDIA)}
+            />
             <Stack.Screen name="AgencyPackages" component={AgencyPackagesScreen} />
             <Stack.Screen name="AgencySetup" component={AgencySetupScreen} />
             <Stack.Screen name="AgencyTripEditor" component={AgencyTripEditorScreen} />

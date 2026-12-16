@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VideoView } from 'expo-video';
-import { useAuth } from '../../../hooks/useAuth';
 import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING } from '../../../theme';
@@ -66,7 +65,6 @@ function ReelItem({
   bookingPending,
 }) {
   const { colors } = useTheme();
-  const { user } = useAuth();
   const [commentsVisible, setCommentsVisible] = useState(false);
   const openProfile = useOpenProfile();
   const [moreVisible, setMoreVisible] = useState(false);
@@ -308,7 +306,6 @@ function ReelItem({
         visible={commentsVisible}
         thread={commentThread}
         onClose={() => setCommentsVisible(false)}
-        currentUserName={user?.name}
         progress={commentsAnim}
         onTypingChange={handleTypingChange}
         onOpenUser={(person) => {

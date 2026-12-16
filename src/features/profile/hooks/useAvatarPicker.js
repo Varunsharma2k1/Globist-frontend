@@ -85,7 +85,12 @@ export function useAvatarPicker() {
     ]);
   };
 
-  return { open, uploading };
+  /** Straight to the photo library (the camera badge): no menu first. */
+  const pick = () => {
+    if (!uploading) choose();
+  };
+
+  return { open, pick, uploading };
 }
 
 export default useAvatarPicker;

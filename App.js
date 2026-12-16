@@ -22,7 +22,7 @@ import { useDeepLinks } from './src/navigation/deepLinks';
 import RatingGate from './src/features/ratings/components/RatingGate';
 import UploadProgressBanner from './src/features/postReel/components/UploadProgressBanner';
 import { PortalHost } from './src/components/Portal';
-import { useImmersiveNavBar } from './src/hooks/useImmersiveNavBar';
+import { useAndroidNavBar } from './src/hooks/useAndroidNavBar';
 import { prepareHome } from './src/launch/prepareHome';
 import { loadFonts } from './src/theme/typography';
 import { configureVideoCache } from './src/features/reels/videoCache';
@@ -37,7 +37,7 @@ startUploadNotifications(); // "Posting your tape" in the status bar (see postRe
 
 function AppContent() {
   const { colors, resolvedScheme } = useTheme();
-  useImmersiveNavBar(); // hide Android's back/home bar; swipe up to peek
+  useAndroidNavBar(); // keep Android's gesture bar / back-home buttons visible
   useDeepLinks(); // triptape://plans/join/<token>, /plans/<id>, /regions/<key>
   const { settings } = useSettings();
 

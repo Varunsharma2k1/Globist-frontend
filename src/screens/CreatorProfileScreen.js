@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MapPin, MessageCircle, Clapperboard } from 'lucide-react-native';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { AlwaysDark } from '../context/ThemeContext';
+import { MapPin, Clapperboard } from 'lucide-react-native';
 import Header from '../components/Header';
-import ProfileHero from '../features/profile/components/ProfileHero';
+import StackTabBar from '../navigation/StackTabBar';
+import ProfileHero, { HeroButton } from '../features/profile/components/ProfileHero';
 import { SectionTitle } from '../features/profile/components/ProfileSections';
 import ReelGridTile from '../features/profile/components/ReelGridTile';
 import FadeIn from '../components/FadeIn';
@@ -25,16 +27,31 @@ const placeOf = (reel) =>
     .trim();
 
 /**
- * Someone else's profile, in the same style as your own Profile page:
- * the grey greeting card (avatar, name, bio, Tapes / Followers / Following),
- * Follow + Message as cards, then their tapes in a two-column grid.
+ * Someone else's profile, always black and white like Instagram's (in light
+ * mode too): the profile card (avatar, name, bio, Tapes / Followers /
+ * Following), Follow + Message, then their tapes in a two-column grid.
  * Route params: { creator }.
  */
-export default function CreatorProfileScreen({ route, navigation }) {
+export default function CreatorProfileScreen(props) {
+  const { resolvedScheme } = useTheme(); // the app's own theme, outside AlwaysDark
+  // Black page: white status bar icons while it's on screen, then back to
+  // the app theme's when you leave.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle(resolvedScheme === 'dark' ? 'light' : 'dark');
+    }, [resolvedScheme])
+  );
+  return (
+    <AlwaysDark>
+      <CreatorProfile {...props} />
+    </AlwaysDark>
+  );
+}
+
+function CreatorProfile({ route, navigation }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
-  const dark = colors.mode === 'dark';
-  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { creator } = route.params || {};
   const creatorId = creator?._id;
@@ -59,7 +76,8 @@ export default function CreatorProfileScreen({ route, navigation }) {
       let alive = true;
       getPublicProfile(creatorId)
         .then((data) => alive && setProfile(data))
-        .catch(() => {});
+        // Failed: stop the placeholders and show "–" (keep anything already loaded).
+        .catch(() => alive && setProfile((prev) => prev || {}));
       getUserReels(creatorId)
         .then((list) => alive && setReels(list))
         .catch(() => alive && setReels((prev) => prev || []));
@@ -102,13 +120,33 @@ export default function CreatorProfileScreen({ route, navigation }) {
     <View style={styles.container}>
       <Header title={creator?.creatorHandle || name} onBack={() => navigation.goBack()} />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: SPACING.xxl + insets.bottom }]}
+        // No safe-area padding here: the tab bar below already keeps clear of it.
+        contentContainerStyle={[styles.content, { paddingBottom: SPACING.xxl }]}
         showsVerticalScrollIndicator={false}
       >
         <ProfileHero
           user={person}
           title={name}
           tagline={tagline || 'Exploring India, one tape at a time.'}
+          actions={
+            real && !isMe ? (
+              <>
+                <HeroButton
+                  label={following ? 'Following' : 'Follow'}
+                  filled={!following} // the one bright button until you follow
+                  onPress={onFollow}
+                />
+                <HeroButton
+                  label="Message"
+                  onPress={openChat}
+                  accessibilityLabel={`Message ${first}`}
+                />
+              </>
+            ) : null
+          }
+          // Name and photo show at once (they came with the tap); only the
+          // numbers wait, as grey placeholders.
+          statsLoading={real && profile === null}
           items={
             real
               ? [
@@ -127,31 +165,6 @@ export default function CreatorProfileScreen({ route, navigation }) {
               : []
           }
         />
-
-        {real && !isMe ? (
-          <View style={styles.actions}>
-            <Pressable
-              onPress={onFollow}
-              style={[styles.card, styles.action, !following && styles.followOn]}
-              accessibilityRole="button"
-            >
-              <Text
-                style={[styles.actionText, !following && { color: dark ? '#9FC0DE' : '#3F5F7E' }]}
-              >
-                {following ? 'Following' : 'Follow'}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={openChat}
-              style={[styles.card, styles.action]}
-              accessibilityRole="button"
-              accessibilityLabel={`Message ${first}`}
-            >
-              <MessageCircle size={18} color={colors.ink} />
-              <Text style={styles.actionText}>Message</Text>
-            </Pressable>
-          </View>
-        ) : null}
 
         <SectionTitle>Tapes</SectionTitle>
 
@@ -193,6 +206,8 @@ export default function CreatorProfileScreen({ route, navigation }) {
           </FadeIn>
         )}
       </ScrollView>
+      {/* The bottom tab bar stays, like Instagram. */}
+      <StackTabBar />
     </View>
   );
 }
@@ -220,24 +235,6 @@ function getStyles(colors) {
       shadowRadius: 16,
       elevation: dark ? 0 : 1,
     },
-    actions: { flexDirection: 'row', gap: SPACING.sm + 4, marginTop: SPACING.md },
-    action: {
-      flex: 1,
-      minHeight: 52,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: SPACING.sm,
-    },
-    // iOS "tinted" button: a soft wash of colour with coloured text. Quiet in
-    // light and dark mode, instead of a solid block.
-    followOn: {
-      backgroundColor: dark ? 'rgba(143, 176, 207, 0.16)' : 'rgba(74, 107, 138, 0.10)',
-      borderColor: dark ? 'rgba(143, 176, 207, 0.28)' : 'rgba(74, 107, 138, 0.18)',
-      shadowOpacity: 0,
-      elevation: 0,
-    },
-    actionText: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.ink },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
     tile: { overflow: 'hidden' }, // sharp rectangles, no rounded corners
     placeTag: {

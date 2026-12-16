@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAuth } from '../hooks/useAuth';
 import { useSettings } from '../hooks/useSettings';
@@ -10,14 +10,8 @@ import ReelsScreen from '../screens/ReelsScreen';
 import InboxScreen from '../screens/InboxScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import GlassTabBar from './GlassTabBar';
-import { withFocusFade } from './FocusFade';
 
-// Created once (not per render) so screens keep their state.
-const Home = withFocusFade(HomeScreen);
-const Explore = withFocusFade(ExploreScreen);
-const Inbox = withFocusFade(InboxScreen);
-const Profile = withFocusFade(ProfileScreen);
-// Tapes stays instant: video should appear immediately, full-bleed.
+// Tabs switch instantly (no fade), like Instagram: the screen is just there.
 
 const Tab = createBottomTabNavigator();
 
@@ -49,18 +43,66 @@ function useReelsWarmUp() {
   }, [userId, dataSaver]);
 }
 
+// Load Explore, Inbox and Profile in the background this long after the
+// tabs appear (once the phone is idle), so a first tap on them is instant.
+const PRELOAD_AFTER_MS = 2000;
+
+/**
+ * True once it's time to load the other tabs in the background.
+ *
+ * Why wait instead of loading everything at launch: Home is what people see
+ * first, so it gets the network and the phone to itself. A couple of
+ * seconds later, the other tabs load quietly, and by the time someone taps
+ * one it's already there. Reels is left out on purpose: its video players
+ * are heavy, and it already gets ready on its own (useReelsWarmUp).
+ */
+function usePreloadTabs() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let idle;
+    const timer = setTimeout(() => {
+      idle = requestIdleCallback(() => setReady(true), { timeout: 2000 });
+    }, PRELOAD_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      if (idle != null) cancelIdleCallback(idle);
+    };
+  }, []);
+  return ready;
+}
+
 export default function BottomTabNavigator() {
   useReelsWarmUp();
+  // `lazy: true` = don't build the tab until it's opened. Flipping it to
+  // false later makes the navigator build those tabs right then, hidden.
+  const lazy = !usePreloadTabs();
   return (
     <Tab.Navigator
       tabBar={(props) => <GlassTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        // A hidden tab doesn't re-render while you're elsewhere (it catches
+        // up when you come back), so switching tabs never waits on it.
+        freezeOnBlur: true,
+      }}
     >
-      <Tab.Screen name="HomeTab" component={Home} options={{ tabBarLabel: 'Home' }} />
-      <Tab.Screen name="ExploreTab" component={Explore} options={{ tabBarLabel: 'Explore' }} />
+      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ tabBarLabel: 'Home' }} />
+      <Tab.Screen
+        name="ExploreTab"
+        component={ExploreScreen}
+        options={{ tabBarLabel: 'Explore', lazy }}
+      />
       <Tab.Screen name="ReelsTab" component={ReelsScreen} options={{ tabBarLabel: 'Tapes' }} />
-      <Tab.Screen name="InboxTab" component={Inbox} options={{ tabBarLabel: 'Inbox' }} />
-      <Tab.Screen name="ProfileTab" component={Profile} options={{ tabBarLabel: 'Profile' }} />
+      <Tab.Screen
+        name="InboxTab"
+        component={InboxScreen}
+        options={{ tabBarLabel: 'Inbox', lazy }}
+      />
+      <Tab.Screen
+        name="ProfileTab"
+        component={ProfileScreen}
+        options={{ tabBarLabel: 'Profile', lazy }}
+      />
     </Tab.Navigator>
   );
 }

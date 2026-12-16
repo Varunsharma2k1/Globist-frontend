@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import Avatar from '../../../components/Avatar';
 import { MessageCircle, UserPlus, ChevronRight, PartyPopper, ThumbsUp } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { FONTS, SPACING, RADIUS } from '../../../theme';
@@ -15,20 +15,9 @@ export function MemberStack({ members, max = 5 }) {
       {shown.map((m, i) => (
         <View
           key={m._id}
-          style={[
-            styles.face,
-            {
-              marginLeft: i ? -10 : 0,
-              borderColor: colors.background,
-              backgroundColor: colors.surfaceMuted,
-            },
-          ]}
+          style={[styles.face, { marginLeft: i ? -10 : 0, borderColor: colors.background }]}
         >
-          {m.avatar ? (
-            <Image source={m.avatar} style={StyleSheet.absoluteFill} contentFit="cover" />
-          ) : (
-            <Text style={[styles.initial, { color: colors.ink }]}>{(m.name || '?')[0]}</Text>
-          )}
+          <Avatar uri={m.avatar} size={26} />
         </View>
       ))}
       <Text style={[styles.count, { color: colors.textMuted }]}>
@@ -143,7 +132,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  initial: { ...FONTS.heading, fontSize: 12 },
   count: { ...FONTS.semibold, fontSize: 13, marginLeft: SPACING.sm },
   actions: { flexDirection: 'row', gap: 10, marginTop: SPACING.md },
   action: {

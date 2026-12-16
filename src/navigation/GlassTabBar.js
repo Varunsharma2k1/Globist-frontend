@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, Compass, Clapperboard, MessageCircle, User } from 'lucide-react-native';
 import { useTheme } from '../hooks/useTheme';
 import { useInboxBadge } from '../hooks/useInboxBadge';
+import { useAuth } from '../hooks/useAuth';
+import Avatar from '../components/Avatar';
 
 const ICONS = {
   HomeTab: Home,
@@ -17,6 +19,7 @@ const ICONS = {
 };
 
 const PILL_HEIGHT = 60;
+const AVATAR_SIZE = 24; // profile photo on the last tab (about the icons' size)
 const HALO = 46; // selected circle
 const SIDE = 16;
 const TOP = 6;
@@ -32,7 +35,7 @@ const MAX_FLICK_TABS = 1.5; // never project further than this from the finger
 // touch of give (0.85) because it carried momentum.
 const SETTLE = { ...spring(1.0, 0.36), useNativeDriver: true };
 const SETTLE_FLICK = { ...spring(0.85, 0.36), useNativeDriver: true };
-const MOVE = { ...spring(1.0, 0.4), useNativeDriver: true }; // tap-to-switch glide
+const MOVE = { ...spring(1.0, 0.28), useNativeDriver: true }; // tap-to-switch glide (quick)
 const STRETCH_IN = { ...spring(1.0, 0.2), useNativeDriver: true };
 const STRETCH_OUT = { ...spring(1.0, 0.3), useNativeDriver: true };
 const FLICK_VELOCITY = 600; // px/s: above this a release counts as a flick
@@ -51,10 +54,16 @@ export const tabBarHeightFor = (insets) => PILL_HEIGHT + TOP + Math.max(insets.b
  * icons only; the selected tab sits in a soft circle that springs in.
  * Over Reels it turns to dark glass so it reads on video.
  */
-export default function GlassTabBar({ state, descriptors, navigation }) {
+export default function GlassTabBar({
+  state,
+  descriptors,
+  navigation,
+  onVideo: overVideo = false,
+}) {
   const insets = useSafeAreaInsets();
   const { colors, resolvedScheme } = useTheme();
   const inboxUnread = useInboxBadge();
+  const { user } = useAuth();
   const [pillWidth, setPillWidth] = useState(0);
   const count = state.routes.length;
   const itemW = pillWidth ? (pillWidth - PAD * 2) / count : 0;
@@ -181,7 +190,9 @@ export default function GlassTabBar({ state, descriptors, navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemW, count, reduceMotion, pos, stretch]);
 
-  const onVideo = state.routes[state.index]?.name === 'ReelsTab';
+  // Dark glass over video: on the Reels tab, or when a page asks (a tape
+  // opened on top of the tabs, see StackTabBar).
+  const onVideo = overVideo || state.routes[state.index]?.name === 'ReelsTab';
   const dark = onVideo || resolvedScheme === 'dark';
 
   const palette = dark
@@ -283,6 +294,8 @@ export default function GlassTabBar({ state, descriptors, navigation }) {
                   focused={focused}
                   lit={lit}
                   badge={route.name === 'InboxTab' ? inboxUnread : 0}
+                  // Last tab shows your own photo (or the default silhouette), like Instagram.
+                  avatar={route.name === 'ProfileTab' ? { uri: user?.avatar } : null}
                   palette={palette}
                   reduceMotion={reduceMotion}
                   onPress={onPress}
@@ -308,6 +321,7 @@ function TabButton({
   focused,
   lit,
   badge,
+  avatar,
   palette,
   reduceMotion,
   onPress,
@@ -344,11 +358,20 @@ function TabButton({
       hitSlop={4}
     >
       <Animated.View style={{ transform: [{ scale: pop }] }}>
-        <Icon
-          size={22}
-          color={lit ? palette.iconActive : palette.icon}
-          strokeWidth={lit ? 2.2 : 1.8}
-        />
+        {avatar ? (
+          // Profile tab: your photo in a circle; a ring around it when selected.
+          <View
+            style={[styles.avatarRing, { borderColor: lit ? palette.iconActive : 'transparent' }]}
+          >
+            <Avatar uri={avatar.uri} size={AVATAR_SIZE} />
+          </View>
+        ) : (
+          <Icon
+            size={22}
+            color={lit ? palette.iconActive : palette.icon}
+            strokeWidth={lit ? 2.2 : 1.8}
+          />
+        )}
       </Animated.View>
       {badge > 0 ? (
         <View style={styles.badge} pointerEvents="none">
@@ -396,6 +419,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  avatarRing: { padding: 1.5, borderWidth: 1.5, borderRadius: AVATAR_SIZE },
   halo: {
     position: 'absolute',
     top: (PILL_HEIGHT - HALO) / 2 - StyleSheet.hairlineWidth,
