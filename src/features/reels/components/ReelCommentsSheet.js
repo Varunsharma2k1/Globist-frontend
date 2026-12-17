@@ -17,7 +17,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { Send, X } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { useAuth } from '../../../hooks/useAuth';
@@ -25,16 +25,14 @@ import { SPACING, RADIUS, FONTS } from '../../../theme';
 import { CommentAvatar } from './ReelCommentRow';
 import ReelCommentThread from './ReelCommentThread';
 import { Portal } from '../../../components/Portal';
+import { WRITING_INPUT } from '../../../components/writingInput';
+import { useSheetDrag } from '../hooks/useSheetDrag';
 
 const OPEN_MS = 260;
 const CLOSE_MS = 200;
 // The sheet covers the bottom 60% of the screen; the reel plays, shrunk, in
 // the space above it. ReelItem uses this too, to know how small to make it.
 export const COMMENTS_SHEET_SHARE = 0.6;
-// Pull-down-to-close: let go after dragging this share of the sheet's height
-// (or flick down faster than CLOSE_SPEED) and it closes; otherwise it springs back.
-const CLOSE_DRAG_SHARE = 0.25;
-const CLOSE_SPEED = 800; // pixels per second
 // Android: the keyboard's real top edge may sit at most this far above what
 // its reported height says (the navigation bar Android leaves out). Anything
 // further off is treated as a bad reading and ignored.
@@ -152,6 +150,8 @@ export default function ReelCommentsSheet({
   // Open / close animation. `mounted` keeps the sheet drawn while it slides
   // away, then removes it.
   const [mounted, setMounted] = useState(visible);
+  const visibleRef = useRef(visible); // the latest `visible`, for the close callback
+  visibleRef.current = visible;
   const ownSlide = useRef(new Animated.Value(0)).current;
   const slide = progress || ownSlide; // 0 = off screen, 1 = open
   const wasOpen = useRef(false);
@@ -169,8 +169,13 @@ export default function ReelCommentsSheet({
       // Only when it was open (not for every reel that scrolls into view).
       wasOpen.current = false;
       Keyboard.dismiss();
+      // Remove the sheet once it has slid away, EVEN IF the animation was
+      // interrupted (keyboard closing, a drag…). It used to wait for
+      // `finished`, and an interrupted close left an invisible full-screen
+      // layer on top that swallowed every touch: the reels froze.
+      // (Not if it was reopened meanwhile.)
       Animated.timing(slide, { toValue: 0, duration: CLOSE_MS, useNativeDriver: true }).start(
-        ({ finished }) => finished && setMounted(false)
+        () => !visibleRef.current && setMounted(false)
       );
     }
   }, [visible, slide]);
@@ -190,37 +195,13 @@ export default function ReelCommentsSheet({
     onClose();
   };
 
-  // Pull-down-to-close. `enabled` lets the list's copy switch off while the
-  // list is scrolled down (then a downward pull scrolls the list instead).
-  // runOnJS: the callbacks run as normal JS (not on the UI thread), so they
-  // can use Animated and our functions directly.
-  const pullDown = (enabled) =>
-    Gesture.Pan()
-      .runOnJS(true)
-      .enabled(enabled)
-      .activeOffsetY(10) // starts once the finger has moved 10px DOWN...
-      .failOffsetY(-10) // ...and never when it moves up (that scrolls the list)
-      .onStart(() => {
-        slide.stopAnimation();
-        Keyboard.dismiss();
-      })
-      .onUpdate((e) => {
-        // Follow the finger: dragged 0px = fully open (1), dragged the whole
-        // way = closed (0).
-        const dragged = Math.max(0, e.translationY);
-        slide.setValue(Math.max(0, 1 - dragged / travel));
-      })
-      .onEnd((e, success) => {
-        const farEnough = e.translationY > travel * CLOSE_DRAG_SHARE;
-        const fastEnough = e.velocityY > CLOSE_SPEED;
-        if (success && (farEnough || fastEnough)) {
-          close(); // the close animation carries on from where the finger left it
-        } else {
-          Animated.spring(slide, { toValue: 1, bounciness: 0, useNativeDriver: true }).start();
-        }
-      });
+  // Pull-down-to-close (shared with the share sheet, see useSheetDrag).
+  // The list's copy only works while the list is at the top comment;
+  // further down, a downward pull scrolls the list instead.
+  const pullDown = useSheetDrag({ slide, travel, onClose });
   const headerPull = pullDown(true);
   const listPull = pullDown(listAtTop);
+  const bottomPull = pullDown(true); // the comment box area
 
   const handlePost = () => {
     // New comments go on top, so bring the list back up to show it.
@@ -238,6 +219,9 @@ export default function ReelCommentsSheet({
     <Portal>
       <View
         style={styles.modalRoot}
+        // Closing (sliding away): let every touch through to the reel
+        // underneath, so the screen never feels frozen.
+        pointerEvents={visible ? 'auto' : 'none'}
         onLayout={(e) => {
           rootHeight.current = e.nativeEvent.layout.height;
         }}
@@ -320,54 +304,60 @@ export default function ReelCommentsSheet({
             </View>
           </GestureDetector>
 
-          {replyTo && (
-            <View style={styles.replyBar}>
-              <Text style={styles.replyBarText} numberOfLines={1}>
-                Replying to {replyTo.author}
-              </Text>
-              <TouchableOpacity
-                onPress={cancelReply}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityRole="button"
-                accessibilityLabel="Cancel reply"
-              >
-                <X size={16} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-          )}
+          {/* Comment box (and "Replying to…"): pull down here closes too. */}
+          <GestureDetector gesture={bottomPull}>
+            <View>
+              {replyTo && (
+                <View style={styles.replyBar}>
+                  <Text style={styles.replyBarText} numberOfLines={1}>
+                    Replying to {replyTo.author}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={cancelReply}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel reply"
+                  >
+                    <X size={16} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
+              )}
 
-          <View
-            style={[
-              styles.commentInputRow,
-              { paddingBottom: keyboardOpen ? SPACING.sm : SPACING.sm + insets.bottom },
-            ]}
-          >
-            <CommentAvatar uri={me?.avatar} />
-            <TextInput
-              ref={inputRef}
-              style={styles.commentInput}
-              value={commentText}
-              onChangeText={setCommentText}
-              placeholder={replyTo ? `Reply to ${replyTo.author}...` : 'Add a comment...'}
-              placeholderTextColor={colors.textMuted}
-              returnKeyType="send"
-              onSubmitEditing={handlePost}
-              onFocus={() => setInputFocused(true)}
-              onBlur={() => setInputFocused(false)}
-              submitBehavior="submit"
-              maxLength={500}
-            />
-            <TouchableOpacity
-              style={[styles.commentPostBtn, canPost && { backgroundColor: colors.ink }]}
-              onPress={handlePost}
-              disabled={!canPost}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Post comment"
-            >
-              <Send size={16} color={canPost ? colors.inkContrast : colors.textMuted} />
-            </TouchableOpacity>
-          </View>
+              <View
+                style={[
+                  styles.commentInputRow,
+                  { paddingBottom: keyboardOpen ? SPACING.sm : SPACING.sm + insets.bottom },
+                ]}
+              >
+                <CommentAvatar uri={me?.avatar} />
+                <TextInput
+                  {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
+                  ref={inputRef}
+                  style={styles.commentInput}
+                  value={commentText}
+                  onChangeText={setCommentText}
+                  placeholder={replyTo ? `Reply to ${replyTo.author}...` : 'Add a comment...'}
+                  placeholderTextColor={colors.textMuted}
+                  returnKeyType="send"
+                  onSubmitEditing={handlePost}
+                  onFocus={() => setInputFocused(true)}
+                  onBlur={() => setInputFocused(false)}
+                  submitBehavior="submit"
+                  maxLength={500}
+                />
+                <TouchableOpacity
+                  style={[styles.commentPostBtn, canPost && { backgroundColor: colors.ink }]}
+                  onPress={handlePost}
+                  disabled={!canPost}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Post comment"
+                >
+                  <Send size={16} color={canPost ? colors.inkContrast : colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          </GestureDetector>
         </Animated.View>
       </View>
     </Portal>

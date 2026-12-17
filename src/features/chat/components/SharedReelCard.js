@@ -7,6 +7,7 @@ import { useTheme } from '../../../hooks/useTheme';
 import { FONTS, SPACING } from '../../../theme';
 import { absoluteMediaUrl } from '../../../utils/mediaUrl';
 import { categoryKey } from '../../reels/components/ReelBackground';
+import { prefetchReel } from '../../reels/reelPrefetch';
 
 const CARD_WIDTH = 200;
 const THUMB_HEIGHT = 270; // portrait, like the tape itself
@@ -42,6 +43,9 @@ export default function SharedReelCard({ card, onOpen }) {
   return (
     <TouchableOpacity
       style={styles.card}
+      // Finger down = start the video already (~100 ms before the tap
+      // completes). Does nothing if it's already prefetched.
+      onPressIn={() => prefetchReel(card)}
       onPress={() => onOpen(card)}
       activeOpacity={0.85}
       accessibilityRole="button"
@@ -97,7 +101,12 @@ function getStyles(colors) {
       paddingVertical: SPACING.sm,
     },
     creatorName: { flex: 1, ...FONTS.semibold, fontSize: 13, color: colors.ink },
-    thumb: { width: CARD_WIDTH, height: THUMB_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+    thumb: {
+      width: CARD_WIDTH,
+      height: THUMB_HEIGHT,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     playBadge: {
       width: 40,
       height: 40,

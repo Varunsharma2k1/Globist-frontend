@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import { playerSlots } from '../utils/playerSlots';
 import { ACTIVE_BUFFER, PRELOAD_BUFFER, createReelPlayer } from '../reelPlayerConfig';
 import { takeWarmPlayer } from '../reelsWarmup';
+import { takePrefetchedPlayer } from '../reelPrefetch';
 
 /**
  * A pool of video players for a reel list, owned by the SCREEN instead of
@@ -109,12 +110,13 @@ export function useReelPlayerPool(list, activeIndex) {
     }
 
     // 2. Create players for reels that just entered it. They start
-    //    downloading at once, paused (see createReelPlayer). A player the
-    //    warm-up already made for this reel is adopted instead.
+    //    downloading at once, paused (see createReelPlayer). A player that
+    //    already exists for this reel is adopted instead: one the Reels
+    //    warm-up made, or one prefetched from a chat card (reelPrefetch.js).
     let added = false;
     for (const [id, reel] of wanted) {
       if (pool.has(id)) continue;
-      const player = takeWarmPlayer(id) || createReelPlayer(reel);
+      const player = takeWarmPlayer(id) || takePrefetchedPlayer(id) || createReelPlayer(reel);
       if (!focusedRef.current) player.pause(); // created while hidden: stay quiet
       pool.set(id, { player, role: 'preload', sub: guard(player) });
       added = true;

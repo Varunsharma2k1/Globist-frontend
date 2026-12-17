@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../../components/Header';
-import Input from '../../../components/Input';
 import Button from '../../../components/Button';
 import { useTheme } from '../../../hooks/useTheme';
 import { useAuth } from '../../../hooks/useAuth';
@@ -11,7 +10,8 @@ import { SPACING, LAYOUT } from '../../../theme';
 import { usePostReelForm } from '../hooks/usePostReelForm';
 import MediaUploadCard from '../components/MediaUploadCard';
 import TaggedTripCard from '../components/TaggedTripCard';
-import CategoryPicker from '../components/CategoryPicker';
+import CaptionInput, { TAG_ROW_HEIGHT } from '../components/CaptionInput';
+import LocationInput, { MAX_ROWS, ROW_HEIGHT } from '../components/LocationInput';
 import ReelPreviewModal from '../components/ReelPreviewModal';
 
 /**
@@ -56,11 +56,24 @@ function PostReelForm({ navigation, route }) {
   const [previewVisible, setPreviewVisible] = useState(false);
   const form = usePostReelForm(navigation, route.params?.bookingId);
 
+  // Both boxes show suggestions UNDER themselves. While one is focused, keep
+  // that much extra room between it and the keyboard so the suggestions
+  // aren't hidden behind it.
+  const [focusedField, setFocusedField] = useState(null); // 'caption' | 'location' | null
+  const blur = (field) => setFocusedField((f) => (f === field ? null : f));
+  const roomBelow =
+    focusedField === 'location'
+      ? MAX_ROWS * ROW_HEIGHT + SPACING.sm
+      : focusedField === 'caption'
+        ? TAG_ROW_HEIGHT + SPACING.lg
+        : 0;
+
   return (
     <View style={styles.container}>
       <Header title="Post Travel Tape" onBack={() => navigation.goBack()} />
       <KeyboardAwareScrollView
         style={{ flex: 1 }}
+        extraGap={SPACING.md + roomBelow}
         contentContainerStyle={[styles.content, { paddingBottom: SPACING.lg + insets.bottom }]}
       >
         <Text style={typography.h2}>Share Your Journey</Text>
@@ -74,26 +87,28 @@ function PostReelForm({ navigation, route }) {
 
         <MediaUploadCard
           media={form.media}
+          soundOn={form.soundOn}
+          onToggleSound={form.toggleSound}
+          // Paused while the full Preview is open, so only one copy plays (and is heard).
+          paused={previewVisible}
           onPick={form.handlePickMedia}
           onOpenPreview={() => setPreviewVisible(true)}
         />
 
-        <Input
-          label="Caption"
+        <CaptionInput
           value={form.caption}
           onChangeText={form.setCaption}
-          placeholder="e.g. Sunset view from Triund Top"
-          multiline
+          location={form.location}
+          onFocus={() => setFocusedField('caption')}
+          onBlur={() => blur('caption')}
         />
 
-        <Input
-          label="Destination / Location"
+        <LocationInput
           value={form.location}
           onChangeText={form.setLocation}
-          placeholder="e.g. Dharamshala, Himachal Pradesh"
+          onFocus={() => setFocusedField('location')}
+          onBlur={() => blur('location')}
         />
-
-        <CategoryPicker value={form.imageType} onChange={form.setImageType} />
 
         <Button
           title="Publish Tape"
@@ -108,6 +123,8 @@ function PostReelForm({ navigation, route }) {
         visible={previewVisible}
         onClose={() => setPreviewVisible(false)}
         reel={form.previewReel}
+        muted={!form.soundOn}
+        onToggleMute={form.toggleSound}
       />
     </View>
   );

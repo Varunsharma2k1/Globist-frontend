@@ -49,10 +49,12 @@ export default function ReelViewerScreen({ navigation, route }) {
   }, [reelId]);
   const feed = useMoreReelsAfter(state.reel);
   if (!reelId) return <ReelPager navigation={navigation} {...route.params} />;
-  // Show the tape once the reels after it have arrived too (or failed), so
-  // the list starts out swipeable instead of starting as one page and
-  // growing later. Meanwhile: the thumbnail + placeholder shapes below.
-  if (state.reel && feed.ready) {
+  // Show the tape the moment it has loaded: don't wait for the feed. The
+  // reels after it are added below when they arrive (the list grows without
+  // moving the reel you're watching, see useInfiniteReelPaging's loop:false).
+  // Its video may already be downloading (prefetched from a chat card).
+  // Meanwhile: the thumbnail + placeholder shapes below.
+  if (state.reel) {
     return (
       <ReelPager
         navigation={navigation}

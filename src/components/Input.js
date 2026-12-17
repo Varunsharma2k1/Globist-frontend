@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { RADIUS, SPACING, FONTS } from '../theme';
 import { useTheme } from '../hooks/useTheme';
+import { WRITING_INPUT } from './writingInput';
 
 export default function Input({
   label,
@@ -26,6 +27,10 @@ export default function Input({
   style,
 }) {
   const { colors } = useTheme();
+  // A multi-line box is for writing (captions, descriptions, reports), so
+  // the keyboard autocorrects there unless the screen says otherwise.
+  // Single-line boxes (names, places, emails, numbers) keep the default.
+  const writing = multiline && !secureTextEntry;
   return (
     <View style={[styles.container, style]}>
       {label && <Text style={[styles.label, { color: colors.text }]}>{label}</Text>}
@@ -50,8 +55,9 @@ export default function Input({
           returnKeyType={returnKeyType}
           onFocus={onFocus}
           onBlur={onBlur}
-          autoCapitalize={autoCapitalize}
-          autoCorrect={autoCorrect}
+          autoCapitalize={autoCapitalize ?? (writing ? WRITING_INPUT.autoCapitalize : undefined)}
+          autoCorrect={autoCorrect ?? (writing ? true : undefined)}
+          spellCheck={writing && autoCorrect !== false ? WRITING_INPUT.spellCheck : undefined}
           autoComplete={autoComplete}
           textContentType={textContentType}
           maxLength={maxLength}

@@ -39,7 +39,11 @@ export function getStyles(colors) {
     searchInput: { flex: 1, ...FONTS.body, fontSize: 16, color: colors.text, paddingVertical: 0 },
     list: { flex: 1 },
     grid: { paddingHorizontal: SPACING.md, paddingTop: SPACING.md + 4, paddingBottom: SPACING.lg },
-    cell: { flex: 1 / 3, alignItems: 'center', marginBottom: SPACING.lg + 2, paddingHorizontal: 6 },
+    // The grid: rows of 3 that wrap. Each face sits in a third of the width
+    // (gridCell, the animated box), and the cell inside fills it.
+    gridWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+    gridCell: { width: '33.333%' },
+    cell: { alignItems: 'center', marginBottom: SPACING.lg + 2, paddingHorizontal: 6 },
     groupAvatar: {
       width: AVATAR,
       height: AVATAR,

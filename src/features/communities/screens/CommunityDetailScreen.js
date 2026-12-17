@@ -9,6 +9,7 @@ import {
   Alert,
   LayoutAnimation,
   StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus } from 'lucide-react-native';
@@ -32,7 +33,7 @@ export default function CommunityDetailScreen({ navigation, route }) {
   const { colors } = useTheme();
   const { toggleJoin, addPost } = useCommunityActions();
   const { isJoined, memberCount, onlineCount, getPostsFor } = useCommunityData();
-  const { loadPosts } = useCommunities();
+  const { loadPosts, loadMorePosts, postsHasMore } = useCommunities();
   const communityId = community?.id;
   // Fresh posts from everyone while this page is open (every 15 s).
   useFocusEffect(
@@ -103,6 +104,9 @@ export default function CommunityDetailScreen({ navigation, route }) {
         showsVerticalScrollIndicator={false}
         refreshing={refreshing}
         onRefresh={onRefresh}
+        // Older posts, a page (20) at a time, as you near the end.
+        onEndReached={() => loadMorePosts(communityId)}
+        onEndReachedThreshold={0.5}
         renderItem={({ item }) => (
           <View style={styles.postWrap}>
             <PostCard
@@ -117,22 +121,28 @@ export default function CommunityDetailScreen({ navigation, route }) {
         }
         // Never a dead end: after the last post, other communities to explore.
         ListFooterComponent={
-          <View style={styles.more}>
-            <Text style={styles.moreTitle}>More communities</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.moreRow}
-            >
-              {COMMUNITIES.filter((c) => c.id !== community.id).map((c) => (
-                <CommunityMiniCard
-                  key={c.id}
-                  community={c}
-                  onPress={() => navigation.push('CommunityDetail', { communityId: c.id })}
-                />
-              ))}
-            </ScrollView>
-          </View>
+          // More posts on their way: a spinner, and "More communities"
+          // only once you've reached the last post.
+          postsHasMore[communityId] ? (
+            <ActivityIndicator style={{ marginVertical: 24 }} color={colors.textMuted} />
+          ) : (
+            <View style={styles.more}>
+              <Text style={styles.moreTitle}>More communities</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.moreRow}
+              >
+                {COMMUNITIES.filter((c) => c.id !== community.id).map((c) => (
+                  <CommunityMiniCard
+                    key={c.id}
+                    community={c}
+                    onPress={() => navigation.push('CommunityDetail', { communityId: c.id })}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          )
         }
       />
 

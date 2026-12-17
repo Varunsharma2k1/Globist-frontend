@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import FadeIn from '../../../components/FadeIn';
 import { useNavigation } from '@react-navigation/native';
 import Button from '../../../components/Button';
@@ -13,6 +13,7 @@ import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import InboxHeader from '../components/InboxHeader';
 import NotificationList from '../components/NotificationList';
 import ChatRow from '../components/ChatRow';
+import * as messageCache from '../../chat/messageCache';
 import CommunityRow from '../components/CommunityRow';
 import RateTripSheet from '../../ratings/components/RateTripSheet';
 import { useMyRatings } from '../../ratings/hooks/useMyRatings';
@@ -40,6 +41,10 @@ const GUEST_COPY = {
   },
 };
 
+// Start loading the next page this close (px) to the bottom, so it's
+// usually there before you reach it.
+const LOAD_MORE_WITHIN_PX = 600;
+
 export default function InboxScreen() {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -48,7 +53,27 @@ export default function InboxScreen() {
   const [tab, setTab] = useState('notifications');
   const chat = useChat();
   const { isSignedIn, requireAuth } = useRequireAuth(navigation);
-  const { notifications, loading: notifLoading, markRead } = useNotifications(isSignedIn, colors);
+  const {
+    notifications,
+    loading: notifLoading,
+    markRead,
+    hasMore: notifHasMore,
+    loadingMore: notifLoadingMore,
+    loadMore: loadMoreNotifications,
+  } = useNotifications(isSignedIn, colors);
+
+  // Paging (cursor pages, 30 at a time): scrolled near the bottom of the tab
+  // you're on → load its next page. Communities lists only the few you've
+  // joined, so it has nothing to page.
+  const onScroll = ({ nativeEvent: e }) => {
+    const fromBottom = e.contentSize.height - (e.contentOffset.y + e.layoutMeasurement.height);
+    if (!isSignedIn || fromBottom > LOAD_MORE_WITHIN_PX) return;
+    if (tab === 'notifications') loadMoreNotifications();
+    else if (tab === 'chat') chat.loadMoreConversations();
+  };
+  const loadingMore =
+    (tab === 'notifications' && notifLoadingMore) ||
+    (tab === 'chat' && chat.loadingMoreConversations);
   // "How was your trip?" rows open the rating sheet (pre-filled if already rated).
   const { ratings, remember } = useMyRatings();
   const [rateTarget, setRateTarget] = useState(null);
@@ -78,7 +103,11 @@ export default function InboxScreen() {
     <View style={styles.container}>
       <InboxHeader activeTab={tab} onChangeTab={setTab} unreadCountFor={unreadCountFor} />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        onScroll={onScroll}
+        scrollEventThrottle={100} // ~10 checks a second is plenty
+      >
         {/* Switching tabs fades the new tab's content in.
             The gap lives here (not on the ScrollView) because the rows are
             FadeIn's children — gap only spaces out direct children. */}
@@ -158,6 +187,9 @@ export default function InboxScreen() {
                 myId={chat.userId}
                 typing={chat.typing[c._id]}
                 online={c.other?._id && chat.online[String(c.other._id)]}
+                // Finger down: start loading its messages if they aren't
+                // saved yet (older chats), so they're on the way already.
+                onPressIn={() => !messageCache.getCached(c._id) && messageCache.prefetch(c._id)}
                 onPress={() => navigation.navigate('ChatThread', { conversation: c })}
               />
             ))}
@@ -188,6 +220,13 @@ export default function InboxScreen() {
             </>
           )}
         </FadeIn>
+        {/* Next page on its way (or more to come). */}
+        {isSignedIn &&
+          (loadingMore ||
+            (tab === 'notifications' && notifHasMore && notifications.length > 0) ||
+            (tab === 'chat' && chat.hasMoreConversations)) && (
+            <ActivityIndicator style={{ marginVertical: SPACING.lg }} color={colors.textMuted} />
+          )}
       </ScrollView>
       <RateTripSheet target={rateTarget} onClose={() => setRateTarget(null)} onSaved={remember} />
     </View>

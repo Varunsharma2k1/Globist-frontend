@@ -17,6 +17,7 @@ import { useTheme } from '../../../hooks/useTheme';
 import { SPACING } from '../../../theme';
 import { getMyPlans, addPlanItem, createPlan } from '../../../api/plans';
 import styles from './addToPlanStyles';
+import { WRITING_INPUT } from '../../../components/writingInput';
 
 const errText = (e) => e?.response?.data?.message || 'Please try again.';
 const prefsFrom = (q = {}) => ({
@@ -153,6 +154,7 @@ export default function AddToPlanSheet({ trip, context, region, onClose }) {
           <Text style={[styles.label, { color: colors.textMuted }]}>New plan with friends</Text>
           <View style={styles.newRow}>
             <TextInput
+              {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
               value={title}
               onChangeText={setTitle}
               maxLength={60}

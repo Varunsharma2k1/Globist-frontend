@@ -67,6 +67,9 @@ function ReelItem({
   bookingPending,
 }) {
   const { colors } = useTheme();
+  // Posted with "Sound off" (reel.muted): always plays silent, whatever the
+  // feed's mute setting is. The server has removed its audio track anyway.
+  const soundless = Boolean(reel.muted);
   const [commentsVisible, setCommentsVisible] = useState(false);
   const openProfile = useOpenProfile();
   const [moreVisible, setMoreVisible] = useState(false);
@@ -172,8 +175,10 @@ function ReelItem({
     player: pooledPlayer,
     shouldLoad,
     isActive,
-    muted,
-    onToggleMute,
+    muted: muted || soundless,
+    // A soundless tape can't be unmuted, and tapping its speaker mustn't
+    // flip the feed's shared mute for the tapes after it.
+    onToggleMute: soundless ? () => {} : onToggleMute,
   });
   const { likes, liked, handleLike, likeOnce } = useReelLike(reel);
   const commentThread = useReelComments(reel, commentsVisible);
@@ -260,7 +265,8 @@ function ReelItem({
           <ReelCenterControls
             visible={controlsVisible}
             paused={paused}
-            muted={muted}
+            muted={muted || soundless}
+            soundless={soundless}
             onTogglePlay={handleTogglePlay}
             onToggleMute={handleToggleMute}
             centerOffset={controlsOffset}

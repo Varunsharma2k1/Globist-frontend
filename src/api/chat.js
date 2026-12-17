@@ -4,9 +4,24 @@ import client from './client';
 export const getConversations = () =>
   client.get('/chat/conversations').then((r) => r.data.conversations);
 
+/**
+ * One page of the inbox's chat list, most recent first.
+ * Pass the previous page's `nextCursor` for the next one.
+ * Resolves to { conversations, nextCursor } (nextCursor null = the end).
+ */
+export const getConversationsPage = ({ cursor, limit = 30 } = {}) =>
+  client
+    .get('/chat/conversations', { params: { cursor: cursor || undefined, limit } })
+    .then((r) => ({ conversations: r.data.conversations, nextCursor: r.data.nextCursor || null }));
+
+/** The cursor that points at a message: "<createdAt>_<id>" (see the server's shared/cursor.js). */
+export const messageCursor = (m) =>
+  m?.createdAt && m?._id ? `${m.createdAt}_${m._id}` : undefined;
+
 export const startConversation = ({ userId, agencyId }) =>
   client.post('/chat/conversations', { userId, agencyId }).then((r) => r.data.conversation);
 
+/** A page of messages going back in time; `before` = messageCursor(oldest message you have). */
 export const getMessages = (conversationId, { before, limit = 30 } = {}) =>
   client
     .get(`/chat/conversations/${conversationId}/messages`, { params: { before, limit } })

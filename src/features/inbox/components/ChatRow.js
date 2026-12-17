@@ -8,7 +8,7 @@ import { relativeTime } from '../../chat/utils/format';
 import Avatar from '../../../components/Avatar';
 
 /** One inbox row for a conversation from ChatContext. */
-export default function ChatRow({ chat, myId, typing, online, onPress }) {
+export default function ChatRow({ chat, myId, typing, online, onPress, onPressIn }) {
   const { colors } = useTheme();
   const sharedStyles = getSharedInboxRowStyles(colors);
   const styles = getStyles(colors);
@@ -22,7 +22,12 @@ export default function ChatRow({ chat, myId, typing, online, onPress }) {
       : 'No messages yet';
 
   return (
-    <TouchableOpacity style={sharedStyles.row} activeOpacity={0.7} onPress={onPress}>
+    <TouchableOpacity
+      style={sharedStyles.row}
+      activeOpacity={0.7}
+      onPressIn={onPressIn}
+      onPress={onPress}
+    >
       <View>
         <Avatar uri={chat.other?.avatar} size={38} />
         {online && <View style={[styles.onlineDot, { borderColor: colors.surface }]} />}
