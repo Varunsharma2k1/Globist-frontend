@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Linking, Share } from 'react-native';
+import { Alert } from 'react-native';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
-import { createPlan, createPlanInvite, getMyPlans } from '../../../api/plans';
+import { createPlan, getMyPlans } from '../../../api/plans';
+import { sharePlanInvite } from '../../plans/sharePlanInvite';
 
 /**
  * Every tap on Home. Things that need an account go through `requireAuth`,
@@ -13,14 +14,7 @@ export function useHomeActions(navigation, home) {
   const [sheet, setSheet] = useState(null); // null | 'start' | 'invite'
   const plan = home?.activePlan || null;
 
-  const invite = useCallback(async (planId, title) => {
-    const inv = await createPlanInvite(planId);
-    const link = inv.webUrl || inv.appUrl;
-    const message = `Plan “${title}” with me on TripTape: shortlist trips, vote and decide together.\n${link}`;
-    const wa = `whatsapp://send?text=${encodeURIComponent(message)}`;
-    if (await Linking.canOpenURL(wa).catch(() => false)) return Linking.openURL(wa);
-    return Share.share({ message });
-  }, []);
+  const invite = sharePlanInvite;
 
   const createThen = useCallback(
     async (title, idemKey) => {

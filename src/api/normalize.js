@@ -8,15 +8,13 @@
  * of being duplicated (or missed) across screens.
  */
 
-import { withTripExtras } from '../data/trips';
 import { absoluteMediaUrl } from '../utils/mediaUrl';
 
 export function normalizeTrip(rawTrip) {
   if (!rawTrip) return rawTrip;
-  // Frontend-only detail (room-sharing prices, richer itinerary, ...) — see
-  // src/data/trips (room-sharing prices).
-  const trip = withTripExtras(rawTrip);
-  // Cheapest room-sharing option first; `price` is the "starting from" rate.
+  const trip = rawTrip;
+  // Room-sharing prices only as the agency set them (never made up here: the
+  // server charges exactly these). Cheapest first; `price` is "starting from".
   const occupancyPricing = [...(trip.occupancyPricing || [])].sort(
     (a, b) => a.pricePerPerson - b.pricePerPerson
   );

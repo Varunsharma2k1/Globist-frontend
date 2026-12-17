@@ -7,7 +7,6 @@ import TrendingSpots from './TrendingSpots';
 import TapesRail from './TapesRail';
 import PackageRow from './PackageRow';
 import HubCommunities from './HubCommunities';
-import OperatorsList from './OperatorsList';
 import HubNotice from './HubNotice';
 import { isLiveHub } from '../utils/hubStyle';
 
@@ -16,8 +15,8 @@ import { isLiveHub } from '../utils/hubStyle';
  * (no empty headers), so a young region still looks finished.
  *
  * Every state: happening now, don't miss, trending spots, tapes, communities.
- * Live regions add trending packages and verified operators; elsewhere a
- * "stay tuned" card closes the page instead. Happening / don't miss come
+ * Live regions add trending packages; elsewhere a "stay tuned" card closes
+ * the page instead. Happening / don't miss come
  * from the seasonal guide until live news for the state is in.
  */
 export default function HubBody({ hub, actions, onOpenItem }) {
@@ -103,7 +102,7 @@ export default function HubBody({ hub, actions, onOpenItem }) {
           <HubNotice
             icon={Rocket}
             title="Stay tuned, we’re launching here soon"
-            body={`Trip packages and verified operators in ${name} are on the way. Until then, the news, events, spots and travellers’ tapes above are live.`}
+            body={`Trip packages in ${name} are on the way. Until then, the news, events, spots and travellers’ tapes above are live.`}
           />
         </>
       )}
@@ -111,9 +110,9 @@ export default function HubBody({ hub, actions, onOpenItem }) {
   );
 }
 
-/** Live regions: packages, then communities, then verified operators (last). */
+/** Live regions: packages, then communities. */
 function LiveTrips({ hub, actions, communities }) {
-  const { packages, packageCount, agencies, agencyCount } = hub;
+  const { packages, packageCount } = hub;
   const more = packageCount > packages.length;
   return (
     <>
@@ -130,17 +129,6 @@ function LiveTrips({ hub, actions, communities }) {
       ) : null}
 
       {communities}
-
-      {agencies.length ? (
-        <HubSection title="Verified operators">
-          <OperatorsList
-            agencies={agencies}
-            total={agencyCount}
-            onOpen={actions.openAgency}
-            onAll={actions.openAllOperators}
-          />
-        </HubSection>
-      ) : null}
     </>
   );
 }

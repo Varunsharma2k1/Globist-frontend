@@ -1,8 +1,7 @@
 import React, { useCallback, useRef } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { View, Animated, Text, Pressable, RefreshControl, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../hooks/useTheme';
-import { tabBarHeightFor } from '../../../navigation/GlassTabBar';
 import HomeHeader from '../components/HomeHeader';
 import HomeCarousel from '../components/HomeCarousel';
 import HomeActionsSection from '../components/sections/HomeActionsSection';
@@ -34,11 +33,13 @@ import { useTodaysFacts } from '../../facts/hooks/useTodaysFacts';
  */
 export default function HomeScreen({ navigation }) {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const { data, loading, error, refreshing, refresh, retry } = useHome();
   const { go, sheet, closeSheet, createThen } = useHomeActions(navigation, data);
   const qotd = useQuestionOfDay();
   const facts = useTodaysFacts();
+  // Back from the discussion: refresh the comment count quietly.
+  const refreshQotd = qotd.refresh;
+  useFocusEffect(useCallback(() => refreshQotd(), [refreshQotd]));
   const scrollBus = useRef(new Set()).current; // autoplay + reveal listen for scrolling
   const scrollY = useRef(new Animated.Value(0)).current;
   const glow = useRef(null);
@@ -69,7 +70,8 @@ export default function HomeScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingBottom: tabBarHeightFor(insets) + 24 }}
+        // The tab bar takes its own space below this screen, so only the section gap is needed.
+        contentContainerStyle={{ paddingBottom: SECTION_GAP }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -95,8 +97,10 @@ export default function HomeScreen({ navigation }) {
           <QuestionOfDayCard
             question={qotd.question}
             streak={qotd.streak}
+            loading={qotd.loading}
+            failed={qotd.failed}
             onVote={qotd.vote}
-            onOpenTapes={go.regionTapes}
+            onOpenDiscussion={(q) => navigation.navigate('QuestionDiscussion', { question: q })}
           />
           {loading && !data ? (
             <HomeSkeleton />
@@ -148,7 +152,8 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   carouselWrap: { paddingTop: 16 },
-  facts: { marginTop: 20 },
-  sections: { marginTop: 14, gap: SECTION_GAP },
+  // Tighter above the first two sections so Question of the day shows on the first screen.
+  facts: { marginTop: 24 }, // + the carousel dots' 8 = 32
+  sections: { marginTop: 44, gap: SECTION_GAP },
   retry: { paddingHorizontal: PAD, paddingVertical: 14, minHeight: 44 },
 });

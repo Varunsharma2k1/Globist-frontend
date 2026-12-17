@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, ActionSheetIOS, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadAvatar } from '../../../api/media';
@@ -19,18 +19,27 @@ export function useAvatarPicker() {
     await updateUser({ avatar: updated.avatar || '' });
   };
 
+  // Opens the library straight away. No permission request first: the
+  // system photo picker (iOS PHPicker, Android Photo Picker) needs none, and
+  // asking every time added a visible delay before the picker appeared.
+  const opening = useRef(false);
   const choose = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
+    if (opening.current) return; // a double tap opens it once
+    opening.current = true;
+    let result;
+    try {
+      result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.5, // keeps the file small even if the app can't resize it
+      });
+    } catch {
       Alert.alert('Photos access needed', 'Allow access to your photos to set a profile picture.');
       return;
+    } finally {
+      opening.current = false;
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5, // keeps the file small even if the app can't resize it
-    });
     if (result.canceled || !result.assets?.length) return;
     setUploading(true);
     try {

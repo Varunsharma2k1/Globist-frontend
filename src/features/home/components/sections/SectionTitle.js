@@ -4,11 +4,14 @@ import { useTheme } from '../../../../hooks/useTheme';
 import { TYPE } from '../../../../theme/typography';
 import { PAD, T, TITLE_SCALE } from './layout';
 
-/** A Home section title (the header's display face), optional subtitle and "See all". */
-export default function SectionTitle({ title, subtitle, onSeeAll }) {
+/**
+ * A Home section title (the header's display face), optional subtitle, and
+ * on the right either "See all" or a quiet `meta` label ("1 of 5", streak).
+ */
+export default function SectionTitle({ title, subtitle, onSeeAll, meta, metaLabel, style }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, style]}>
       <View style={styles.row}>
         <Text
           style={[TYPE.section, styles.title, { color: colors.heading }]}
@@ -32,6 +35,14 @@ export default function SectionTitle({ title, subtitle, onSeeAll }) {
               See all
             </Text>
           </Pressable>
+        ) : meta ? (
+          <Text
+            style={[T.meta, { color: colors.home.faint }]}
+            maxFontSizeMultiplier={TITLE_SCALE}
+            accessibilityLabel={metaLabel}
+          >
+            {meta}
+          </Text>
         ) : null}
       </View>
       {subtitle ? (

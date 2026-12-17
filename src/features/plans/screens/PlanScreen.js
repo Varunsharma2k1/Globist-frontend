@@ -10,6 +10,7 @@ import { TYPE } from '../../../theme/typography';
 import { usePlan } from '../hooks/usePlan';
 import { usePlanActions } from '../hooks/usePlanActions';
 import { MemberStack, PlanActions, DecidedBanner, VoteButton } from '../components/PlanParts';
+import PlanPollCard from '../components/PlanPollCard';
 import PackageRow from '../../regionHub/components/PackageRow';
 import EmptyNote from '../../regionHub/components/EmptyNote';
 import { HubError } from '../../regionHub/components/HubSkeleton';
@@ -93,6 +94,7 @@ export default function PlanScreen({ navigation, route }) {
                 onBook={() => actions.openTrip(decidedItem.trip)}
               />
             ) : null}
+            <PlanPollCard plan={plan} items={items} onChanged={reload} />
             <Text style={[styles.section, { color: colors.heading }]}>
               Shortlist{items.length ? ` · ${items.length}` : ''}
             </Text>

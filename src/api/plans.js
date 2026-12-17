@@ -40,3 +40,13 @@ export const previewPlanInvite = async (token) =>
   (await client.get(`/plans/invites/${encodeURIComponent(token)}`)).data;
 export const joinPlan = async (token) =>
   (await client.post('/plans/join', { token }, idem(`join-${token.slice(0, 12)}`))).data;
+
+/** My plans inbox: { unreadTotal, livePoll, plans[], soloPlanId, nextCursor }. */
+export const getPlansInbox = async (cursor) =>
+  (await client.get('/plans/mine', { params: cursor ? { cursor } : undefined })).data;
+/** Owner starts a vote between 2-4 shortlisted items. -> poll */
+export const startPlanPoll = async (id, itemIds, hours = 24) =>
+  (await client.post(`/plans/${id}/polls`, { itemIds, hours })).data;
+/** -> poll with percentages and myVote */
+export const votePlanPoll = async (id, pollId, optionId) =>
+  (await client.post(`/plans/${id}/polls/${pollId}/vote`, { optionId })).data;
