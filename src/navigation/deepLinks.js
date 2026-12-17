@@ -9,6 +9,7 @@ import { navigationRef } from './navigationRef';
  *   triptape://passes/join/<token>  -> PassJoin (a friend's shared pass)
  *   triptape://plans/<planId>       -> Plan
  *   triptape://regions/<regionKey>  -> RegionHub
+ *   triptape://reels/<reelId>       -> ReelViewer (a shared tape)
  *
  * Handled here instead of React Navigation's `linking` because the app shows
  * a splash-only navigator first: a link that arrives at launch is queued and
@@ -20,6 +21,7 @@ const ROUTES = [
   { re: /^passes\/join\/([A-Za-z0-9_-]{32})$/, to: (m) => ['PassJoin', { token: m[1] }] },
   { re: /^plans\/([a-f0-9]{24})$/, to: (m) => ['Plan', { planId: m[1] }] },
   { re: /^regions\/([a-z0-9-]{1,60})$/, to: (m) => ['RegionHub', { regionKey: m[1] }] },
+  { re: /^reels\/([a-f0-9]{24})$/, to: (m) => ['ReelViewer', { reelId: m[1] }] },
 ];
 
 export function parseLink(url) {

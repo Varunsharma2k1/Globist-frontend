@@ -249,6 +249,10 @@ export default function ChatThreadScreen({ route, navigation }) {
       mine={sameId(item.sender, userId)}
       seen={!isGroup && String(item._id) === seenId}
       onRetry={retry}
+      // A shared tape: open it in the full-screen viewer (loads it by id).
+      onOpenReel={(card) =>
+        navigation.push('ReelViewer', { reelId: card._id, thumb: card.thumbnailUrl })
+      }
       styles={styles}
       senderName={
         isGroup &&

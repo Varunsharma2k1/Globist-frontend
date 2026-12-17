@@ -128,8 +128,9 @@ export function ReelEngagementProvider({ children }) {
     setCommentDelta((prev) => ({ ...prev, [reelId]: (prev[reelId] || 0) + by }));
   }, []);
 
-  const recordShare = useCallback((reelId) => {
-    setSharesById((prev) => ({ ...prev, [reelId]: (prev[reelId] || 0) + 1 }));
+  // `by`: how many shares to add (an in-app send can go to several chats at once).
+  const recordShare = useCallback((reelId, by = 1) => {
+    setSharesById((prev) => ({ ...prev, [reelId]: (prev[reelId] || 0) + by }));
   }, []);
 
   const value = useMemo(

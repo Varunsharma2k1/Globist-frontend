@@ -70,8 +70,14 @@ export default function ReelBookingBar({ agency, location, pending, onPress, onA
   );
 }
 
+// The bar's exact height. ReelItem lifts the actions rail by this much on
+// tapes WITHOUT a bar, so the like button sits at the same spot on every tape.
+const CTA_HEIGHT = 38;
+export const BOOKING_BAR_HEIGHT = CTA_HEIGHT + SPACING.sm * 2;
+
 const styles = StyleSheet.create({
   bar: {
+    height: BOOKING_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
@@ -135,7 +141,7 @@ const styles = StyleSheet.create({
   },
   cta: {
     minWidth: 92,
-    height: 38,
+    height: CTA_HEIGHT,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.pill,
     backgroundColor: '#FFFFFF',

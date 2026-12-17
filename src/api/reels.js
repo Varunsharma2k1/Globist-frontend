@@ -102,3 +102,9 @@ export const getMyReels = async () => ((await client.get('/reels/mine')).data ||
 /** Someone's public tapes, newest first (their profile grid). */
 export const getUserReels = async (userId) =>
   ((await client.get(`/reels/user/${userId}`)).data || []).map(withMedia);
+
+/**
+ * A tape's share links: { webUrl, appUrl }. webUrl opens the tape from any
+ * phone (or explains how); it's null when the server has no public address.
+ */
+export const getReelLink = (reelId) => client.get(`/reels/${reelId}/link`).then((r) => r.data);
