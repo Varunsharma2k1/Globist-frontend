@@ -38,6 +38,15 @@ export function parseLink(url) {
 
 let pending = null;
 
+/**
+ * Open a screen as soon as the main screens exist (right away if they do).
+ * Used for things that can arrive during the splash: links, push taps.
+ */
+export function openWhenReady(name, params) {
+  pending = [name, params];
+  tryOpen();
+}
+
 function tryOpen() {
   if (!pending || !navigationRef.isReady()) return;
   const names = navigationRef.getRootState()?.routeNames || [];
@@ -52,9 +61,7 @@ export function useDeepLinks() {
   useEffect(() => {
     const handle = (url) => {
       const target = parseLink(url);
-      if (!target) return;
-      pending = target;
-      tryOpen();
+      if (target) openWhenReady(...target);
     };
     Linking.getInitialURL()
       .then(handle)
