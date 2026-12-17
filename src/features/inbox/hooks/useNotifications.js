@@ -1,115 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import {
-  Heart,
-  MessageCircle,
-  UserPlus,
-  Plane,
-  PartyPopper,
-  Flame,
-  CalendarCheck,
-  CalendarX,
-  Star,
-  UserX,
-  MessageSquareReply,
-  Users,
-  ListPlus,
-  CheckCircle2,
-} from 'lucide-react-native';
 import { getNotifications, markNotificationsRead } from '../../../api/notifications';
+import { COPY } from '../data/notificationCopy';
 import { refreshInboxBadge } from '../../../hooks/useInboxBadge';
 import { formatRelativeTime } from '../../reels/utils/reelFormat';
 import { absoluteMediaUrl } from '../../../utils/mediaUrl';
-
-// Each type's sentence. Rows with `actor: true` start with the person's
-// name (shown in bold, Instagram-style), so `text` is only what comes AFTER
-// it: "Riya" + " liked your tape.". The others are full sentences.
-// Likes get their own vivid red (close to Instagram's heart), brighter
-// than the app's `error` red used for warnings.
-const LIKE_RED = '#FF3040';
-
-const COPY = {
-  like: { icon: Heart, tone: LIKE_RED, actor: true, text: (n) => ` liked your tape${n.place}.` },
-  comment: {
-    icon: MessageCircle,
-    tone: 'verified',
-    actor: true,
-    text: (n) => ` commented: ${n.text}`,
-  },
-  comment_reply: {
-    icon: MessageSquareReply,
-    tone: 'verified',
-    actor: true,
-    text: (n) => ` replied to your comment: ${n.text}`,
-  },
-  // Grouped like likes on tapes: "Riya and 3 others liked your comment".
-  comment_like: {
-    icon: Heart,
-    tone: LIKE_RED,
-    actor: true,
-    text: (n) => ` liked your comment: ${n.text}`,
-  },
-  follow: { icon: UserPlus, tone: 'success', actor: true, text: () => ' started following you.' },
-  booking: { icon: Plane, tone: 'verified', text: (n) => `You're going! ${n.text} is booked.` },
-  // Surprise moments: the server writes the full sentence.
-  milestone: { icon: PartyPopper, tone: 'accent', text: (n) => n.text },
-  trending: { icon: Flame, tone: 'error', text: (n) => n.text },
-  // Agency side: someone booked one of your trips.
-  new_booking: {
-    icon: CalendarCheck,
-    tone: 'success',
-    actor: true,
-    text: (n) => ` booked ${n.text} 🎉`,
-  },
-  booking_cancelled: {
-    icon: CalendarX,
-    tone: 'error',
-    actor: true,
-    text: (n) => ` cancelled your ${n.text} booking. Any points you used are back in your wallet.`,
-  },
-  // Traveller side: a trip just ended. Tapping opens the rating sheet.
-  rate_trip: { icon: Star, tone: 'accent', text: (n) => `How was ${n.text}? Tap to rate it ⭐` },
-  // Agency side: a traveller cancelled; their seats are back on sale.
-  traveller_cancelled: {
-    icon: UserX,
-    tone: 'error',
-    actor: true,
-    text: (n) => ` cancelled their ${n.text} booking. Their seats are free again.`,
-  },
-  // Traveller side: the agency answered their review.
-  rating_reply: {
-    icon: MessageSquareReply,
-    tone: 'verified',
-    actor: true,
-    text: (n) => ` replied to your review: ${n.text}`,
-  },
-  // Group trip plans (tap opens the plan).
-  plan_joined: {
-    icon: Users,
-    tone: 'success',
-    actor: true,
-    text: (n) => ` joined your plan “${n.text}”.`,
-  },
-  plan_item_added: {
-    icon: ListPlus,
-    tone: 'verified',
-    actor: true,
-    text: (n) => ` shortlisted ${n.text}.`,
-  },
-  plan_decided: {
-    icon: CheckCircle2,
-    tone: 'accent',
-    text: (n) => `It's decided: ${n.text} 🎒 Tap to book your seat.`,
-  },
-  plan_removed: { icon: UserX, tone: 'error', text: (n) => `You were removed from “${n.text}”.` },
-  // Traveller side: a co-traveller joined the pass they shared.
-  pass_joined: {
-    icon: Users,
-    tone: 'success',
-    actor: true,
-    text: (n) => ` joined your ${n.text} pass 🎒`,
-  },
-};
 
 /**
  * Splits the list into Instagram-style sections by the day it happened:
@@ -228,6 +123,7 @@ export function useNotifications(signedIn, colors) {
         // The tape this is about, shown on the right (likes, comments…).
         reelId: n.reel?._id ? String(n.reel._id) : null,
         thumb: absoluteMediaUrl(n.reel?.thumbnailUrl),
+        questionId: n.type === 'qotd_mention' && n.question ? String(n.question) : null,
         planId:
           n.type.startsWith('plan_') && n.type !== 'plan_removed' && n.plan ? String(n.plan) : null,
         rate:

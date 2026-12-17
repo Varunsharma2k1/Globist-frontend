@@ -39,6 +39,7 @@ import ChatThreadScreen from '../features/chat/screens/ChatThreadScreen';
 import IndiaMapScreen from '../features/indiaMap/screens/IndiaMapScreen';
 import RegionHubScreen from '../features/regionHub/screens/RegionHubScreen';
 import FactDetailScreen from '../features/facts/screens/FactDetailScreen';
+import QuestionDiscussionScreen from '../features/home/discussion/QuestionDiscussionScreen';
 import HappeningListScreen from '../features/home/screens/HappeningListScreen';
 import RegionSectionListScreen from '../features/regionHub/screens/RegionSectionListScreen';
 import SpotScreen from '../features/regionHub/screens/SpotScreen';
@@ -114,6 +115,7 @@ export default function AppNavigator() {
             />
             <Stack.Screen name="TripDetail" component={TripDetailScreen} />
             <Stack.Screen name="FactDetail" component={FactDetailScreen} />
+            <Stack.Screen name="QuestionDiscussion" component={QuestionDiscussionScreen} />
             <Stack.Screen name="Booking" component={BookingScreen} />
             <Stack.Screen
               name="PostReel"

@@ -97,7 +97,11 @@ export default function TapeOfTheDaySection({ tape, scrollBus, onOpen, onBook, o
             </Text>
           ) : null}
           <Text style={[T.meta, { color: f.muted }]} numberOfLines={1}>
-            {[tape.handle ? `@${tape.handle}` : null, `${compact(tape.views)} views`]
+            {[
+              tape.handle ? `@${tape.handle.replace(/^@+/, '')}` : null,
+              tape.likesToday ? `♥ ${compact(tape.likesToday)} today` : null,
+              `${compact(tape.views)} views`,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </Text>

@@ -111,17 +111,20 @@ export default function InboxScreen() {
           {isSignedIn && tab === 'notifications' && notifications.length > 0 && (
             <NotificationList
               notifications={notifications}
-              // Tap the row: its main action (rate, plan, the tape, or the person).
+              // Tap the row: its main action (rate, plan, discussion, the tape, or the person).
               rowPress={(n) =>
                 n.rate
                   ? () => setRateTarget({ ...n.rate, ...ratings[n.rate.bookingId] })
                   : n.planId
                     ? () => navigation.navigate('Plan', { planId: n.planId })
-                    : n.reelId
-                      ? () => openReel(n)
-                      : n.actor?._id
-                        ? () => openProfile(n.actor)
-                        : undefined
+                    : n.questionId
+                      ? () =>
+                          navigation.navigate('QuestionDiscussion', { questionId: n.questionId })
+                      : n.reelId
+                        ? () => openReel(n)
+                        : n.actor?._id
+                          ? () => openProfile(n.actor)
+                          : undefined
               }
               // Tap the face: that person's profile.
               avatarPress={(n) => {

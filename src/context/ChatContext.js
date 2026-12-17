@@ -128,9 +128,10 @@ export function ChatProvider({ children }) {
         }
         emit({ type: 'read', ...evt });
       });
-      socket.on('typing', ({ conversationId, isTyping }) => {
+      socket.on('typing', ({ conversationId, name, isTyping }) => {
         clearTimeout(typingTimers.current[conversationId]);
-        setTyping((t) => ({ ...t, [conversationId]: isTyping }));
+        // Truthy while typing: the typer's first name when the server sends it.
+        setTyping((t) => ({ ...t, [conversationId]: isTyping ? name || true : false }));
         // Auto-clear in case the "stopped typing" event is lost.
         if (isTyping) {
           typingTimers.current[conversationId] = setTimeout(
@@ -140,6 +141,8 @@ export function ChatProvider({ children }) {
         }
       });
       socket.on('plan:updated', (evt) => emit({ type: 'plan', ...evt }));
+      // My plans inbox hint (sent to every member, no room needed).
+      socket.on('plan:update', (evt) => emit({ type: 'planInbox', ...evt }));
       socket.on('presence', ({ userId: id, online: isOnline }) =>
         setOnline((o) => ({ ...o, [id]: isOnline }))
       );
