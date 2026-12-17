@@ -24,9 +24,11 @@ import ReelHeartBurst from './ReelHeartBurst';
 import { useReelWatch } from '../hooks/useReelWatch';
 import ReelActionsRail from './ReelActionsRail';
 import ReelInfoOverlay from './ReelInfoOverlay';
-import ReelBookingBar from './ReelBookingBar';
+import ReelBookingBar, { BOOKING_BAR_HEIGHT } from './ReelBookingBar';
 import ReelCommentsSheet, { COMMENTS_SHEET_SHARE } from './ReelCommentsSheet';
 import ReelMoreSheet from './ReelMoreSheet';
+import ReelShareSheet from './ReelShareSheet';
+import ShareToast from './ShareToast';
 
 const DOUBLE_TAP_MS = 300;
 // Comments open: gap around the shrunk video, and how round its corners look.
@@ -65,6 +67,9 @@ function ReelItem({
   bookingPending,
 }) {
   const { colors } = useTheme();
+  // Posted with "Sound off" (reel.muted): always plays silent, whatever the
+  // feed's mute setting is. The server has removed its audio track anyway.
+  const soundless = Boolean(reel.muted);
   const [commentsVisible, setCommentsVisible] = useState(false);
   const openProfile = useOpenProfile();
   const [moreVisible, setMoreVisible] = useState(false);
@@ -170,13 +175,15 @@ function ReelItem({
     player: pooledPlayer,
     shouldLoad,
     isActive,
-    muted,
-    onToggleMute,
+    muted: muted || soundless,
+    // A soundless tape can't be unmuted, and tapping its speaker mustn't
+    // flip the feed's shared mute for the tapes after it.
+    onToggleMute: soundless ? () => {} : onToggleMute,
   });
   const { likes, liked, handleLike, likeOnce } = useReelLike(reel);
   const commentThread = useReelComments(reel, commentsVisible);
   const { commentCount } = commentThread;
-  const { shares, handleShare } = useReelShare(reel);
+  const share = useReelShare(reel);
 
   useEffect(() => () => clearTimeout(singleTapTimerRef.current), []);
 
@@ -258,7 +265,8 @@ function ReelItem({
           <ReelCenterControls
             visible={controlsVisible}
             paused={paused}
-            muted={muted}
+            muted={muted || soundless}
+            soundless={soundless}
             onTogglePlay={handleTogglePlay}
             onToggleMute={handleToggleMute}
             centerOffset={controlsOffset}
@@ -272,13 +280,16 @@ function ReelItem({
           <View style={styles.infoRow} pointerEvents="box-none">
             <ReelInfoOverlay reel={reel} onCreatorPress={onCreatorPress} />
             <ReelActionsRail
+              // Same height on every tape: without a Book bar under the
+              // caption, lift the rail by the bar's height + gap instead.
+              liftBy={reel.agency ? 0 : BOOKING_BAR_HEIGHT + SPACING.md}
               liked={liked}
               likes={likes}
               commentCount={commentCount}
-              shares={shares}
+              shares={share.shares}
               onLike={handleLike}
               onOpenComments={() => setCommentsVisible(true)}
-              onShare={handleShare}
+              onShare={share.handleShare}
               onMore={() => setMoreVisible(true)}
             />
           </View>
@@ -301,6 +312,18 @@ function ReelItem({
         onClose={() => setMoreVisible(false)}
         onReport={handleReport}
       />
+
+      {/* "Send to" sheet: friends and chats, plus WhatsApp, Instagram, Copy link… */}
+      <ReelShareSheet
+        visible={share.sheetVisible}
+        reel={reel}
+        onClose={share.closeSheet}
+        onSent={share.onSentInApp}
+        onApp={share.openApp}
+      />
+
+      {/* "Sent" / "Link copied": pops up on the tape, then fades. */}
+      <ShareToast toast={share.toast} />
 
       <ReelCommentsSheet
         visible={commentsVisible}

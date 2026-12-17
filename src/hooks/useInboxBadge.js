@@ -11,9 +11,14 @@ const listeners = new Set();
 export const refreshInboxBadge = () => listeners.forEach((fn) => fn());
 
 /**
- * Unread total for the Inbox tab dot: unread chat messages (live, over the
- * socket) + unread notifications (counted from the server every 30s while the
- * app is open, and again whenever the app returns to the foreground).
+ * What the Inbox icon in the nav bar shows. Returns { count, dot, activity }:
+ *   count → unread chat messages (live, over the socket). Shown as a number.
+ *   dot   → true when there's unread Activity (likes, follows…) but no unread
+ *           chats. Shown as a small dot, so busy Activity never turns the
+ *           icon into a scary "9+".
+ *   activity → how many Activity items are unread (the Inbox's bell shows it).
+ * Unread Activity is counted on the server every 30s while the app is open,
+ * and again whenever the app comes back to the foreground.
  */
 export function useInboxBadge() {
   const { user } = useAuth();
@@ -40,5 +45,7 @@ export function useInboxBadge() {
     };
   }, [refresh]);
 
-  return signedIn ? (unreadTotal || 0) + notifCount : 0;
+  if (!signedIn) return { count: 0, dot: false, activity: 0 };
+  const count = unreadTotal || 0;
+  return { count, dot: count === 0 && notifCount > 0, activity: notifCount };
 }

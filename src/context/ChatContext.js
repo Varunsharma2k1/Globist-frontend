@@ -2,8 +2,11 @@ import React, { createContext, useCallback, useEffect, useMemo, useRef, useState
 import { AppState } from 'react-native';
 import * as tokenStore from '../api/tokenStore';
 import { useAuth } from '../hooks/useAuth';
-import { getConversations, postMessage, markConversationRead } from '../api/chat';
+import { getConversationsPage, postMessage, markConversationRead } from '../api/chat';
+import { appendPage, refreshFirstPage, timeOf } from '../utils/pagedList';
 import { createChatSocket, emitWithAck } from '../features/chat/socket';
+import * as messageCache from '../features/chat/messageCache';
+import { loadUserCaches, peekUserCache, writeUserCache, clearUserCaches } from '../utils/userCache';
 
 /**
  * Chat session for the signed-in user: one Socket.IO connection, the inbox
@@ -15,17 +18,50 @@ import { createChatSocket, emitWithAck } from '../features/chat/socket';
  */
 export const ChatContext = createContext(null);
 
+// A chat's last activity, for sorting the inbox (newest first).
+const activityOf = (c) => timeOf(c.lastMessage?.createdAt || c.updatedAt);
+// Chats kept in the saved copy (utils/userCache): the first page is enough
+// for an instant inbox; older ones load as you scroll, as usual.
+const SAVED_CHATS = 30;
+
 const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function ChatProvider({ children }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const signedIn = Boolean(user && !user.isGuest && user._id);
   const userId = signedIn ? String(user._id) : null;
+
+  // Saved copies on the phone, so the inbox and chats open instantly:
+  // messages (messageCache.js) and the inbox lists (utils/userCache.js:
+  // chat list, notifications, communities). Loaded from disk at sign-in,
+  // deleted at sign-out. Not while auth is still starting up, or every cold
+  // start would look like a sign-out.
+  const cacheReady = useRef(Promise.resolve());
+  useEffect(() => {
+    if (userId) {
+      cacheReady.current = Promise.all([
+        messageCache.hydrate(userId),
+        loadUserCaches(userId).then(() => {
+          const saved = peekUserCache('conversations', userId);
+          // Only if the server's list hasn't already arrived.
+          if (saved) setConversations((prev) => (prev.length ? prev : saved));
+        }),
+      ]);
+    } else if (!authLoading) {
+      messageCache.clear();
+      clearUserCaches();
+    }
+  }, [userId, authLoading]);
 
   const socketRef = useRef(null);
   const listenersRef = useRef(new Set());
   const [connected, setConnected] = useState(false);
-  const [conversations, setConversations] = useState([]);
+  // The chat list. Starts from the saved copy (if it's in memory already),
+  // then the server's list replaces it.
+  const [conversations, setConversations] = useState(
+    () => (userId && peekUserCache('conversations', userId)) || []
+  );
+  const fromServer = useRef(false); // got the list from the server at least once
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [typing, setTyping] = useState({}); // conversationId -> bool
@@ -57,20 +93,39 @@ export function ChatProvider({ children }) {
   const upsertConversation = useCallback((conv) => {
     setConversations((prev) => {
       const rest = prev.filter((c) => String(c._id) !== String(conv._id));
-      return [conv, ...rest].sort(
-        (a, b) =>
-          new Date(b.lastMessage?.createdAt || b.updatedAt) -
-          new Date(a.lastMessage?.createdAt || a.updatedAt)
-      );
+      return [conv, ...rest].sort((a, b) => activityOf(b) - activityOf(a));
     });
   }, []);
+
+  // ── Paging the chat list (cursor pages of 30, see utils/pagedList) ──
+  // nextCursor: where the next page starts (null = no more chats).
+  // pagesLoaded > 1: you've scrolled into older chats; a refresh then keeps them.
+  const paging = useRef({ nextCursor: null, pagesLoaded: 0, loading: false });
+  const [hasMoreConversations, setHasMoreConversations] = useState(false);
+  const [loadingMoreConversations, setLoadingMoreConversations] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!signedIn) return;
     setLoading(true);
     try {
-      setConversations(await getConversations());
+      const { conversations: list, nextCursor } = await getConversationsPage();
+      const p = paging.current;
+      const loadedMore = p.pagesLoaded > 1;
+      fromServer.current = true;
+      setConversations((prev) =>
+        refreshFirstPage(prev, list, { loadedMore, sortValue: activityOf })
+      );
+      // Older pages already loaded: their cursor still says where to go next.
+      if (!loadedMore) {
+        p.nextCursor = nextCursor;
+        p.pagesLoaded = 1;
+        setHasMoreConversations(Boolean(nextCursor));
+      }
       setError(null);
+      // Download recent chats' messages in the background, so they open
+      // instantly. (After the saved copy is loaded, so nothing up to date
+      // is downloaded again.)
+      cacheReady.current.then(() => messageCache.prefetchRecent(list)).catch(() => {});
     } catch (e) {
       setError('Could not load chats');
     } finally {
@@ -109,6 +164,7 @@ export function ChatProvider({ children }) {
 
       socket.on('message:new', ({ message, conversation }) => {
         upsertConversation(conversation);
+        messageCache.addMessage(message); // keep the saved copy current
         emit({ type: 'message', message, conversation });
         if (String(message.sender) !== userId) {
           setTyping((t) => ({ ...t, [conversation._id]: false }));
@@ -160,6 +216,44 @@ export function ChatProvider({ children }) {
       setConnected(false);
     };
   }, [signedIn, userId, refresh, emit, upsertConversation]);
+
+  /** Load the next page of older chats (call when the list nears its end). */
+  const loadMoreConversations = useCallback(async () => {
+    const p = paging.current;
+    if (!signedIn || p.loading || !p.nextCursor) return;
+    p.loading = true;
+    setLoadingMoreConversations(true);
+    try {
+      const { conversations: more, nextCursor } = await getConversationsPage({
+        cursor: p.nextCursor,
+      });
+      setConversations((prev) => appendPage(prev, more));
+      p.nextCursor = nextCursor;
+      p.pagesLoaded += 1;
+      setHasMoreConversations(Boolean(nextCursor));
+    } catch {
+      // Offline: try again on the next scroll.
+    } finally {
+      p.loading = false;
+      setLoadingMoreConversations(false);
+    }
+  }, [signedIn]);
+
+  // Save the chat list whenever it changes (new message, read…), so the
+  // inbox shows it instantly next time. Only once the server's list is in,
+  // so the empty list before it never overwrites the saved one.
+  useEffect(() => {
+    if (userId && fromServer.current) {
+      writeUserCache('conversations', userId, conversations.slice(0, SAVED_CHATS));
+    }
+  }, [userId, conversations]);
+  useEffect(() => {
+    if (!userId) {
+      fromServer.current = false;
+      paging.current = { nextCursor: null, pagesLoaded: 0, loading: false };
+      setHasMoreConversations(false);
+    }
+  }, [userId]);
 
   // Reconnect promptly when the app returns to the foreground.
   useEffect(() => {
@@ -229,6 +323,9 @@ export function ChatProvider({ children }) {
       typing,
       online,
       refresh,
+      hasMoreConversations,
+      loadingMoreConversations,
+      loadMoreConversations,
       subscribe,
       watchPlan,
       sendMessage,
@@ -248,6 +345,9 @@ export function ChatProvider({ children }) {
       typing,
       online,
       refresh,
+      hasMoreConversations,
+      loadingMoreConversations,
+      loadMoreConversations,
       subscribe,
       watchPlan,
       sendMessage,

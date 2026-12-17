@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../../hooks/useTheme';
 import { FONTS, RADIUS, SPACING } from '../../../../theme';
+import { WRITING_INPUT } from '../../../../components/writingInput';
 
 const MAX = 60;
 
@@ -69,6 +70,7 @@ export default function StartPlanSheet({ visible, onClose, onCreate }) {
             Give it a name. You can invite friends, shortlist trips and vote next.
           </Text>
           <TextInput
+            {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
             value={title}
             onChangeText={(t) => setTitle(t.slice(0, MAX))}
             placeholder="Goa with the gang"

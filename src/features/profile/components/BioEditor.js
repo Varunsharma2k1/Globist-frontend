@@ -13,6 +13,7 @@ import {
 } from '../../../utils/richDoc';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS, RADIUS } from '../../../theme';
+import { WRITING_INPUT } from '../../../components/writingInput';
 
 export const BIO_MAX = 160; // characters you see (a link counts as its title, not its address)
 const LINK_LABEL_MAX = 30; // a link with no title shows its address, cut to this
@@ -193,6 +194,7 @@ export default function BioEditor({ value, onChange }) {
       </View>
 
       <TextInput
+        {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
         ref={input}
         onChangeText={(next) => {
           const before = latestText.current;
@@ -250,6 +252,7 @@ export default function BioEditor({ value, onChange }) {
             returnKeyType="next"
           />
           <TextInput
+            {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
             value={linkForm.title}
             onChangeText={(title) => setLinkForm((f) => ({ ...f, title, error: null }))}
             placeholder="Title (optional)"

@@ -62,11 +62,10 @@ export function buildReferral(reel, currentUserId) {
 }
 
 /**
- * Text for the native share sheet. There's no public web URL or deep-link
- * scheme configured for the app yet, so this shares a descriptive message
- * rather than inventing a link.
+ * Text for sharing a tape outside the app (WhatsApp, Gmail, the phone's
+ * share menu…). `link` is the tape's public link, when we have one.
  */
-export function buildShareMessage(reel) {
+export function buildShareMessage(reel, link) {
   const handle = reel.creatorHandle || 'a TripTape creator';
   const lines = [`🎥 ${handle} on TripTape${reel.location ? ` — ${reel.location}` : ''}`];
   if (reel.caption) lines.push(`“${reel.caption}”`);
@@ -76,6 +75,6 @@ export function buildShareMessage(reel) {
       : '';
     lines.push('', `Trip by ${reel.agency.name}${price}`);
   }
-  lines.push('Watch the full tape and book it on the TripTape app.');
+  lines.push(link ? `Watch it on TripTape: ${link}` : 'Watch the full tape and book it on the TripTape app.');
   return lines.join('\n');
 }

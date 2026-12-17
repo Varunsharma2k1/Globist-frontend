@@ -24,24 +24,30 @@ export default function KeyboardAwareScrollView({
   const scrollY = useRef(0);
   const keyboardTop = useRef(null); // screen Y where the keyboard starts, null when hidden
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  // Read through a ref so a gap that changes while typing (e.g. a field that
+  // shows suggestions under itself asks for more room) is used by timers
+  // that were already scheduled.
+  const gapRef = useRef(extraGap);
+  gapRef.current = extraGap;
 
   const revealFocused = useCallback(() => {
     const input = TextInput.State.currentlyFocusedInput?.();
     const kbTop = keyboardTop.current;
     if (!input || kbTop == null || !scrollRef.current) return;
     input.measureInWindow((x, y, width, height) => {
-      const fieldBottom = y + height + extraGap;
+      const gap = gapRef.current;
+      const fieldBottom = y + height + gap;
       const overlap = fieldBottom - kbTop;
       if (overlap > 0) {
         scrollRef.current?.scrollTo({ y: scrollY.current + overlap, animated: true });
       } else if (y < 0) {
         scrollRef.current?.scrollTo({
-          y: Math.max(0, scrollY.current + y - extraGap),
+          y: Math.max(0, scrollY.current + y - gap),
           animated: true,
         });
       }
     });
-  }, [extraGap]);
+  }, []);
 
   useEffect(() => {
     const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';

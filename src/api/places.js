@@ -29,3 +29,20 @@ export async function getPlaces() {
     clearTimeout(timer);
   }
 }
+
+/**
+ * Location suggestions while typing on Post Tape (GET /api/places/suggest).
+ *   suggestPlaces('man') -> [{ label, name, subtitle, tapes }]
+ *   label    = text to put in the box ("Manali, Himachal Pradesh")
+ *   name     = bold line ("Manali"), subtitle = grey line ("Himachal Pradesh")
+ *   tapes    = tapes already tagged there
+ * An empty query gives the most-tagged places. Pass an AbortSignal so an
+ * older request can be cancelled when the user keeps typing.
+ */
+export async function suggestPlaces(query, { signal } = {}) {
+  const url = `${PLACES_API_URL}/suggest?q=${encodeURIComponent(query || '')}`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Place suggestions ${res.status}`);
+  const json = await res.json();
+  return Array.isArray(json?.suggestions) ? json.suggestions : [];
+}

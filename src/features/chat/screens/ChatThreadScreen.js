@@ -16,11 +16,16 @@ import Header from '../../../components/Header';
 import { useTheme } from '../../../hooks/useTheme';
 import { useChat } from '../../../hooks/useChat';
 import { useOpenProfile } from '../../../hooks/useOpenProfile';
+import { useSettings } from '../../../hooks/useSettings';
+import { prefetchReel } from '../../reels/reelPrefetch';
+import * as messageCache from '../messageCache';
+import { absoluteMediaUrl } from '../../../utils/mediaUrl';
 import { SPACING } from '../../../theme';
 import { getStyles } from '../styles';
 import MessageBubble from '../components/MessageBubble';
-import { getMessages, startConversation } from '../../../api/chat';
+import { getMessages, messageCursor, startConversation } from '../../../api/chat';
 import { getPlan } from '../../../api/plans';
+import { WRITING_INPUT } from '../../../components/writingInput';
 
 const PAGE = 30;
 const sameId = (a, b) => String(a) === String(b);
@@ -37,6 +42,21 @@ const showDayBreak = (m, older) =>
  * by the server copy (matched on clientId) when it's acknowledged or arrives
  * over the socket — whichever comes first.
  */
+/**
+ * The chat we already have with the person/agency a profile opened, from
+ * the inbox list, or null (then the server finds or creates it).
+ */
+function findExistingChat(conversations, { userId, agencyId }) {
+  if (agencyId) return conversations.find((c) => sameId(c.agency?._id, agencyId)) || null;
+  if (userId) {
+    return conversations.find((c) => c.kind !== 'group' && sameId(c.other?._id, userId)) || null;
+  }
+  return null;
+}
+
+// A shared tape counts as "on screen" once half its card is visible.
+const REEL_VIEWABILITY = { itemVisiblePercentThreshold: 50 };
+
 export default function ChatThreadScreen({ route, navigation }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -46,12 +66,19 @@ export default function ChatThreadScreen({ route, navigation }) {
   const { userId, subscribe, sendMessage, markRead, sendTyping, typing, online, connected } = chat;
 
   const params = route.params || {};
-  const [conversation, setConversation] = useState(params.conversation || null);
+  // Opened from a profile: if we already chat with them, use that chat
+  // straight away instead of asking the server for it first.
+  const [conversation, setConversation] = useState(
+    () => params.conversation || findExistingChat(chat.conversations, params)
+  );
   const [startError, setStartError] = useState(null);
-  const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Saved messages (messageCache.js) show instantly; the latest page is
+  // still fetched below and swapped in, like Instagram.
+  const [cached] = useState(() => messageCache.getCached(conversation?._id));
+  const [messages, setMessages] = useState(cached?.messages || []);
+  const [loading, setLoading] = useState(!cached);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
+  const [hasMore, setHasMore] = useState(Boolean(cached?.hasMore));
   const [text, setText] = useState('');
   const typingSent = useRef(false);
   const typingTimer = useRef(null);
@@ -109,6 +136,18 @@ export default function ChatThreadScreen({ route, navigation }) {
   const loadLatest = useCallback(async () => {
     if (!conversationId) return;
     try {
+      // Already being downloaded (tapped the row, or the background
+      // prefetch)? Wait for that instead of asking the server twice.
+      const running = messageCache.pendingPrefetch(conversationId);
+      if (running) {
+        await running;
+        const saved = messageCache.getCached(conversationId);
+        if (saved) {
+          setMessages((prev) => [...prev.filter((m) => m.status), ...saved.messages]);
+          setHasMore(saved.hasMore);
+          return;
+        }
+      }
       const res = await getMessages(conversationId, { limit: PAGE });
       setMessages((prev) => {
         const pending = prev.filter((m) => m.status);
@@ -125,6 +164,12 @@ export default function ChatThreadScreen({ route, navigation }) {
   useEffect(() => {
     loadLatest();
   }, [loadLatest]);
+
+  // Keep the saved copy in step with what's on screen (sent and received
+  // messages included), so next time this chat opens instantly and current.
+  useEffect(() => {
+    if (conversationId && !loading) messageCache.setCached(conversationId, messages, hasMore);
+  }, [conversationId, messages, hasMore, loading]);
 
   useEffect(() => {
     if (conversationId) markRead(conversationId);
@@ -161,8 +206,19 @@ export default function ChatThreadScreen({ route, navigation }) {
     const oldest = messages[messages.length - 1];
     setLoadingOlder(true);
     try {
-      const res = await getMessages(conversationId, { before: oldest.createdAt, limit: PAGE });
-      setMessages((prev) => [...prev, ...res.messages.slice().reverse()]);
+      // Cursor = the oldest message we have ("<createdAt>_<id>"), so messages
+      // sent in the same millisecond are never skipped or repeated.
+      const res = await getMessages(conversationId, { before: messageCursor(oldest), limit: PAGE });
+      setMessages((prev) => {
+        const have = new Set(prev.map((m) => String(m._id)));
+        return [
+          ...prev,
+          ...res.messages
+            .slice()
+            .reverse()
+            .filter((m) => !have.has(String(m._id))),
+        ];
+      });
       setHasMore(res.hasMore);
     } finally {
       setLoadingOlder(false);
@@ -242,6 +298,19 @@ export default function ChatThreadScreen({ route, navigation }) {
     return m ? String(m._id) : null;
   }, [messages, otherLastReadAt, userId]);
 
+  // Prefetch shared tapes as they come on screen. Data Saver on: skip it;
+  // a tape then only starts downloading when you tap it.
+  const { settings } = useSettings();
+  const dataSaverRef = useRef(false);
+  dataSaverRef.current = Boolean(settings?.toggles?.dataSaver);
+  // FlatList wants this function to never change, hence the ref + useRef.
+  const onViewableItemsChanged = useRef(({ viewableItems }) => {
+    if (dataSaverRef.current) return;
+    viewableItems.forEach(({ item }) => {
+      if (item?.kind === 'reel' && item.reel) prefetchReel(item.reel);
+    });
+  }).current;
+
   const renderItem = ({ item, index }) => (
     <MessageBubble
       message={item}
@@ -249,6 +318,17 @@ export default function ChatThreadScreen({ route, navigation }) {
       mine={sameId(item.sender, userId)}
       seen={!isGroup && String(item._id) === seenId}
       onRetry={retry}
+      // A shared tape: open it in the full-screen viewer (loads it by id).
+      onOpenReel={(card) => {
+        // Start the video now (if it isn't already), then open the viewer:
+        // it picks up this player, so the video downloads while the viewer
+        // fetches the tape's details.
+        prefetchReel(card);
+        navigation.push('ReelViewer', {
+          reelId: card._id,
+          thumb: absoluteMediaUrl(card.thumbnailUrl),
+        });
+      }}
       styles={styles}
       senderName={
         isGroup &&
@@ -318,6 +398,10 @@ export default function ChatThreadScreen({ route, navigation }) {
               data={messages}
               keyExtractor={(m) => String(m._id)}
               renderItem={renderItem}
+              // Shared tapes on screen start downloading their first ~2 s,
+              // so they play the moment you tap them (like Instagram).
+              onViewableItemsChanged={onViewableItemsChanged}
+              viewabilityConfig={REEL_VIEWABILITY}
               contentContainerStyle={styles.list}
               onEndReached={loadOlder}
               onEndReachedThreshold={0.3}
@@ -342,6 +426,7 @@ export default function ChatThreadScreen({ route, navigation }) {
             ]}
           >
             <TextInput
+              {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
               style={styles.input}
               value={text}
               onChangeText={onChangeText}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Modal, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
@@ -11,12 +11,15 @@ import { useTopInset } from '../../../hooks/useTopInset';
  * Full-screen Instagram-style preview of the reel being composed, reusing
  * the real ReelItem component so it renders exactly like a published reel
  * (video, caption, creator info, like/comment/share rail) at zero values.
+ *
+ * `muted` / `onToggleMute` are the form's own "Sound on / off" choice, not a
+ * separate player setting: tapping the speaker here changes whether the
+ * tape is posted with sound, and the preview card follows.
  */
-export default function ReelPreviewModal({ visible, onClose, reel }) {
+export default function ReelPreviewModal({ visible, onClose, reel, muted, onToggleMute }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const topInset = useTopInset();
-  const [muted, setMuted] = useState(false);
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
@@ -29,7 +32,7 @@ export default function ReelPreviewModal({ visible, onClose, reel }) {
             bottomInset={insets.bottom}
             isActive={visible}
             muted={muted}
-            onToggleMute={() => setMuted((v) => !v)}
+            onToggleMute={onToggleMute}
             onCreatorPress={() => {}}
           />
         )}

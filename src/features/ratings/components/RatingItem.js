@@ -6,6 +6,7 @@ import Button from '../../../components/Button';
 import { replyToRating } from '../../../api/reviews';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
+import { WRITING_INPUT } from '../../../components/writingInput';
 
 const MAX = 1000;
 
@@ -105,6 +106,7 @@ export default function RatingItem({ rating, agencyName, isOwner, onOpenUser }) 
       {isOwner && editing ? (
         <View style={styles.reply}>
           <TextInput
+            {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
             value={draft}
             onChangeText={setDraft}
             placeholder="Thank them, or answer their feedback…"

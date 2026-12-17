@@ -1,10 +1,41 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
-import { Heart, MessageCircle, Send, MoreHorizontal } from 'lucide-react-native';
+import { View, Text, Pressable, Animated, StyleSheet } from 'react-native';
 import { SPACING, FONTS } from '../../../theme';
 import { formatCount } from '../utils/reelFormat';
+import { HeartIcon, CommentIcon, ShareIcon, MoreIcon } from './ReelIcons';
 
 export const LIKE_COLOR = '#FF3B5C';
+
+// Each button is a fixed box, bigger than its icon, so a tap anywhere on or
+// near the icon (or its number) counts. HIT_SLOP adds a little more around it.
+const BUTTON_WIDTH = 60;
+const HIT_SLOP = { top: 4, bottom: 4, left: 10, right: 10 };
+const PRESSED_SCALE = 0.86; // quick shrink while the finger is down
+
+/**
+ * One rail button: icon + optional count, all of it tappable.
+ * The icon ignores touches itself (pointerEvents="none"), so on Android the
+ * SVG can't swallow a tap meant for the button.
+ */
+function RailButton({ onPress, label, selected, count, children }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={HIT_SLOP}
+      style={styles.button}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+    >
+      {({ pressed }) => (
+        <View style={[styles.inner, pressed && styles.pressed]} pointerEvents="none">
+          {children}
+          {count !== undefined ? <Text style={styles.count}>{count}</Text> : null}
+        </View>
+      )}
+    </Pressable>
+  );
+}
 
 /**
  * Right-side actions rail — like, comment, share, more. Laid out in normal
@@ -20,6 +51,7 @@ export default function ReelActionsRail({
   onOpenComments,
   onShare,
   onMore,
+  liftBy = 0, // extra space under the rail, so it sits at the same height on every tape
 }) {
   const heartScale = useRef(new Animated.Value(1)).current;
   const wasLiked = useRef(liked);
@@ -39,82 +71,55 @@ export default function ReelActionsRail({
   }, [liked, heartScale]);
 
   return (
-    <View style={styles.rail}>
-      <TouchableOpacity
-        style={styles.actionBtn}
+    <View style={[styles.rail, { marginBottom: liftBy }]}>
+      <RailButton
         onPress={onLike}
-        activeOpacity={0.7}
-        hitSlop={HIT_SLOP}
-        accessibilityRole="button"
-        accessibilityLabel={liked ? 'Unlike tape' : 'Like tape'}
-        accessibilityState={{ selected: liked }}
+        label={liked ? 'Unlike tape' : 'Like tape'}
+        selected={liked}
+        count={likes ? formatCount(likes) : 'Likes'}
       >
         <Animated.View style={{ transform: [{ scale: heartScale }] }}>
-          <Heart
-            size={30}
-            color={liked ? LIKE_COLOR : '#FFFFFF'}
-            fill={liked ? LIKE_COLOR : 'transparent'}
-            strokeWidth={liked ? 0 : 2}
-          />
+          <HeartIcon size={30} filled={liked} color={liked ? LIKE_COLOR : '#FFFFFF'} />
         </Animated.View>
-        <Text style={styles.actionCount}>{formatCount(likes)}</Text>
-      </TouchableOpacity>
+      </RailButton>
 
-      <TouchableOpacity
-        style={styles.actionBtn}
-        onPress={onOpenComments}
-        activeOpacity={0.7}
-        hitSlop={HIT_SLOP}
-        accessibilityRole="button"
-        accessibilityLabel="Open comments"
-      >
-        <MessageCircle size={28} color="#FFFFFF" />
-        <Text style={styles.actionCount}>{formatCount(commentCount)}</Text>
-      </TouchableOpacity>
+      <RailButton onPress={onOpenComments} label="Open comments" count={formatCount(commentCount)}>
+        <CommentIcon size={28} />
+      </RailButton>
 
-      <TouchableOpacity
-        style={styles.actionBtn}
+      <RailButton
         onPress={onShare}
-        activeOpacity={0.7}
-        hitSlop={HIT_SLOP}
-        accessibilityRole="button"
-        accessibilityLabel="Share tape"
+        label="Share tape"
+        count={shares ? formatCount(shares) : 'Share'}
       >
-        <Send size={26} color="#FFFFFF" />
-        <Text style={styles.actionCount}>{shares ? formatCount(shares) : 'Share'}</Text>
-      </TouchableOpacity>
+        <ShareIcon size={29} />
+      </RailButton>
 
-      <TouchableOpacity
-        style={styles.actionBtn}
-        onPress={onMore}
-        activeOpacity={0.7}
-        hitSlop={HIT_SLOP}
-        accessibilityRole="button"
-        accessibilityLabel="More options"
-      >
-        <MoreHorizontal size={24} color="#FFFFFF" />
-      </TouchableOpacity>
+      <RailButton onPress={onMore} label="More options">
+        <MoreIcon size={26} />
+      </RailButton>
     </View>
   );
 }
 
-const HIT_SLOP = { top: 6, bottom: 6, left: 8, right: 8 };
-
 const styles = StyleSheet.create({
   rail: {
     alignItems: 'center',
-    gap: SPACING.md + 2,
-    paddingRight: SPACING.sm,
-    paddingLeft: SPACING.xs,
+    gap: SPACING.sm + 4, // the buttons' own padding adds the rest of the spacing
+    paddingRight: SPACING.xs,
   },
-  actionBtn: {
+  button: {
+    width: BUTTON_WIDTH,
+    paddingVertical: 6,
     alignItems: 'center',
-    minWidth: 48,
   },
-  actionCount: {
+  inner: { alignItems: 'center' },
+  pressed: { transform: [{ scale: PRESSED_SCALE }], opacity: 0.8 },
+  // Instagram-style counts: white, 13 pt semi-bold, right under the icon.
+  count: {
     ...FONTS.semibold,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 17,
     color: '#FFFFFF',
     marginTop: 3,
     textShadowColor: 'rgba(0,0,0,0.4)',

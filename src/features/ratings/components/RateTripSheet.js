@@ -15,6 +15,7 @@ import StarInput from './StarInput';
 import { rateBooking } from '../../../api/reviews';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
+import { WRITING_INPUT } from '../../../components/writingInput';
 
 const LABELS = ['', 'Poor', 'Okay', 'Good', 'Great', 'Amazing'];
 
@@ -83,6 +84,7 @@ export default function RateTripSheet({ target, onClose, onSaved, required = fal
             <Text style={styles.label}>{LABELS[stars] || 'Tap to rate'}</Text>
           </View>
           <TextInput
+            {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
             style={styles.input}
             value={text}
             onChangeText={setText}

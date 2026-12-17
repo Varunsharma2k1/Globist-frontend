@@ -293,7 +293,8 @@ export default function GlassTabBar({
                   label={label}
                   focused={focused}
                   lit={lit}
-                  badge={route.name === 'InboxTab' ? inboxUnread : 0}
+                  badge={route.name === 'InboxTab' ? inboxUnread.count : 0}
+                  dot={route.name === 'InboxTab' && inboxUnread.dot}
                   // Last tab shows your own photo (or the default silhouette), like Instagram.
                   avatar={route.name === 'ProfileTab' ? { uri: user?.avatar } : null}
                   palette={palette}
@@ -321,6 +322,7 @@ function TabButton({
   focused,
   lit,
   badge,
+  dot, // small red dot with no number (used when only Activity is unread)
   avatar,
   palette,
   reduceMotion,
@@ -354,7 +356,9 @@ function TabButton({
       style={styles.item}
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={badge > 0 ? `${label}, ${badge} unread` : label}
+      accessibilityLabel={
+        badge > 0 ? `${label}, ${badge} unread` : dot ? `${label}, new activity` : label
+      }
       hitSlop={4}
     >
       <Animated.View style={{ transform: [{ scale: pop }] }}>
@@ -377,6 +381,8 @@ function TabButton({
         <View style={styles.badge} pointerEvents="none">
           <Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text>
         </View>
+      ) : dot ? (
+        <View style={styles.dot} pointerEvents="none" />
       ) : null}
     </Pressable>
   );
@@ -419,6 +425,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  // Number-less version of the badge, same corner.
+  dot: {
+    position: 'absolute',
+    top: 13,
+    left: '50%',
+    marginLeft: 7,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#FF3B30',
+  },
   avatarRing: { padding: 1.5, borderWidth: 1.5, borderRadius: AVATAR_SIZE },
   halo: {
     position: 'absolute',

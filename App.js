@@ -19,6 +19,7 @@ import TouchIndicator from './src/components/TouchIndicator';
 import AppNavigator from './src/navigation/AppNavigator';
 import { navigationRef } from './src/navigation/navigationRef';
 import { useDeepLinks } from './src/navigation/deepLinks';
+import { usePushTaps } from './src/navigation/pushTaps';
 import RatingGate from './src/features/ratings/components/RatingGate';
 import UploadProgressBanner from './src/features/postReel/components/UploadProgressBanner';
 import { PortalHost } from './src/components/Portal';
@@ -39,6 +40,7 @@ function AppContent() {
   const { colors, resolvedScheme } = useTheme();
   useAndroidNavBar(); // keep Android's gesture bar / back-home buttons visible
   useDeepLinks(); // triptape://plans/join/<token>, /plans/<id>, /regions/<key>
+  usePushTaps(); // tapping a push opens Chats or the Activity screen
   const { settings } = useSettings();
 
   const navTheme = {

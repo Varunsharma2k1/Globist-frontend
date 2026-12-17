@@ -20,11 +20,15 @@ const GAP = SPACING.md;
  * The reel ends above the tab bar (and Android's gesture bar), so its own
  * centre sits higher than the screen's. `centerOffset` — the height of what's
  * below the reel, halved — pushes the controls down to the screen centre.
+ *
+ * `soundless`: the tape was posted without sound, so the speaker shows
+ * "muted", is dimmed and does nothing.
  */
 export default function ReelCenterControls({
   visible,
   paused,
   muted,
+  soundless = false,
   onTogglePlay,
   onToggleMute,
   centerOffset = 0,
@@ -61,11 +65,12 @@ export default function ReelCenterControls({
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={styles.muteBtn}
+        style={[styles.muteBtn, soundless && styles.soundless]}
         onPress={onToggleMute}
+        disabled={soundless}
         activeOpacity={0.7}
         accessibilityRole="button"
-        accessibilityLabel={muted ? 'Unmute' : 'Mute'}
+        accessibilityLabel={soundless ? 'This tape has no sound' : muted ? 'Unmute' : 'Mute'}
       >
         {muted ? (
           <VolumeX size={ICON_SIZE} color="#FFFFFF" />
@@ -101,5 +106,8 @@ const styles = StyleSheet.create({
   muteBtn: {
     ...round(BUTTON_SIZE),
     marginTop: GAP,
+  },
+  soundless: {
+    opacity: 0.5,
   },
 });

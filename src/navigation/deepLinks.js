@@ -9,6 +9,7 @@ import { navigationRef } from './navigationRef';
  *   triptape://passes/join/<token>  -> PassJoin (a friend's shared pass)
  *   triptape://plans/<planId>       -> Plan
  *   triptape://regions/<regionKey>  -> RegionHub
+ *   triptape://reels/<reelId>       -> ReelViewer (a shared tape)
  *   triptape://facts/<factId>       -> FactDetail (a shared "Did you know?")
  *
  * Handled here instead of React Navigation's `linking` because the app shows
@@ -21,6 +22,7 @@ const ROUTES = [
   { re: /^passes\/join\/([A-Za-z0-9_-]{32})$/, to: (m) => ['PassJoin', { token: m[1] }] },
   { re: /^plans\/([a-f0-9]{24})$/, to: (m) => ['Plan', { planId: m[1] }] },
   { re: /^regions\/([a-z0-9-]{1,60})$/, to: (m) => ['RegionHub', { regionKey: m[1] }] },
+  { re: /^reels\/([a-f0-9]{24})$/, to: (m) => ['ReelViewer', { reelId: m[1] }] },
   { re: /^facts\/([A-Za-z0-9][A-Za-z0-9_-]{0,99})$/, to: (m) => ['FactDetail', { factId: m[1] }] },
 ];
 
@@ -38,6 +40,15 @@ export function parseLink(url) {
 
 let pending = null;
 
+/**
+ * Open a screen as soon as the main screens exist (right away if they do).
+ * Used for things that can arrive during the splash: links, push taps.
+ */
+export function openWhenReady(name, params) {
+  pending = [name, params];
+  tryOpen();
+}
+
 function tryOpen() {
   if (!pending || !navigationRef.isReady()) return;
   const names = navigationRef.getRootState()?.routeNames || [];
@@ -52,9 +63,7 @@ export function useDeepLinks() {
   useEffect(() => {
     const handle = (url) => {
       const target = parseLink(url);
-      if (!target) return;
-      pending = target;
-      tryOpen();
+      if (target) openWhenReady(...target);
     };
     Linking.getInitialURL()
       .then(handle)

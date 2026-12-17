@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Send } from 'lucide-react-native';
@@ -24,6 +25,7 @@ import {
 import { useTheme } from '../../../hooks/useTheme';
 import { getCommunity } from '../../../data/communities';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
+import { WRITING_INPUT } from '../../../components/writingInput';
 
 /** A single post with its full text and comment thread, plus a comment box. */
 export default function PostDetailScreen({ navigation, route }) {
@@ -31,7 +33,7 @@ export default function PostDetailScreen({ navigation, route }) {
   const { colors } = useTheme();
   const { toggleJoin, addComment } = useCommunityActions();
   const { getPostById, isJoined } = useCommunityData();
-  const { loadPost } = useCommunities();
+  const { loadPost, loadMoreComments } = useCommunities();
   const postId = route.params?.postId;
   useFocusEffect(
     useCallback(() => {
@@ -61,7 +63,17 @@ export default function PostDetailScreen({ navigation, route }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Header title={`c/${community.handle}`} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        // Comments come 30 at a time: near the bottom → the next 30.
+        onScroll={({ nativeEvent: e }) => {
+          const fromBottom =
+            e.contentSize.height - (e.contentOffset.y + e.layoutMeasurement.height);
+          if (fromBottom < 600) loadMoreComments(post.id);
+        }}
+        scrollEventThrottle={100}
+      >
         <PostCard post={post} community={community} full />
 
         <Text style={styles.commentsTitle}>
@@ -70,17 +82,17 @@ export default function PostDetailScreen({ navigation, route }) {
         {post.comments.map((comment) => (
           <CommentRow key={comment.id} comment={comment} />
         ))}
-        {post.commentCount > post.comments.length && (
-          <Text style={styles.more}>
-            + {post.commentCount - post.comments.length} more comments in the full thread
-          </Text>
-        )}
+        {/* More comments to load: they come as you scroll (spinner). */}
+        {post.commentsCursor ? (
+          <ActivityIndicator style={{ marginVertical: 16 }} color={colors.textMuted} />
+        ) : null}
       </ScrollView>
 
       <View style={[styles.bar, { paddingBottom: SPACING.sm + insets.bottom }]}>
         {joined ? (
           <>
             <TextInput
+              {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
               style={styles.input}
               value={text}
               onChangeText={setText}

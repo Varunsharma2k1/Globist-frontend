@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { followUser, unfollowUser, getFollowingIds } from '../api/follows';
+import { markStale as markShareTargetsStale } from '../features/chat/shareTargetsCache';
 import { useAuth } from '../hooks/useAuth';
 
 /**
@@ -42,7 +43,9 @@ export function FollowProvider({ children }) {
       const on = !ids.has(id);
       set(id, on);
       try {
-        return await (on ? followUser(id) : unfollowUser(id));
+        const res = await (on ? followUser(id) : unfollowUser(id));
+        markShareTargetsStale(); // the share sheet's "send to" list includes follows
+        return res;
       } catch (error) {
         set(id, !on);
         return null;

@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import ReelItem from '../../../components/ReelItem';
 import { useAuth } from '../../../hooks/useAuth';
+import * as shareTargets from '../../chat/shareTargetsCache';
 import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { useTheme } from '../../../hooks/useTheme';
@@ -50,6 +51,7 @@ const CONTROLS_NUDGE = 20;
 // Ask for the next page when this many reels are left, so it's ready before
 // the viewer gets there.
 const PREFETCH_WHEN_LEFT = 3;
+const SHARE_PREFETCH_DELAY_MS = 2000; // after the first tape has started
 
 export default function ReelsScreen({ navigation, route }) {
   const { colors } = useTheme();
@@ -89,6 +91,15 @@ export default function ReelsScreen({ navigation, route }) {
     if (!loop && hasMore && activeIndex >= reels.length - PREFETCH_WHEN_LEFT) loadMore();
   }, [loop, hasMore, activeIndex, reels.length, loadMore]);
   const { bookReel, pendingReelId } = useReelBooking(navigation, user?._id);
+
+  // Warm the share sheet's "send to" list a moment after the tab opens (not
+  // during the first video's load), so tapping Share shows it instantly.
+  const meId = user && !user.isGuest ? user._id : null;
+  useEffect(() => {
+    if (!isFocused || !meId) return undefined;
+    const timer = setTimeout(() => shareTargets.prefetch(meId), SHARE_PREFETCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isFocused, meId]);
   const { translateX, panHandlers } = useTabSwipe(navigation, {
     left: 'ExploreTab',
     right: 'InboxTab',

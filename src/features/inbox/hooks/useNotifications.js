@@ -1,10 +1,17 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { getNotifications, markNotificationsRead } from '../../../api/notifications';
+import { getNotificationsPage, markNotificationsRead } from '../../../api/notifications';
+import { appendPage, refreshFirstPage, timeOf } from '../../../utils/pagedList';
 import { COPY } from '../data/notificationCopy';
+
+// Newest activity first, like the server sorts them.
+const activityOf = (n) => timeOf(n.lastActivityAt || n.createdAt);
+const SAVED = 30; // notifications kept in the saved copy (the first page)
 import { refreshInboxBadge } from '../../../hooks/useInboxBadge';
 import { formatRelativeTime } from '../../reels/utils/reelFormat';
 import { absoluteMediaUrl } from '../../../utils/mediaUrl';
+import { useAuth } from '../../../hooks/useAuth';
+import { loadUserCaches, peekUserCache, writeUserCache } from '../../../utils/userCache';
 
 /**
  * Splits the list into Instagram-style sections by the day it happened:
@@ -59,29 +66,97 @@ function whoParts(n) {
 
 /**
  * Inbox → Notifications from the server (likes, comments, follows,
- * bookings). Refreshes when the Inbox is opened; `markRead()` clears the
- * unread dots once you've looked.
+ * bookings). Shows the list saved on the phone at once (utils/userCache),
+ * then refreshes it from the server every time the Inbox is opened;
+ * `markRead()` clears the unread dots once you've looked.
+ *
+ * Paged with a cursor, 30 at a time: `loadMore()` (call it near the end of
+ * the list) adds the next page; `hasMore` says whether there is one.
  */
 export function useNotifications(signedIn, colors) {
-  const [raw, setRaw] = useState([]);
+  const { user } = useAuth();
+  const userId = signedIn && user?._id ? String(user._id) : null;
+  const [raw, setRaw] = useState(() => peekUserCache('notifications', userId) || []);
   const [loading, setLoading] = useState(false);
+
+  // Keep the list and its saved copy (first page only) in step.
+  const save = useCallback(
+    (list) => {
+      setRaw(list);
+      writeUserCache('notifications', userId, list.slice(0, SAVED));
+    },
+    [userId]
+  );
+
+  // Paging: where the next page starts (null = the end), pages loaded so far.
+  const paging = useRef({ nextCursor: null, pagesLoaded: 0, loading: false });
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  /** Add the next page of older notifications. Safe to call often. */
+  const loadMore = useCallback(async () => {
+    const p = paging.current;
+    if (!userId || p.loading || !p.nextCursor) return;
+    p.loading = true;
+    setLoadingMore(true);
+    try {
+      const page = await getNotificationsPage({ cursor: p.nextCursor });
+      setRaw((list) => appendPage(list, page.notifications));
+      p.nextCursor = page.nextCursor;
+      p.pagesLoaded += 1;
+      setHasMore(Boolean(page.nextCursor));
+    } catch {
+      // Offline: the next scroll tries again.
+    } finally {
+      p.loading = false;
+      setLoadingMore(false);
+    }
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!signedIn) {
+      if (!userId) {
         setRaw([]);
+        paging.current = { nextCursor: null, pagesLoaded: 0, loading: false };
+        setHasMore(false);
         return undefined;
       }
       let alive = true;
+      // Saved copy not in memory yet (the app just started)? Read it from
+      // disk; it shows unless the server's list wins the race.
+      let fresh = false;
+      loadUserCaches(userId).then(() => {
+        const saved = peekUserCache('notifications', userId);
+        if (alive && !fresh && saved) setRaw(saved);
+      });
       setLoading(true);
-      getNotifications()
-        .then((list) => alive && setRaw(list))
+      getNotificationsPage()
+        .then((page) => {
+          fresh = true;
+          if (!alive) return;
+          // Scrolled into older pages already? Keep them below the new first page.
+          const p = paging.current;
+          const loadedMore = p.pagesLoaded > 1;
+          setRaw((list) => {
+            const next = refreshFirstPage(list, page.notifications, {
+              loadedMore,
+              sortValue: activityOf,
+            });
+            writeUserCache('notifications', userId, next.slice(0, SAVED));
+            return next;
+          });
+          if (!loadedMore) {
+            p.nextCursor = page.nextCursor;
+            p.pagesLoaded = 1;
+            setHasMore(Boolean(page.nextCursor));
+          }
+        })
         .catch(() => {})
         .finally(() => alive && setLoading(false));
       return () => {
         alive = false;
       };
-    }, [signedIn])
+    }, [userId])
   );
 
   const markRead = useCallback(() => {
@@ -89,8 +164,8 @@ export function useNotifications(signedIn, colors) {
     markNotificationsRead()
       .then(refreshInboxBadge)
       .catch(() => {});
-    setRaw((list) => list.map((n) => ({ ...n, read: true })));
-  }, [raw]);
+    save(raw.map((n) => ({ ...n, read: true })));
+  }, [raw, save]);
 
   const notifications = raw
     .filter((n) => COPY[n.type])
@@ -137,7 +212,7 @@ export function useNotifications(signedIn, colors) {
       };
     });
 
-  return { notifications, loading, markRead };
+  return { notifications, loading, markRead, hasMore, loadingMore, loadMore };
 }
 
 export default useNotifications;

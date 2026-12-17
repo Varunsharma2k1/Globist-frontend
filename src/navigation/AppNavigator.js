@@ -36,6 +36,7 @@ import PaymentHistoryScreen from '../features/agency/screens/PaymentHistoryScree
 import InvoiceScreen from '../features/agency/screens/InvoiceScreen';
 import WalletScreen from '../features/wallet/screens/WalletScreen';
 import ChatThreadScreen from '../features/chat/screens/ChatThreadScreen';
+import ActivityScreen from '../features/inbox/screens/ActivityScreen';
 import IndiaMapScreen from '../features/indiaMap/screens/IndiaMapScreen';
 import RegionHubScreen from '../features/regionHub/screens/RegionHubScreen';
 import FactDetailScreen from '../features/facts/screens/FactDetailScreen';
@@ -147,6 +148,7 @@ export default function AppNavigator() {
             <Stack.Screen name="Wallet" component={WalletScreen} />
             <Stack.Screen name="IndiaMap" component={IndiaMapScreen} />
             <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
+            <Stack.Screen name="Activity" component={ActivityScreen} />
             <Stack.Screen name="RegionHub" component={RegionHubScreen} />
             <Stack.Screen name="HappeningList" component={HappeningListScreen} />
             <Stack.Screen name="RegionSection" component={RegionSectionListScreen} />

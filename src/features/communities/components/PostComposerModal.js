@@ -14,6 +14,7 @@ import Button from '../../../components/Button';
 import { useTheme } from '../../../hooks/useTheme';
 import { POST_FLAIRS } from '../../../data/communities';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
+import { WRITING_INPUT } from '../../../components/writingInput';
 
 /** Bottom sheet for writing a new post in a community. */
 export default function PostComposerModal({ visible, community, onClose, onSubmit }) {
@@ -55,6 +56,7 @@ export default function PostComposerModal({ visible, community, onClose, onSubmi
           </View>
 
           <TextInput
+            {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
             style={styles.titleInput}
             value={title}
             onChangeText={setTitle}
@@ -63,6 +65,7 @@ export default function PostComposerModal({ visible, community, onClose, onSubmi
             maxLength={120}
           />
           <TextInput
+            {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
             style={styles.bodyInput}
             value={body}
             onChangeText={setBody}

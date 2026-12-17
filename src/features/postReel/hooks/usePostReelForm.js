@@ -9,6 +9,11 @@ import { requestRatingCheck } from '../../ratings/components/RatingGate';
 import { goHome } from '../../../navigation/navigationRef';
 import { startReelUpload, canQueueUpload, MAX_WAITING } from '../uploadQueue';
 
+// Every tape is tagged 'mountain' for now (TripTape only lists Himachal /
+// Uttarakhand trips), so the user isn't asked to pick a category. The feed
+// still uses it for the tape's background colour.
+const imageType = 'mountain';
+
 // The R2 upload needs a server session; without one fall back to the legacy path.
 async function hasRealSession() {
   await tokenStore.load();
@@ -16,7 +21,7 @@ async function hasRealSession() {
 }
 
 /**
- * Owns the Post Reel form's state — media pick, caption/location, category
+ * Owns the Post Reel form's state — media pick, caption/location, sound on/off
  * — and submission.
  *
  * Two ways in:
@@ -40,7 +45,11 @@ export function usePostReelForm(navigation, initialBookingId) {
   const [caption, setCaption] = useState('');
   const [location, setLocation] = useState(initialBooking?.trip?.location || '');
   const [media, setMedia] = useState(null); // { uri, type, name }
-  const [imageType, setImageType] = useState('mountain');
+  // "Sound off" = the tape is posted without its audio. The same switch
+  // drives the preview card, the full Preview and the posted tape, so what
+  // they hear while posting is what everyone hears in the feed.
+  const [soundOn, setSoundOn] = useState(true);
+  const toggleSound = () => setSoundOn((on) => !on);
   const [loading, setLoading] = useState(false);
 
   // Only set when opened from a booked trip; the + button never links one.
@@ -125,6 +134,7 @@ export function usePostReelForm(navigation, initialBookingId) {
       caption,
       location,
       imageType,
+      muted: !soundOn, // the server strips the audio track when this is true
       bookingId: linkedBooking?.backendId || undefined,
     };
     const tripBooking = linkedBooking;
@@ -146,6 +156,7 @@ export function usePostReelForm(navigation, initialBookingId) {
           location,
           mediaUrl: backendReel.mediaUrl || media.uri,
           imageType,
+          muted: !soundOn,
           backendId: backendReel?._id || null,
         });
 
@@ -174,8 +185,8 @@ export function usePostReelForm(navigation, initialBookingId) {
     setLocation,
     media,
     handlePickMedia,
-    imageType,
-    setImageType,
+    soundOn,
+    toggleSound,
     linkedBooking,
     loading,
     loadingLabel: null,
