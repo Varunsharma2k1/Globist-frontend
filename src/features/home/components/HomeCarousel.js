@@ -6,7 +6,7 @@ import { CAROUSEL_SLIDES } from '../data/carouselSlides';
 import { SPACING } from '../../../theme';
 
 const AUTO_ADVANCE_MS = 2000; // lively: a new slide every 2 s
-const CARD_WIDTH_RATIO = 0.62; // of the screen width
+const CARD_WIDTH_RATIO = 0.57; // of the screen width (a touch smaller, so Question of the day fits)
 const CARD_ASPECT = 1.25; // height / width
 const GAP = 14;
 

@@ -10,6 +10,7 @@ import { getRegionSpot } from '../../../api/regionHub';
 import { useHubActions } from '../hooks/useHubActions';
 import HubSection from '../components/HubSection';
 import HappeningList from '../components/HappeningList';
+import SpotHighlights from '../components/SpotHighlights';
 import TapesRail from '../components/TapesRail';
 import PackageRow from '../components/PackageRow';
 import ItemSheet from '../components/ItemSheet';
@@ -46,7 +47,9 @@ export default function SpotScreen({ navigation, route }) {
   const items = data ? [...data.happening, ...data.dontMiss] : [];
   // Packages only where trips are live (older servers may still send them).
   const packages = data && LIVE_REGION_KEYS.includes(regionKey) ? data.packages : [];
-  const empty = data && !items.length && !data.tapes.length && !packages.length;
+  const highlights = data?.spot.highlights || [];
+  const empty =
+    data && !highlights.length && !items.length && !data.tapes.length && !packages.length;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -78,6 +81,11 @@ export default function SpotScreen({ navigation, route }) {
             ) : null}
             <Text style={[styles.region, { color: fg }]}>{data.region.name}</Text>
           </View>
+          {highlights.length ? (
+            <HubSection title="Top things to do">
+              <SpotHighlights items={highlights} />
+            </HubSection>
+          ) : null}
           {items.length ? (
             <HubSection title="Good to know">
               <HappeningList items={items} onOpen={setItem} regionKey={regionKey} />
@@ -117,7 +125,7 @@ const styles = StyleSheet.create({
     paddingTop: 120,
     overflow: 'hidden',
   },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(12,8,20,0.38)' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(12,8,20,0.5)' },
   blurb: { ...FONTS.body, fontSize: 15, lineHeight: 21, marginTop: SPACING.sm },
   region: { ...FONTS.semibold, fontSize: 12, marginTop: SPACING.md, opacity: 0.7 },
 });

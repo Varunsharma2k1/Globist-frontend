@@ -9,6 +9,9 @@ import { getQuestionOfDay, voteQuestion } from '../../../api/questionOfDay';
 export function useQuestionOfDay() {
   const [question, setQuestion] = useState(null);
   const [streak, setStreak] = useState({ count: 0, votedToday: false });
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const sending = useRef(false);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -19,7 +22,8 @@ export function useQuestionOfDay() {
         setQuestion(r.question);
         setStreak(r.streak);
       })
-      .catch(() => {}); // the card simply stays hidden
+      .catch((e) => console.warn('[qotd] load failed', e?.message)) // section stays hidden
+      .finally(() => alive.current && setLoading(false));
     return () => {
       alive.current = false;
     };
@@ -27,7 +31,9 @@ export function useQuestionOfDay() {
 
   const vote = useCallback(
     async (optionId) => {
-      if (!question || question.myVote) return;
+      if (!question || question.myVote || sending.current) return;
+      sending.current = true;
+      setFailed(false);
       const before = { question, streak };
       setQuestion({
         ...question,
@@ -44,18 +50,43 @@ export function useQuestionOfDay() {
       try {
         const r = await voteQuestion(question, optionId);
         if (!alive.current) return;
-        setQuestion((q) => ({ ...r.question, options: keepImages(r.question, q) }));
+        setQuestion((q) => ({
+          ...r.question,
+          commentCount: r.question.commentCount ?? q?.commentCount,
+          options: keepImages(r.question, q),
+        }));
         setStreak(r.streak);
       } catch {
         if (!alive.current) return;
         setQuestion(before.question);
         setStreak(before.streak);
+        setFailed(true);
+      } finally {
+        sending.current = false;
       }
     },
     [question, streak]
   );
 
-  return { question, streak, vote };
+  // Quiet re-read (e.g. back from the discussion). Skips the first focus and
+  // never overwrites a vote that's still being sent.
+  const seen = useRef(false);
+  const refresh = useCallback(() => {
+    if (!seen.current) {
+      seen.current = true;
+      return;
+    }
+    if (sending.current) return;
+    getQuestionOfDay()
+      .then((r) => {
+        if (!alive.current || sending.current) return;
+        setQuestion((q) => ({ ...r.question, options: keepImages(r.question, q) }));
+        setStreak(r.streak);
+      })
+      .catch(() => {});
+  }, []);
+
+  return { question, streak, loading, failed, vote, refresh };
 }
 
 // Keep the images already on screen so they don't flash on refresh.

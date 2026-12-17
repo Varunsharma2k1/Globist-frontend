@@ -7,12 +7,12 @@ import { FONTS, SPACING, RADIUS } from '../../../theme';
 import { tintFor, iconFor } from '../utils/hubStyle';
 import { itemImageFor } from '../utils/hubImages';
 
-/** "Happening now": weather, events and road status, as rows with a photo. */
+/** "Happening now": weather, events and road status, one card each with air between. */
 export default function HappeningList({ items, onOpen, regionKey }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surfaceMuted }]}>
-      {items.map((item, i) => {
+    <View style={styles.list}>
+      {items.map((item) => {
         const tint = tintFor(item.kind, colors.mode);
         const Icon = iconFor(item.kind);
         const photo = itemImageFor(item, regionKey);
@@ -21,7 +21,11 @@ export default function HappeningList({ items, onOpen, regionKey }) {
             key={item.slug}
             onPress={() => onOpen(item)}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              styles.card,
+              { backgroundColor: colors.surfaceMuted },
+              pressed && { opacity: 0.6 },
+            ]}
           >
             <View style={[styles.thumb, { backgroundColor: tint.bg }]}>
               {photo ? (
@@ -37,15 +41,7 @@ export default function HappeningList({ items, onOpen, regionKey }) {
                 <Icon size={12} color={tint.fg} strokeWidth={2.4} />
               </View>
             </View>
-            <View
-              style={[
-                styles.copy,
-                i < items.length - 1 && {
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                  borderBottomColor: colors.divider,
-                },
-              ]}
-            >
+            <View style={styles.copy}>
               <View style={styles.texts}>
                 <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
                   {item.title}
@@ -66,14 +62,19 @@ export default function HappeningList({ items, onOpen, regionKey }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: RADIUS.md, paddingLeft: SPACING.md - 2, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center' },
+  list: { gap: SPACING.sm + 2 },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: RADIUS.md,
+    padding: SPACING.sm + 2,
+    overflow: 'hidden',
+  },
   thumb: {
-    width: 54,
-    height: 54,
+    width: 56,
+    height: 56,
     borderRadius: 12,
     overflow: 'hidden',
-    marginVertical: 6, // a little air between rows
     marginRight: SPACING.md - 4,
   },
   badge: {
@@ -86,13 +87,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  copy: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: SPACING.md - 3,
-    paddingRight: SPACING.md - 2,
-  },
+  copy: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingRight: SPACING.xs },
   texts: { flex: 1, paddingRight: SPACING.sm },
   title: { ...FONTS.semibold, fontSize: 15, lineHeight: 20 },
   meta: { ...FONTS.body, fontSize: 13, marginTop: 2 },

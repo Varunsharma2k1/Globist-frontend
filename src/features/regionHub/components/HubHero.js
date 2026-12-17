@@ -92,13 +92,21 @@ export default function HubHero({ hub, scrollY, height }) {
   );
 }
 
+// Bright photos (snow, sky, sand) need a deep base for white text: the fade
+// starts above the middle and is near-solid behind the title and stats.
 const SCRIM = [
-  [0, 'rgba(10,6,18,0.45)'],
-  [0.18, 'rgba(10,6,18,0.12)'],
-  [0.42, 'rgba(10,6,18,0)'],
-  [0.68, 'rgba(10,6,18,0.35)'],
-  [1, 'rgba(10,6,18,0.82)'],
+  [0, 'rgba(10,6,18,0.5)'],
+  [0.18, 'rgba(10,6,18,0.15)'],
+  [0.36, 'rgba(10,6,18,0.08)'],
+  [0.56, 'rgba(10,6,18,0.45)'],
+  [0.78, 'rgba(10,6,18,0.78)'],
+  [1, 'rgba(10,6,18,0.92)'],
 ];
+const SHADOW = {
+  textShadowColor: 'rgba(0,0,0,0.45)',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 6,
+};
 
 const styles = StyleSheet.create({
   wrap: { overflow: 'hidden', backgroundColor: '#2B2238' },
@@ -114,18 +122,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: RADIUS.pill,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(10,6,18,0.55)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.35)',
+    borderColor: 'rgba(255,255,255,0.28)',
     marginBottom: SPACING.sm + 2,
   },
   chipText: { ...FONTS.semibold, fontSize: 13, color: '#FFFFFF' },
-  title: { color: '#FFFFFF', fontSize: 38, lineHeight: 44 },
-  tagline: { ...FONTS.body, fontSize: 15, color: 'rgba(255,255,255,0.9)', marginTop: 4 },
+  title: { color: '#FFFFFF', fontSize: 38, lineHeight: 44, ...SHADOW },
+  tagline: {
+    ...FONTS.body,
+    fontSize: 15,
+    color: 'rgba(255,255,255,0.92)',
+    marginTop: 4,
+    ...SHADOW,
+  },
   stats: {
     ...FONTS.semibold,
     fontSize: 13,
-    color: 'rgba(255,255,255,0.78)',
+    color: 'rgba(255,255,255,0.85)',
     marginTop: SPACING.sm,
+    ...SHADOW,
   },
 });

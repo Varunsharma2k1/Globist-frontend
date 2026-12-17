@@ -1,41 +1,57 @@
 import React from 'react';
-import { View, Text, ScrollView, Pressable, Share, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
-import { ChevronLeft, Share2, Play, ArrowRight } from 'lucide-react-native';
-import PressableScale from '../../../components/PressableScale';
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  Share,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
+import { ChevronLeft, Share2, ArrowRight } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { useTopInset } from '../../../hooks/useTopInset';
 import { FONTS } from '../../../theme';
 import { PAD, T } from '../../home/components/sections/layout';
 import FactCard from '../components/FactCard';
 import FactHero from '../components/FactHero';
+import { useLinkedFact } from '../hooks/useLinkedFact';
+import { factShareUrl } from '../../../api/placeFacts';
 
 /**
  * The full story behind a "Did you know?" fact: photo, headline, quick
- * facts, the story, then the place's tapes, its state's hub and the rest of
- * today's facts. Params: { facts, index } (today's list and which one).
+ * facts, the story, then its state's hub and the rest of today's facts.
+ * Params: { facts, index } from Home, or { factId } from a shared link.
  */
 export default function FactDetailScreen({ navigation, route }) {
   const { colors } = useTheme();
   const top = useTopInset();
-  const facts = route.params?.facts ?? [];
-  const index = route.params?.index ?? 0;
+  const { facts, index, loading, missing } = useLinkedFact(route.params);
   const fact = facts[index];
-  if (!fact) return null;
+  const back = () =>
+    navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MainTabs');
+  if (loading || missing) {
+    return (
+      <View style={[styles.flex, styles.center, { backgroundColor: colors.background }]}>
+        {loading ? (
+          <ActivityIndicator color={colors.textMuted} />
+        ) : (
+          <Pressable onPress={back} accessibilityRole="button" style={styles.missing}>
+            <Text style={[T.subtitle, { color: colors.textMuted }]}>
+              This fact isn’t available anymore. Go back
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  }
   const f = colors.feature;
   const others = facts.map((o, i) => ({ o, i })).filter(({ i }) => i !== index);
 
   const share = () =>
     Share.share({
-      message: `Did you know? ${fact.title} (${fact.place}). Found on TripTape.`,
+      message: `Did you know? ${fact.title} (${fact.place}). ${factShareUrl(fact.id)}`,
     }).catch(() => {});
-  // No per-place tape list exists yet, so this opens the state's tapes.
-  const openTapes = () =>
-    navigation.navigate('RegionSection', {
-      regionKey: fact.regionKey,
-      section: 'tapes',
-      title: `Tapes near ${fact.place}`,
-    });
   const openRegion = () =>
     navigation.navigate('RegionHub', { regionKey: fact.regionKey, name: fact.where });
 
@@ -45,7 +61,7 @@ export default function FactDetailScreen({ navigation, route }) {
         <View>
           <FactHero fact={fact} index={index} total={facts.length} />
           <View style={[styles.topBar, { top: top + 8 }]} pointerEvents="box-none">
-            <Circle onPress={() => navigation.goBack()} label="Back">
+            <Circle onPress={back} label="Back">
               <ChevronLeft size={22} color={f.text} strokeWidth={2.4} />
             </Circle>
             <Circle onPress={share} label="Share">
@@ -77,27 +93,6 @@ export default function FactDetailScreen({ navigation, route }) {
               {p}
             </Text>
           ))}
-
-          <PressableScale
-            onPress={openTapes}
-            scaleTo={0.98}
-            style={[styles.tapesCard, { backgroundColor: f.card }]}
-            accessibilityRole="button"
-            accessibilityLabel={`See ${fact.place} in tapes`}
-          >
-            <View style={[styles.tapesThumb, { backgroundColor: f.placeholder }]}>
-              {fact.image ? (
-                <Image source={fact.image} style={StyleSheet.absoluteFill} contentFit="cover" />
-              ) : null}
-            </View>
-            <View style={styles.flex}>
-              <Text style={[T.tileTitle, { color: f.text }]}>{`See ${fact.place} in tapes`}</Text>
-              <Text style={[T.tileSub, { color: f.muted }]}>Short videos from travellers</Text>
-            </View>
-            <View style={[styles.play, { backgroundColor: f.button }]}>
-              <Play size={16} color={f.buttonText} fill={f.buttonText} />
-            </View>
-          </PressableScale>
 
           <Pressable
             onPress={openRegion}
@@ -152,6 +147,8 @@ function Circle({ children, onPress, label }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  missing: { padding: PAD, minHeight: 44 },
   scroll: { paddingBottom: 40 },
   topBar: {
     position: 'absolute',
@@ -175,23 +172,6 @@ const styles = StyleSheet.create({
   quickValue: { ...FONTS.display, fontSize: 16, lineHeight: 21 },
   para: { ...FONTS.body, fontSize: 15.5, lineHeight: 24, marginBottom: 14 },
   lead: { ...FONTS.semibold, fontSize: 17, lineHeight: 25 },
-  tapesCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 20,
-    padding: 10,
-    marginTop: 8,
-  },
-  tapesThumb: { width: 56, height: 72, borderRadius: 12, overflow: 'hidden' },
-  play: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 4,
-  },
   secondary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -200,7 +180,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     borderWidth: 1,
-    marginTop: 12,
+    marginTop: 8,
   },
   more: { marginTop: 28 },
   moreTitle: { paddingHorizontal: PAD, marginBottom: 10 },
