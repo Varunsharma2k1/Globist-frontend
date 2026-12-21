@@ -45,7 +45,9 @@ export default function TripDetailScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   // `referral` is only present when the user arrived from a reel's Book
   // button; it's passed through untouched so Booking can attribute it.
-  const { tripId, referral } = route.params || {};
+  // `date`: from a community "Join my trip" post: that departure is picked in
+  // advance when they tap Book (they can still choose another).
+  const { tripId, referral, date: joinDate } = route.params || {};
   const { trip: item, loading, error, retry } = useTripDetail(tripId);
   const [pickedOccupancy, setPickedOccupancy] = useState(null);
   const { requireAuth } = useRequireAuth(navigation);
@@ -94,7 +96,7 @@ export default function TripDetailScreen({ route, navigation }) {
       trip: item,
       referral,
       occupancy,
-      date: typeof date === 'string' ? date : null,
+      date: typeof date === 'string' ? date : joinDate || null,
     };
     if (requireAuth({ name: 'Booking', params })) navigation.navigate('Booking', params);
   };

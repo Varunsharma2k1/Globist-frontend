@@ -13,7 +13,63 @@ export const COMMUNITY_CATEGORIES = [
   'Photography',
 ];
 
-export const POST_FLAIRS = ['Question', 'Trek Report', 'Photo', 'Tips', 'Hidden gem', 'Meet-up'];
+/**
+ * The kinds of post (the server checks the same list). Communities are for
+ * trip planning, so each kind asks for the details it needs (see PostComposerModal).
+ *   tone: which colors.pastel the type's chip uses.
+ */
+export const POST_TYPES = [
+  {
+    id: 'question',
+    label: 'Question',
+    plural: 'Questions',
+    hint: 'Ask people who have been there',
+    titlePlaceholder: 'e.g. Is Kedarkantha doable in late March?',
+    tone: 'mountain',
+  },
+  {
+    id: 'buddy',
+    // "Join my trip": always a TripTape trip and date, so finding company
+    // leads to a booking (server: communities.joinTrip.js).
+    label: 'Join my trip',
+    plural: 'Trips to join',
+    hint: 'Going on a TripTape trip? Find people to book it with you',
+    titlePlaceholder: 'e.g. Looking for 2 riders',
+    tone: 'peach',
+  },
+  {
+    // Retired: road and weather news is asked as a Question now. Kept so
+    // older Conditions posts still show their chip and place; not offered
+    // when writing a post or in the feed's filter.
+    id: 'conditions',
+    retired: true,
+    label: 'Conditions',
+    plural: 'Conditions',
+    hint: 'Roads, weather, snow: right now. Disappears after 72 hours.',
+    titlePlaceholder: 'e.g. Road to Chandratal closed today',
+    tone: 'desert',
+  },
+  {
+    id: 'report',
+    label: 'Trip report',
+    plural: 'Reports',
+    hint: 'How your trip went, for the next person',
+    titlePlaceholder: 'e.g. Kedarkantha in 6 days: my honest breakdown',
+    tone: 'beach',
+  },
+];
+/** The kinds you can pick when writing a post (and filter the feed by). */
+export const NEW_POST_TYPES = POST_TYPES.filter((t) => !t.retired);
+export const getPostType = (id) => POST_TYPES.find((t) => t.id === id) || POST_TYPES[0];
+
+/** Why someone reports a post or comment. `id` must match the server's list. */
+export const REPORT_REASONS = [
+  { id: 'fake', label: 'Fake or made up' },
+  { id: 'spam', label: 'Spam or ads' },
+  { id: 'unsafe', label: 'Unsafe or harmful advice' },
+  { id: 'wrong-info', label: 'Wrong or outdated info' },
+  { id: 'other', label: 'Something else' },
+];
 
 export const COMMUNITIES = [
   {

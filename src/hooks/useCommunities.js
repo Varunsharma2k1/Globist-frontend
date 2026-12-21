@@ -3,7 +3,6 @@ import { Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useRequireAuth } from './useRequireAuth';
 import { CommunitiesContext } from '../context/CommunitiesContext';
-import { COMMUNITY_POSTS } from '../data/communityPosts';
 import { getCommunity } from '../data/communities';
 
 /** Raw communities state + actions (join, vote, post, comment, load). */
@@ -14,11 +13,12 @@ export const useCommunities = () => {
 };
 
 /**
- * Read helpers: server posts (shared by everyone) merged with the app's
- * starter posts, live member counts, and the viewer's votes.
+ * Read helpers: posts from the server (starter posts included: they are
+ * seeded there, see globist-backend communities.starter.js), live member
+ * counts, and the viewer's votes.
  */
 export const useCommunityData = () => {
-  const { joined, stats, posts, details, localVotes } = useCommunities();
+  const { joined, stats, posts, details, reported, pinned, info } = useCommunities();
 
   return useMemo(() => {
     const isJoined = (id) => joined.includes(id);
@@ -26,13 +26,19 @@ export const useCommunityData = () => {
     const memberCount = (community) => stats[community.id]?.members || 0;
     const onlineCount = (community) => stats[community.id]?.online || 0;
 
-    const starter = (post) => ({
+    // Things you reported are out of your sight (posts, and comments inside a post).
+    const reportedPosts = new Set(reported.posts);
+    const reportedComments = new Set(reported.comments);
+    const notReported = (post) => !reportedPosts.has(post.id);
+    const keepComments = (post) => (post.comments || []).filter((c) => !reportedComments.has(c.id));
+
+    const fromServer = (post) => ({
       ...post,
-      userVote: localVotes[post.id] || 0,
-      score: post.score + (localVotes[post.id] || 0),
+      userVote: post.serverVote,
+      comments: keepComments(post),
     });
-    const fromServer = (post) => ({ ...post, userVote: post.serverVote });
-    const serverList = (communityId) => (posts[communityId] || []).map(fromServer);
+    const serverList = (communityId) =>
+      (posts[communityId] || []).filter(notReported).map(fromServer);
 
     return {
       joinedCommunities: joined.map(getCommunity).filter(Boolean),
@@ -40,29 +46,32 @@ export const useCommunityData = () => {
       memberCount,
       onlineCount,
       getPostById: (id) => {
+        if (reportedPosts.has(id)) return null;
         if (details[id]) return fromServer(details[id]);
         const s = Object.values(posts)
           .flat()
           .find((p) => p.id === id);
-        if (s) return fromServer(s);
-        const p = COMMUNITY_POSTS.find((x) => x.id === id);
-        return p ? starter(p) : null;
+        return s ? fromServer(s) : null;
       },
       getPostsFor: (communityId, sort = 'hot') => {
-        const list = [
-          ...serverList(communityId),
-          ...COMMUNITY_POSTS.filter((p) => p.communityId === communityId).map(starter),
-        ];
+        const list = serverList(communityId);
         const age = (p) => (p.createdAt ? (Date.now() - p.createdAt) / 3600000 : p.hoursAgo);
         const sorters = {
           hot: (a, b) => b.score / Math.pow(age(b) + 2, 1.2) - a.score / Math.pow(age(a) + 2, 1.2),
           new: (a, b) => age(a) - age(b),
           top: (a, b) => b.score - a.score,
         };
-        return list.sort(sorters[sort] || sorters.hot);
+        // Pinned posts first (whatever the sort), then the rest.
+        const pins = (pinned[communityId] || []).filter(notReported).map(fromServer);
+        const pinIds = new Set(pins.map((p) => p.id));
+        const rest = list.filter((p) => !pinIds.has(p.id) && !p.pinned);
+        return [...pins, ...rest.sort(sorters[sort] || sorters.hot)];
       },
+      // { rules, joined, isModerator, banned } once loaded (loadInfo), else null
+      communityInfo: (communityId) => info[communityId] || null,
+      isModerator: (communityId) => Boolean(info[communityId]?.isModerator),
     };
-  }, [joined, stats, posts, details, localVotes]);
+  }, [joined, stats, posts, details, reported, pinned, info]);
 };
 
 /**
@@ -95,6 +104,28 @@ export const useCommunityActions = () => {
       vote: guard(ctx.vote),
       addPost: guard(ctx.addPost),
       addComment: guard(ctx.addComment),
+      deletePost: guard(ctx.deletePost),
+      deleteComment: guard(ctx.deleteComment),
+      reportPost: guard(ctx.reportPost),
+      reportComment: guard(ctx.reportComment),
+      requestToJoin: guard(ctx.requestToJoin),
+      acceptAnswer: guard(ctx.acceptAnswer),
+      pinPost: guard(ctx.pinPost),
+      banUser: guard(ctx.banUser),
     };
-  }, [ctx.toggleJoin, ctx.vote, ctx.addPost, ctx.addComment, requireAuth]);
+  }, [
+    ctx.toggleJoin,
+    ctx.vote,
+    ctx.addPost,
+    ctx.addComment,
+    ctx.deletePost,
+    ctx.deleteComment,
+    ctx.reportPost,
+    ctx.reportComment,
+    ctx.requestToJoin,
+    ctx.acceptAnswer,
+    ctx.pinPost,
+    ctx.banUser,
+    requireAuth,
+  ]);
 };

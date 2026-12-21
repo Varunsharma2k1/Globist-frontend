@@ -5,41 +5,38 @@ import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 import { compact } from '../utils/format';
 
-/** Reddit-style up / down vote pill. `vote` is 1, -1 or 0. */
+/**
+ * Reddit-style up / down vote pill. `vote` is 1, -1 or 0.
+ *
+ * Arrows and score are plain black on a light background and white on a
+ * dark one. Your vote shows as a filled arrow; an outline means not voted.
+ */
 export default function VotePill({ score, vote, onVote }) {
-  const { colors } = useTheme();
+  const { colors, resolvedScheme } = useTheme();
+  const fg = resolvedScheme === 'dark' ? '#FFFFFF' : '#000000';
   const up = vote === 1;
   const down = vote === -1;
-  const accent = up ? colors.success : down ? colors.error : colors.text;
 
   return (
     <View style={[styles.pill, { backgroundColor: colors.surfaceMuted }]}>
       <Pressable
-        onPress={() => {
-          onVote(1);
-        }}
+        onPress={() => onVote(1)}
         hitSlop={6}
-        accessibilityLabel="Upvote"
+        accessibilityRole="button"
+        accessibilityLabel={up ? 'Remove upvote' : 'Upvote'}
+        accessibilityState={{ selected: up }}
       >
-        <ArrowBigUp
-          size={22}
-          color={up ? colors.success : colors.textMuted}
-          fill={up ? colors.success : 'none'}
-        />
+        <ArrowBigUp size={22} color={fg} fill={up ? fg : 'none'} />
       </Pressable>
-      <Text style={[styles.score, { color: accent }]}>{compact(score)}</Text>
+      <Text style={[styles.score, { color: fg }]}>{compact(score)}</Text>
       <Pressable
-        onPress={() => {
-          onVote(-1);
-        }}
+        onPress={() => onVote(-1)}
         hitSlop={6}
-        accessibilityLabel="Downvote"
+        accessibilityRole="button"
+        accessibilityLabel={down ? 'Remove downvote' : 'Downvote'}
+        accessibilityState={{ selected: down }}
       >
-        <ArrowBigDown
-          size={22}
-          color={down ? colors.error : colors.textMuted}
-          fill={down ? colors.error : 'none'}
-        />
+        <ArrowBigDown size={22} color={fg} fill={down ? fg : 'none'} />
       </Pressable>
     </View>
   );

@@ -31,7 +31,9 @@ import AgencyTripEditorScreen from '../features/agency/screens/AgencyTripEditorS
 import AgencyBookingsScreen from '../features/agency/screens/AgencyBookingsScreen';
 import CommunitiesScreen from '../features/communities/screens/CommunitiesScreen';
 import CommunityDetailScreen from '../features/communities/screens/CommunityDetailScreen';
+import PostReplyScreen from '../features/communities/screens/PostReplyScreen';
 import PostDetailScreen from '../features/communities/screens/PostDetailScreen';
+import ModQueueScreen from '../features/communities/screens/ModQueueScreen';
 import PaymentHistoryScreen from '../features/agency/screens/PaymentHistoryScreen';
 import InvoiceScreen from '../features/agency/screens/InvoiceScreen';
 import WalletScreen from '../features/wallet/screens/WalletScreen';
@@ -68,6 +70,8 @@ const SHEET = {
   presentation: Platform.OS === 'ios' ? 'modal' : 'card',
   animation: 'slide_from_bottom',
 };
+// Writing a reply: rises like a sheet but covers the whole screen (Twitter-style).
+const REPLY = { presentation: 'card', animation: 'slide_from_bottom' };
 // Full-screen media fades in, like opening a photo.
 const MEDIA = { animation: 'fade', animationDuration: 220 };
 
@@ -131,6 +135,13 @@ export default function AppNavigator() {
             <Stack.Screen name="Communities" component={CommunitiesScreen} />
             <Stack.Screen name="CommunityDetail" component={CommunityDetailScreen} />
             <Stack.Screen name="PostDetail" component={PostDetailScreen} />
+            <Stack.Screen name="ModQueue" component={ModQueueScreen} />
+            <Stack.Screen
+              name="PostReply"
+              component={PostReplyScreen}
+              // Full screen, rising from the bottom like a compose screen.
+              options={reduceMotion ? undefined : REPLY}
+            />
             <Stack.Screen name="MyReels" component={MyReelsScreen} />
             <Stack.Screen
               name="ReelViewer"

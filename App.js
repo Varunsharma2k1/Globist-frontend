@@ -23,7 +23,9 @@ import { usePushTaps } from './src/navigation/pushTaps';
 import RatingGate from './src/features/ratings/components/RatingGate';
 import UploadProgressBanner from './src/features/postReel/components/UploadProgressBanner';
 import { PortalHost } from './src/components/Portal';
+import { ConfirmDialogHost } from './src/components/ConfirmDialog';
 import { useAndroidNavBar } from './src/hooks/useAndroidNavBar';
+import { useRootBackground } from './src/hooks/useRootBackground';
 import { prepareHome } from './src/launch/prepareHome';
 import { loadFonts } from './src/theme/typography';
 import { configureVideoCache } from './src/features/reels/videoCache';
@@ -39,6 +41,7 @@ startUploadNotifications(); // "Posting your tape" in the status bar (see postRe
 function AppContent() {
   const { colors, resolvedScheme } = useTheme();
   useAndroidNavBar(); // keep Android's gesture bar / back-home buttons visible
+  useRootBackground(colors.background); // no white flicker under screens when going back
   useDeepLinks(); // triptape://plans/join/<token>, /plans/<id>, /regions/<key>
   usePushTaps(); // tapping a push opens Chats or the Activity screen
   const { settings } = useSettings();
@@ -67,6 +70,8 @@ function AppContent() {
         <RatingGate />
         {/* Sheets drawn over every screen in the app's own window (see components/Portal). */}
         <PortalHost />
+        {/* "Are you sure?" dialogs in the app's own look (components/ConfirmDialog). */}
+        <ConfirmDialogHost />
         {/* Posting a tape? Its upload progress, on top of every screen. */}
         <UploadProgressBanner />
       </NavigationContainer>

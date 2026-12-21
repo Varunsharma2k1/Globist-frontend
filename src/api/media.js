@@ -146,24 +146,20 @@ export async function uploadAvatar(asset) {
   return target.publicUrl;
 }
 
-const TRIP_PHOTO_WIDTH = 1600; // sharp on any phone, ~200–400 KB as JPEG
-const TRIP_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+const PHOTO_WIDTH = 1600; // sharp on any phone, ~200–400 KB as JPEG
+const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 
 /**
- * A photo for one of the agency's trips: resized, uploaded straight to R2
- * with a size-locked presigned URL. Returns the URL to save on the trip.
- * @param {{ uri: string, mimeType?: string }} asset - picked image
+ * Shrinks a picked photo on the phone, then uploads it straight to R2 with a
+ * size-locked presigned URL from `endpoint`. Returns its public URL.
  */
-export async function uploadTripPhoto(asset) {
-  const file = await shrinkImage(asset, TRIP_PHOTO_WIDTH);
+async function uploadPhoto(asset, endpoint) {
+  const file = await shrinkImage(asset, PHOTO_WIDTH);
   const { size } = await getInfoAsync(file.uri);
-  if (!AVATAR_TYPES.includes(file.contentType) || size > TRIP_PHOTO_MAX_BYTES) {
+  if (!AVATAR_TYPES.includes(file.contentType) || size > PHOTO_MAX_BYTES) {
     throw new Error('Pick JPEG or PNG photos under 8 MB.');
   }
-  const { data: target } = await client.post('/media/trip-photo-upload-url', {
-    contentType: file.contentType,
-    size,
-  });
+  const { data: target } = await client.post(endpoint, { contentType: file.contentType, size });
   const res = await uploadAsync(absoluteMediaUrl(target.uploadUrl), file.uri, {
     httpMethod: 'PUT',
     uploadType: FileSystemUploadType.BINARY_CONTENT,
@@ -172,3 +168,9 @@ export async function uploadTripPhoto(asset) {
   if (res.status < 200 || res.status >= 300) throw new Error(`Upload failed (${res.status})`);
   return target.publicUrl;
 }
+
+/** A photo for one of the agency's trips. Returns the URL to save on the trip. */
+export const uploadTripPhoto = (asset) => uploadPhoto(asset, '/media/trip-photo-upload-url');
+
+/** A photo for a community post (up to 4). Returns the URL to send with the post. */
+export const uploadPostPhoto = (asset) => uploadPhoto(asset, '/media/post-photo-upload-url');

@@ -22,8 +22,13 @@ import {
   useCommunityData,
 } from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
-import { getCommunity, COMMUNITIES } from '../../../data/communities';
+import { getCommunity, getPostType, COMMUNITIES } from '../../../data/communities';
 import CommunityMiniCard from '../components/CommunityMiniCard';
+import TypeFilter from '../components/TypeFilter';
+import RulesCard from '../components/RulesCard';
+import { useOpenReply } from '../useOpenReply';
+import { confirmDialog } from '../../../components/ConfirmDialog';
+import { getCanPost } from '../../../api/communities';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 
 /** A community's page, Reddit-style: banner, join, sort tabs and the post feed. */
@@ -32,17 +37,18 @@ export default function CommunityDetailScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { toggleJoin, addPost } = useCommunityActions();
-  const { isJoined, memberCount, onlineCount, getPostsFor } = useCommunityData();
-  const { loadPosts, loadMorePosts, postsHasMore } = useCommunities();
+  const { isJoined, memberCount, onlineCount, getPostsFor, communityInfo } = useCommunityData();
+  const { loadPosts, loadMorePosts, postsHasMore, loadInfo } = useCommunities();
   const communityId = community?.id;
-  // Fresh posts from everyone while this page is open (every 15 s).
+  // Fresh posts each time this page opens, and on pull-to-refresh. No timer:
+  // reloading every few seconds would cost a request per open page all the
+  // time, for changes (votes, "has booked"…) nobody is waiting on.
   useFocusEffect(
     useCallback(() => {
-      if (!communityId) return undefined;
+      if (!communityId) return;
       loadPosts(communityId);
-      const t = setInterval(() => loadPosts(communityId), 15000);
-      return () => clearInterval(t);
-    }, [communityId, loadPosts])
+      loadInfo(communityId); // rules, and whether you moderate / are banned here
+    }, [communityId, loadPosts, loadInfo])
   );
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
@@ -51,6 +57,7 @@ export default function CommunityDetailScreen({ navigation, route }) {
     setRefreshing(false);
   };
   const [sort, setSortState] = useState('hot');
+  const [typeFilter, setTypeFilter] = useState(null); // a post type id, or null = All
   const listRef = useRef(null);
   // Animate the reorder so switching Hot / New / Top is visible.
   const setSort = (next) => {
@@ -60,25 +67,44 @@ export default function CommunityDetailScreen({ navigation, route }) {
     setSortState(next);
   };
   const [composing, setComposing] = useState(false);
+  const openReply = useOpenReply();
   const styles = getStyles(colors);
 
   if (!community) return <View style={styles.container} />;
 
   const joined = isJoined(community.id);
-  const posts = getPostsFor(community.id, sort);
+  const posts = getPostsFor(community.id, sort).filter((p) => !typeFilter || p.type === typeFilter);
+
+  /**
+   * Ask the server first (new accounts wait 3 days, or post a tape; newer
+   * accounts get 3 posts a day), so nobody writes a whole post only to have
+   * it refused. Offline? Open anyway: the server still checks on send.
+   */
+  const openComposer = async () => {
+    try {
+      const check = await getCanPost(community.id);
+      if (!check.canPost) {
+        Alert.alert("You can't post here yet", check.reason);
+        return;
+      }
+    } catch (e) {
+      if (e?.response?.status === 401) return; // not signed in: the sign-in screen is showing
+    }
+    setComposing(true);
+  };
 
   const startPost = () => {
-    if (joined) return setComposing(true);
-    Alert.alert(`Join c/${community.handle}?`, 'Join this community to share your own posts.', [
-      { text: 'Not now', style: 'cancel' },
-      {
-        text: 'Join & post',
-        onPress: async () => {
-          await toggleJoin(community.id);
-          setComposing(true);
-        },
-      },
-    ]);
+    if (joined) return openComposer();
+    confirmDialog({
+      title: `Join c/${community.handle}?`,
+      message: 'Join this community to share your own posts.',
+      confirmLabel: 'Join & post',
+      cancelLabel: 'Not now',
+    }).then(async (ok) => {
+      if (!ok) return;
+      await toggleJoin(community.id);
+      openComposer();
+    });
   };
 
   return (
@@ -88,16 +114,23 @@ export default function CommunityDetailScreen({ navigation, route }) {
         data={posts}
         keyExtractor={(p) => p.id}
         ListHeaderComponent={
-          <CommunityHeader
-            community={community}
-            joined={joined}
-            members={memberCount(community)}
-            online={onlineCount(community)}
-            sort={sort}
-            onSort={setSort}
-            onBack={() => navigation.goBack()}
-            onToggleJoin={() => toggleJoin(community.id)}
-          />
+          <>
+            <CommunityHeader
+              community={community}
+              joined={joined}
+              members={memberCount(community)}
+              online={onlineCount(community)}
+              sort={sort}
+              onSort={setSort}
+              onBack={() => navigation.goBack()}
+              onToggleJoin={() => toggleJoin(community.id)}
+            />
+            <RulesCard
+              info={communityInfo(communityId)}
+              onOpenQueue={() => navigation.navigate('ModQueue', { communityId })}
+            />
+            <TypeFilter value={typeFilter} onChange={setTypeFilter} />
+          </>
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}
@@ -113,11 +146,16 @@ export default function CommunityDetailScreen({ navigation, route }) {
               post={item}
               community={community}
               onPress={() => navigation.navigate('PostDetail', { postId: item.id })}
+              onComment={() => openReply(item)}
             />
           </View>
         )}
         ListEmptyComponent={
-          <Text style={styles.empty}>No posts yet. Be the first to share something.</Text>
+          <Text style={styles.empty}>
+            {typeFilter
+              ? `No ${getPostType(typeFilter).plural.toLowerCase()} yet.`
+              : 'No posts yet. Be the first to share something.'}
+          </Text>
         }
         // Never a dead end: after the last post, other communities to explore.
         ListFooterComponent={
@@ -162,8 +200,13 @@ export default function CommunityDetailScreen({ navigation, route }) {
         onClose={() => setComposing(false)}
         onSubmit={async (draft) => {
           const post = await addPost(community.id, draft);
-          // A brand-new post would sink under the popular ones in Hot; show it first.
-          if (post) setSort('new');
+          if (post) {
+            // A brand-new post would sink under the popular ones in Hot; show it first,
+            // and make sure a type filter isn't hiding it.
+            setSort('new');
+            setTypeFilter(null);
+          }
+          return post; // the composer closes only once the post is saved
         }}
       />
     </View>

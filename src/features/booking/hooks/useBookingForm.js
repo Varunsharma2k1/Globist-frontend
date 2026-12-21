@@ -30,8 +30,9 @@ const isServerTrip = (t) => /^[a-f0-9]{24}$/.test(String(t?._id || ''));
  * (1 point = ₹1) towards the total; only the rest is "paid".
  *
  * @param {Object} trip - the trip being booked (from route params)
- * @param {Object} [referral] - reel attribution from route params (see
- *   buildReferral in features/reels/utils); absent for direct bookings
+ * @param {Object} [referral] - who sent them, from route params: a reel
+ *   (buildReferral in features/reels/utils) or a community "Join my trip"
+ *   post ({ referredBy, creatorHandle, communityPostId }); absent for direct bookings
  * @param {string} [initialOccupancy] - room sharing picked on the trip page
  * @param {string} [initialDate] - 'YYYY-MM-DD' batch tapped on the trip page
  */
@@ -94,6 +95,9 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
               startDate: date,
               paymentMethod: 'upi',
               referredBy: referral?.referredBy,
+              // From a community "Join my trip" post: the server checks it
+              // matches this trip and date, then counts the join.
+              communityPostId: referral?.communityPostId,
             }).catch((err) => {
               serverError = err;
               return null;

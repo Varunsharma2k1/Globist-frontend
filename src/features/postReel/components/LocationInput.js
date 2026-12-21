@@ -36,8 +36,19 @@ const answers = new Map();
  *
  * Suggestions come from GET /api/places/suggest (see api/places.js). If
  * the request fails (offline), the box simply works without suggestions.
+ *
+ * Also used by a community's "Join my trip" post: `label` and `placeholder`
+ * change the words, and `onPick(place)` runs when a suggestion is tapped.
  */
-export default function LocationInput({ value, onChangeText, onFocus, onBlur }) {
+export default function LocationInput({
+  value,
+  onChangeText,
+  onFocus,
+  onBlur,
+  onPick,
+  label = 'Destination / Location',
+  placeholder = 'Search a place, e.g. Manali',
+}) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
 
@@ -89,6 +100,7 @@ export default function LocationInput({ value, onChangeText, onFocus, onBlur }) 
     setPicked(true);
     setSuggestions([]);
     Keyboard.dismiss();
+    onPick?.(place);
   };
 
   // Don't suggest exactly what's already in the box.
@@ -100,10 +112,10 @@ export default function LocationInput({ value, onChangeText, onFocus, onBlur }) 
   return (
     <View style={styles.wrap}>
       <Input
-        label="Destination / Location"
+        label={label}
         value={value}
         onChangeText={handleChange}
-        placeholder="Search a place, e.g. Manali"
+        placeholder={placeholder}
         // Place names: no autocorrect ("Manali" must not become "Manila").
         autoCorrect={false}
         autoCapitalize="words"

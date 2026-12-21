@@ -6,6 +6,8 @@ import { STORAGE_KEYS } from '../config';
 import { useAuth } from '../hooks/useAuth';
 import * as api from '../api/communities';
 import { appendPage, refreshFirstPage } from '../utils/pagedList';
+import { STARTER_POST_IMAGES } from '../data/starterPostImages';
+import { absoluteMediaUrl } from '../utils/mediaUrl';
 
 /**
  * Communities, shared through the server (MongoDB): which communities you
@@ -20,7 +22,8 @@ import { appendPage, refreshFirstPage } from '../utils/pagedList';
  */
 export const CommunitiesContext = createContext();
 
-const isServerId = (id) => /^[a-f0-9]{24}$/.test(String(id));
+// Real posts have a Mongo id; the built-in sample posts don't (they can't take comments).
+export const isServerId = (id) => /^[a-f0-9]{24}$/.test(String(id));
 const hoursSince = (iso) => Math.max(0, (Date.now() - new Date(iso).getTime()) / 3600000);
 const handleOf = (u) =>
   (u?.username || u?.name || 'traveller')
@@ -36,16 +39,38 @@ const toComment = (c) => ({
   text: c.text,
   likes: 0,
   isMine: Boolean(c.isMine),
+  // 'visible', or 'hidden' (reported a lot: only its author sees it, "under review")
+  status: c.status || 'visible',
+  // ['been-there'] (completed a booked trip in this region) and/or ['operator'] (an agency)
+  authorBadges: c.authorBadges || [],
+  authorId: c.user?._id ? String(c.user._id) : null, // for a moderator's "Ban"
 });
 
 const toPost = (p) => ({
   id: String(p._id),
+  // Starter posts: their photo ships with the app (data/starterPostImages).
+  image: STARTER_POST_IMAGES[p.starterKey] || null,
+  // Photos the author added (up to 4): full URLs on the CDN.
+  photos: (p.photos || []).map(absoluteMediaUrl),
   communityId: p.community,
   handle: handleOf(p.user),
   author: p.user,
   hoursAgo: hoursSince(p.createdAt),
   createdAt: new Date(p.createdAt).getTime(),
   flair: p.flair,
+  // 'question' | 'buddy' | 'conditions' | 'report' (data/communities POST_TYPES)
+  type: p.type || 'question',
+  place: p.place || '', // buddy, conditions
+  // buddy ("Join my trip"): { trip, tripName, startDate, endDate, booked,
+  // joined, bookedByMe } (older posts: no trip, maybe a budget), or null
+  buddy: p.buddy || null,
+  expiresAt: p.expiresAt || null, // buddy, conditions: leaves the feed after this
+  acceptedComment: p.acceptedComment ? String(p.acceptedComment) : null, // question: best answer
+  // report: { kind: 'booking' | 'tape', label, reel } — what proves the trip happened
+  proof: p.proof || null,
+  authorBadges: p.authorBadges || [], // see toComment
+  authorId: p.user?._id ? String(p.user._id) : null, // for a moderator's "Ban"
+  pinned: Boolean(p.pinned), // a moderator pinned it to the top
   title: p.title,
   body: p.body,
   score: p.score,
@@ -55,11 +80,16 @@ const toPost = (p) => ({
   // Where the next page of comments starts (null = all loaded).
   commentsCursor: p.commentsNextCursor || null,
   isMine: Boolean(p.isMine),
+  status: p.status || 'visible', // see toComment
   fromServer: true,
 });
 
 // The cursor that points at a comment: "<createdAt>_<id>" (server: shared/cursor.js).
 const commentCursor = (c) => (c?.createdAt ? `${c.createdAt}_${c.id}` : undefined);
+
+// "Not found" from the server: already hidden or deleted. For a report
+// that's fine: it is out of sight either way.
+const isNotFound = (e) => e?.response?.status === 404;
 
 class NeedsSignIn extends Error {}
 
@@ -79,14 +109,23 @@ export const CommunitiesProvider = ({ children }) => {
   const detailsRef = useRef(details);
   detailsRef.current = details;
   const [localVotes, setLocalVotes] = useState({}); // starter posts only
+  // What you reported on this phone: hidden from YOU straight away (the
+  // server only hides it from everyone after several reports).
+  const [reported, setReported] = useState({ posts: [], comments: [] });
+  const [pinned, setPinned] = useState({}); // communityId -> [pinned server posts]
+  const [info, setInfo] = useState({}); // communityId -> { rules, joined, isModerator, banned }
   const localLoaded = useRef(false);
 
-  // Starter-post votes (device only).
+  // Starter-post votes and your reports (device only).
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEYS.COMMUNITIES)
       .then((raw) => {
         const saved = raw ? JSON.parse(raw) : {};
         setLocalVotes(saved.votes || {});
+        setReported({
+          posts: saved.reported?.posts || [],
+          comments: saved.reported?.comments || [],
+        });
       })
       .catch(() => {})
       .finally(() => {
@@ -95,11 +134,12 @@ export const CommunitiesProvider = ({ children }) => {
   }, []);
   useEffect(() => {
     if (localLoaded.current) {
-      AsyncStorage.setItem(STORAGE_KEYS.COMMUNITIES, JSON.stringify({ votes: localVotes })).catch(
-        () => {}
-      );
+      AsyncStorage.setItem(
+        STORAGE_KEYS.COMMUNITIES,
+        JSON.stringify({ votes: localVotes, reported })
+      ).catch(() => {});
     }
-  }, [localVotes]);
+  }, [localVotes, reported]);
 
   // Save the joined list whenever it changes (server refresh, join, leave),
   // once the server's list is in, so an empty list never overwrites it.
@@ -147,16 +187,18 @@ export const CommunitiesProvider = ({ children }) => {
     setDetails({});
   }, [refreshMembership]);
 
-  // Keep members / online fresh while the app is open.
+  // Members / online counts: loaded when the app starts (refreshMembership)
+  // and after you join or leave. No timer (it cost a request every 30 s for
+  // every open app); instead, once each time the app comes back on screen.
   useEffect(() => {
-    const t = setInterval(() => {
-      if (AppState.currentState === 'active')
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active')
         api
           .getCommunityStats()
           .then(setStats)
           .catch(() => {});
-    }, 30000);
-    return () => clearInterval(t);
+    });
+    return () => sub.remove();
   }, []);
 
   // ── Posts, paged with a cursor (20 at a time, newest first) ──
@@ -174,6 +216,8 @@ export const CommunitiesProvider = ({ children }) => {
   const loadPosts = useCallback(async (communityId) => {
     try {
       const page = await api.getCommunityPostsPage(communityId);
+      // The first page also lists the pinned posts, shown on top (useCommunityData).
+      if (page.pinned) setPinned((m) => ({ ...m, [communityId]: page.pinned.map(toPost) }));
       const p = pagingFor(communityId);
       const loadedMore = p.pagesLoaded > 1;
       setPosts((prev) => ({
@@ -356,9 +400,10 @@ export const CommunitiesProvider = ({ children }) => {
   );
 
   const addPost = useCallback(
-    async (communityId, { title, body, flair }) => {
+    // draft: { type, title, body, place?, buddy?, proof?, photos? } from PostComposerModal
+    async (communityId, draft) => {
       requireSignIn();
-      const post = toPost(await api.createCommunityPost(communityId, { title, body, flair }));
+      const post = toPost(await api.createCommunityPost(communityId, draft));
       setPosts((prev) => ({ ...prev, [communityId]: [post, ...(prev[communityId] || [])] }));
       return post;
     },
@@ -381,8 +426,151 @@ export const CommunitiesProvider = ({ children }) => {
         if (d && d.comments.some((x) => x.id === c.id)) return prev;
         return d ? { ...prev, [postId]: { ...d, comments: [...d.comments, c] } } : prev;
       });
+      return c; // the saved comment (the reply screen closes once it has it)
     },
     [patchPost, requireSignIn]
+  );
+
+  // ── Community info and moderation ──
+
+  /** Fetch { rules, joined, isModerator, banned } for a community (on open). */
+  const loadInfo = useCallback(async (communityId) => {
+    try {
+      const data = await api.getCommunityInfo(communityId);
+      setInfo((m) => ({ ...m, [communityId]: data }));
+    } catch {
+      // offline: keep what we have
+    }
+  }, []);
+
+  /** Moderators: pin (true) or unpin (false) a post, then refresh the feed. */
+  const pinPost = useCallback(
+    async (communityId, postId, pinned) => {
+      requireSignIn();
+      await api.pinCommunityPost(postId, pinned);
+      patchPost(postId, () => ({ pinned }));
+      await loadPosts(communityId);
+      return true;
+    },
+    [requireSignIn, patchPost, loadPosts]
+  );
+
+  /** Moderators: ban (true) or unban (false) someone in a community. */
+  const banUser = useCallback(
+    async (communityId, userId, banned) => {
+      requireSignIn();
+      await api.setCommunityBan(communityId, userId, banned);
+      return true;
+    },
+    [requireSignIn]
+  );
+
+  // ── Buddy posts and questions ──
+
+  /**
+   * "Join my trip": message the author once you've booked the same trip and
+   * date (the server refuses before that). Returns the chat to open.
+   */
+  const requestToJoin = useCallback(
+    async (postId) => {
+      requireSignIn();
+      const { conversation } = await api.requestToJoinTrip(postId);
+      return conversation;
+    },
+    [requireSignIn]
+  );
+
+  /** The asker picks the best answer on their question (commentId), or clears it (null). */
+  const acceptAnswer = useCallback(
+    async (postId, commentId) => {
+      requireSignIn();
+      const res = await api.acceptCommunityAnswer(postId, commentId);
+      patchPost(postId, () => ({ acceptedComment: res.acceptedComment }));
+      return true;
+    },
+    [requireSignIn, patchPost]
+  );
+
+  // ── Delete and report ──
+
+  /** Take a post out of every list and the post page. */
+  const dropPost = useCallback((postId) => {
+    setPosts((prev) => {
+      const next = {};
+      for (const [k, list] of Object.entries(prev)) next[k] = list.filter((p) => p.id !== postId);
+      return next;
+    });
+    setDetails((prev) => {
+      if (!prev[postId]) return prev;
+      const next = { ...prev };
+      delete next[postId];
+      return next;
+    });
+  }, []);
+
+  /** Delete your own post. Returns true when done. */
+  const deletePost = useCallback(
+    async (postId) => {
+      requireSignIn();
+      await api.deleteCommunityPost(postId);
+      dropPost(postId);
+      return true;
+    },
+    [requireSignIn, dropPost]
+  );
+
+  /** Delete your own comment; the count drops if others could see it. */
+  const deleteComment = useCallback(
+    async (postId, commentId) => {
+      requireSignIn();
+      await api.deleteCommunityComment(commentId);
+      patchPost(postId, (p) => {
+        const gone = p.comments.find((c) => c.id === commentId);
+        const counted = gone && gone.status === 'visible';
+        return {
+          comments: p.comments.filter((c) => c.id !== commentId),
+          commentCount: counted ? Math.max(0, p.commentCount - 1) : p.commentCount,
+        };
+      });
+      return true;
+    },
+    [requireSignIn, patchPost]
+  );
+
+  /** Report a post. It disappears for you at once. Returns true when done. */
+  const reportPost = useCallback(
+    async (postId, reason) => {
+      requireSignIn();
+      // Starter posts live only in the app: just hide them for you.
+      if (isServerId(postId)) {
+        try {
+          await api.reportCommunityPost(postId, reason);
+        } catch (e) {
+          if (!isNotFound(e)) throw e;
+        }
+      }
+      setReported((r) => ({ ...r, posts: [...new Set([...r.posts, postId])] }));
+      return true;
+    },
+    [requireSignIn]
+  );
+
+  /** Report a comment. It disappears for you at once. Returns true when done. */
+  const reportComment = useCallback(
+    async (commentId, reason) => {
+      requireSignIn();
+      // Comments on starter posts live only in the app: just hide them for you.
+      if (isServerId(commentId)) {
+        try {
+          await api.reportCommunityComment(commentId, reason);
+        } catch (e) {
+          if (!isNotFound(e)) throw e;
+        }
+      }
+      setReported((r) => ({ ...r, comments: [...new Set([...r.comments, commentId])] }));
+      return true;
+    },
+    [requireSignIn]
   );
 
   const value = useMemo(
@@ -393,10 +581,22 @@ export const CommunitiesProvider = ({ children }) => {
       posts,
       details,
       localVotes,
+      reported,
       toggleJoin,
       vote,
       addPost,
       addComment,
+      deletePost,
+      deleteComment,
+      reportPost,
+      reportComment,
+      requestToJoin,
+      acceptAnswer,
+      pinned,
+      info,
+      loadInfo,
+      pinPost,
+      banUser,
       loadPosts,
       loadMorePosts,
       postsHasMore,
@@ -411,10 +611,22 @@ export const CommunitiesProvider = ({ children }) => {
       posts,
       details,
       localVotes,
+      reported,
       toggleJoin,
       vote,
       addPost,
       addComment,
+      deletePost,
+      deleteComment,
+      reportPost,
+      reportComment,
+      requestToJoin,
+      acceptAnswer,
+      pinned,
+      info,
+      loadInfo,
+      pinPost,
+      banUser,
       loadPosts,
       loadMorePosts,
       postsHasMore,

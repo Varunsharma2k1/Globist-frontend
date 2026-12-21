@@ -3,69 +3,70 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
-  TextInput,
   ScrollView,
   Pressable,
-  KeyboardAvoidingView,
-  Platform,
+  RefreshControl,
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Send } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import PostCard from '../components/PostCard';
 import CommentRow from '../components/CommentRow';
-import JoinButton from '../components/JoinButton';
-import {
-  useCommunities,
-  useCommunityActions,
-  useCommunityData,
-} from '../../../hooks/useCommunities';
+import Avatar from '../../../components/Avatar';
+import { useCommunities, useCommunityData } from '../../../hooks/useCommunities';
+import { useAuth } from '../../../hooks/useAuth';
+import { useOpenReply } from '../useOpenReply';
 import { useTheme } from '../../../hooks/useTheme';
 import { getCommunity } from '../../../data/communities';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
-import { WRITING_INPUT } from '../../../components/writingInput';
 
-/** A single post with its full text and comment thread, plus a comment box. */
+/**
+ * A single post with its full text and comment thread. Commenting happens on
+ * its own page (PostReply): the "Post your reply" bar at the bottom and the
+ * comment icon both open it.
+ */
 export default function PostDetailScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { toggleJoin, addComment } = useCommunityActions();
-  const { getPostById, isJoined } = useCommunityData();
+  const { getPostById } = useCommunityData();
+  const { user } = useAuth();
+  const openReply = useOpenReply();
   const { loadPost, loadMoreComments } = useCommunities();
   const postId = route.params?.postId;
+  // The post and its comments load each time this page opens, and on
+  // pull-to-refresh (no timer, see CommunityDetailScreen).
   useFocusEffect(
     useCallback(() => {
       loadPost(postId);
-      const t = setInterval(() => loadPost(postId), 15000);
-      return () => clearInterval(t);
     }, [postId, loadPost])
   );
-  const [text, setText] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadPost(postId);
+    setRefreshing(false);
+  };
   const styles = getStyles(colors);
 
   const post = getPostById(route.params?.postId);
   const community = post && getCommunity(post.communityId);
   if (!post || !community) return <View style={styles.container} />;
 
-  const joined = isJoined(community.id);
-  const send = () => {
-    if (!text.trim()) return;
-    const body = text.trim();
-    setText('');
-    addComment(post.id, body);
-  };
-
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={styles.container}>
       <Header title={`c/${community.handle}`} onBack={() => navigation.goBack()} />
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.textMuted}
+            colors={[colors.ink]}
+          />
+        }
         // Comments come 30 at a time: near the bottom → the next 30.
         onScroll={({ nativeEvent: e }) => {
           const fromBottom =
@@ -74,13 +75,28 @@ export default function PostDetailScreen({ navigation, route }) {
         }}
         scrollEventThrottle={100}
       >
-        <PostCard post={post} community={community} full />
+        <PostCard
+          post={post}
+          community={community}
+          full
+          onComment={() => openReply(post)}
+          // Deleted or reported from here: nothing left to show, so go back.
+          onRemoved={() => navigation.goBack()}
+        />
 
         <Text style={styles.commentsTitle}>
           Comments <Text style={styles.count}>{post.commentCount}</Text>
         </Text>
-        {post.comments.map((comment) => (
-          <CommentRow key={comment.id} comment={comment} />
+        {bestFirst(post).map((comment) => (
+          <CommentRow
+            key={comment.id}
+            comment={comment}
+            postId={post.id}
+            communityId={post.communityId}
+            isBest={comment.id === post.acceptedComment}
+            // The asker picks the best answer on their question (not their own comment).
+            canPickBest={post.isMine && post.type === 'question' && !comment.isMine}
+          />
         ))}
         {/* More comments to load: they come as you scroll (spinner). */}
         {post.commentsCursor ? (
@@ -88,36 +104,26 @@ export default function PostDetailScreen({ navigation, route }) {
         ) : null}
       </ScrollView>
 
+      {/* Looks like a text box; opens the reply page (keyboard there). */}
       <View style={[styles.bar, { paddingBottom: SPACING.sm + insets.bottom }]}>
-        {joined ? (
-          <>
-            <TextInput
-              {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
-              style={styles.input}
-              value={text}
-              onChangeText={setText}
-              placeholder="Add a comment"
-              placeholderTextColor={colors.textMuted}
-              onSubmitEditing={send}
-              returnKeyType="send"
-            />
-            <Pressable
-              style={[styles.send, !text.trim() && { opacity: 0.4 }]}
-              onPress={send}
-              accessibilityLabel="Send comment"
-            >
-              <Send size={18} color={colors.inkContrast} />
-            </Pressable>
-          </>
-        ) : (
-          <View style={styles.joinPrompt}>
-            <Text style={styles.joinText}>Join c/{community.handle} to comment</Text>
-            <JoinButton compact joined={false} onPress={() => toggleJoin(community.id)} />
-          </View>
-        )}
+        <Avatar uri={user?.avatar} size={32} />
+        <Pressable
+          style={styles.fakeInput}
+          onPress={() => openReply(post)}
+          accessibilityRole="button"
+          accessibilityLabel="Post your reply"
+        >
+          <Text style={styles.fakeInputText}>Post your reply</Text>
+        </Pressable>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
+}
+
+/** A question's best answer goes to the top; the rest stay oldest first. */
+function bestFirst(post) {
+  const best = post.comments.find((c) => c.id === post.acceptedComment);
+  return best ? [best, ...post.comments.filter((c) => c !== best)] : post.comments;
 }
 
 function getStyles(colors) {
@@ -157,31 +163,13 @@ function getStyles(colors) {
       borderTopColor: colors.divider,
       backgroundColor: colors.background,
     },
-    input: {
+    fakeInput: {
       flex: 1,
-      ...FONTS.body,
-      fontSize: 14,
-      color: colors.text,
       backgroundColor: colors.surfaceMuted,
       borderRadius: RADIUS.pill,
       paddingHorizontal: SPACING.md,
       paddingVertical: 11,
     },
-    send: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
-      backgroundColor: colors.ink,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    joinPrompt: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingVertical: 4,
-    },
-    joinText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.text },
+    fakeInputText: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
   });
 }

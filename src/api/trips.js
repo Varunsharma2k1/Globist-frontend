@@ -56,6 +56,7 @@ export const createBooking = async (bookingData) => {
     occupancy: bookingData.occupancy,
     paymentMethod: bookingData.paymentMethod,
     referredBy: bookingData.referredBy,
+    communityPostId: bookingData.communityPostId,
   });
   return normalizeBooking(response.data);
 };

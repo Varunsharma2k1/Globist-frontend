@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, Pressable, Share, Animated, StyleSheet } from 'react-native';
 import { ArrowLeft, Share2, Flame, Clock, Trophy } from 'lucide-react-native';
 import JoinButton from './JoinButton';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 import { compact, membersLabel } from '../utils/format';
@@ -13,7 +14,10 @@ const SORTS = [
   { key: 'top', label: 'Top', Icon: Trophy, hint: 'Most upvoted of all time' },
 ];
 
-/** Top of a community page: banner, name, stats, Join, about and the Hot / New / Top tabs. */
+/**
+ * Top of a community page: banner, avatar, name, stats, a full-width Join
+ * button, about, then the Hot / New / Top tabs.
+ */
 export default function CommunityHeader({
   community,
   joined,
@@ -27,6 +31,17 @@ export default function CommunityHeader({
   const topInset = useTopInset();
   const { colors } = useTheme();
   const styles = getStyles(colors);
+
+  // Joining is one tap. Leaving asks first: "Joined" is easy to tap by
+  // mistake, and leaving drops the community from your Inbox.
+  const onPressJoin = () => {
+    if (!joined) return onToggleJoin();
+    confirmDialog({
+      title: `Leave ${community.name}?`,
+      message: "You'll stop seeing it in your Inbox.",
+      confirmLabel: 'Leave',
+    }).then((ok) => ok && onToggleJoin());
+  };
 
   return (
     <View>
@@ -52,12 +67,7 @@ export default function CommunityHeader({
       </View>
 
       <View style={styles.info}>
-        <View style={styles.titleRow}>
-          <Image source={community.cover} style={styles.avatar} />
-          <View style={styles.joinWrap}>
-            <JoinButton joined={joined} onPress={onToggleJoin} />
-          </View>
-        </View>
+        <Image source={community.cover} style={styles.avatar} />
         <Text style={styles.name}>{community.name}</Text>
         <Text style={styles.stats}>
           c/{community.handle} · <Text style={styles.statsStrong}>{membersLabel(members)}</Text>
@@ -68,6 +78,10 @@ export default function CommunityHeader({
             </>
           ) : null}
         </Text>
+        {/* Below the banner, full width: easy to find and to tap. */}
+        <View style={styles.joinRow}>
+          <JoinButton joined={joined} onPress={onPressJoin} block />
+        </View>
         <Text style={styles.about} numberOfLines={3}>
           {community.about}
         </Text>
@@ -175,13 +189,8 @@ function getStyles(colors) {
       maxWidth: LAYOUT.contentMaxWidth,
       alignSelf: 'center',
     },
-    titleRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-      marginTop: -32,
-    },
     avatar: {
+      marginTop: -32, // overlaps the banner's bottom edge
       width: 64,
       height: 64,
       borderRadius: 18,
@@ -189,7 +198,7 @@ function getStyles(colors) {
       borderColor: colors.background,
       backgroundColor: colors.surfaceMuted,
     },
-    joinWrap: { paddingBottom: 4 },
+    joinRow: { marginTop: SPACING.md },
     name: {
       ...FONTS.bold,
       fontSize: 28,
