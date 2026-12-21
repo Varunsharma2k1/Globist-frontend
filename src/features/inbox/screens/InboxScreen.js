@@ -1,60 +1,92 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
-import FadeIn from '../../../components/FadeIn';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import Button from '../../../components/Button';
-import { useCommunityData } from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
-import { SPACING, LAYOUT, FONTS } from '../../../theme';
 import { useChat } from '../../../hooks/useChat';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { useInboxBadge } from '../../../hooks/useInboxBadge';
+import { useReducedMotion } from '../../../theme/apple';
 import InboxHeader from '../components/InboxHeader';
-import ChatRow from '../components/ChatRow';
-import * as messageCache from '../../chat/messageCache';
-import CommunityRow from '../components/CommunityRow';
+import { ChatsPage, CommunitiesPage } from '../components/InboxPages';
 import { DEFAULT_TAB, TABS } from '../data/inboxData';
 
 /**
  * InboxScreen Component
  *
- * Two switchable sections: Chats (opens by default) and Communities.
+ * Two top-level tabs, Chats (opens by default) and Communities. Switch by
+ * tapping a tab or by swiping left/right: the pages sit side by side in a
+ * horizontal pager (a paging ScrollView), one screen wide each.
+ *
  * Activity (likes, follows, comments, trip updates) has its own screen,
  * opened from the bell at the top right, like Instagram's heart.
  */
-// What guests see on each tab (nothing personal is shown until sign-in).
-const GUEST_COPY = {
-  chat: {
-    title: 'No chats',
-    body: 'Sign in to chat with creators and agencies about your next trip.',
-  },
-  communities: {
-    title: 'No communities',
-    body: 'Sign in to join travel clubs and see their posts.',
-  },
-};
-
-// Start loading the next page this close (px) to the bottom, so it's
-// usually there before you reach it.
-const LOAD_MORE_WITHIN_PX = 600;
+const indexOf = (key) =>
+  Math.max(
+    0,
+    TABS.findIndex((t) => t.key === key)
+  );
 
 export default function InboxScreen() {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const navigation = useNavigation();
-  const { joinedCommunities } = useCommunityData();
   const route = useRoute();
-  const [tab, setTab] = useState(DEFAULT_TAB);
   const chat = useChat();
   const { isSignedIn, requireAuth } = useRequireAuth(navigation);
-  // Unread Activity count, shown on the bell.
-  const { activity: unreadActivity } = useInboxBadge();
+  const { activity: unreadActivity } = useInboxBadge(); // count on the bell
+  const reduceMotion = useReducedMotion();
+
+  const [tab, setTab] = useState(DEFAULT_TAB);
+  // Page width = the pager's own width (the screen's, until it's measured).
+  const { width: screenWidth } = useWindowDimensions();
+  const [pageWidth, setPageWidth] = useState(screenWidth);
+
+  // How far the pager has scrolled, in pages (0 = Chats, 1 = Communities).
+  // Updated on the UI thread every frame, so the tab underline follows
+  // your finger while you swipe.
+  const progress = useSharedValue(indexOf(DEFAULT_TAB));
+  const onPagerScroll = useAnimatedScrollHandler((e) => {
+    if (pageWidth > 0) progress.value = e.contentOffset.x / pageWidth;
+  });
+
+  // Move the pager to a tab (tap on a tab, nav icon, link).
+  const pagerRef = useRef(null);
+  const goToTab = useCallback(
+    (key, animated = true) => {
+      setTab(key);
+      pagerRef.current?.scrollTo({
+        x: indexOf(key) * pageWidth,
+        animated: animated && !reduceMotion,
+      });
+    },
+    [pageWidth, reduceMotion]
+  );
+
+  // A swipe settled on a page: that page's tab is now the active one.
+  const onSwipeEnd = (e) => {
+    const index = Math.round(e.nativeEvent.contentOffset.x / pageWidth);
+    const key = TABS[index]?.key;
+    if (key && key !== tab) setTab(key);
+  };
+
+  // Pager measured (first layout, rotation, resize): put the current tab
+  // in view. Also covers a tab asked for before the pager had a size, which
+  // some phones ignore.
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const onPagerLayout = (e) => {
+    const width = e.nativeEvent.layout.width;
+    setPageWidth(width);
+    pagerRef.current?.scrollTo({ x: indexOf(tabRef.current) * width, animated: false });
+    progress.value = indexOf(tabRef.current);
+  };
 
   // Tapping the Inbox icon in the nav bar always lands on Chats, whatever
   // tab you left it on, so the screen behaves the same every time.
-  React.useEffect(
-    () => navigation.addListener('tabPress', () => setTab(DEFAULT_TAB)),
-    [navigation]
+  useEffect(
+    () => navigation.addListener('tabPress', () => goToTab(DEFAULT_TAB, false)),
+    [navigation, goToTab]
   );
 
   // Opening the Inbox with a tab in mind (e.g. a chat push opens Chats):
@@ -62,113 +94,42 @@ export default function InboxScreen() {
   // open, so the same tab can be asked for twice.
   const askedTab = route.params?.tab;
   const askedAt = route.params?.at;
-  React.useEffect(() => {
-    if (askedTab && TABS.some((t) => t.key === askedTab)) setTab(askedTab);
+  useEffect(() => {
+    if (askedTab && TABS.some((t) => t.key === askedTab)) goToTab(askedTab, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askedTab, askedAt]);
 
-  // Paging (cursor pages, 30 at a time): scrolled near the bottom of Chats →
-  // load the next page. Communities lists only the few you've joined, so it
-  // has nothing to page.
-  const onScroll = ({ nativeEvent: e }) => {
-    const fromBottom = e.contentSize.height - (e.contentOffset.y + e.layoutMeasurement.height);
-    if (isSignedIn && tab === 'chat' && fromBottom <= LOAD_MORE_WITHIN_PX) {
-      chat.loadMoreConversations();
-    }
-  };
-  const loadingMore = tab === 'chat' && chat.loadingMoreConversations;
-
   const unreadCountFor = (key) => (isSignedIn && key === 'chat' ? chat.unreadTotal : 0);
+  const onSignIn = () => requireAuth({ name: 'MainTabs' });
+
   return (
     <View style={styles.container}>
       <InboxHeader
         activeTab={tab}
-        onChangeTab={setTab}
+        onChangeTab={(key) => goToTab(key)}
         unreadCountFor={unreadCountFor}
+        progress={progress}
         unreadActivity={unreadActivity}
         onPressActivity={() => navigation.navigate('Activity')}
       />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        onScroll={onScroll}
-        scrollEventThrottle={100} // ~10 checks a second is plenty
+      <Animated.ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled // stops on whole pages only
+        showsHorizontalScrollIndicator={false}
+        bounces={false} // no rubber-band past Chats or Communities
+        overScrollMode="never"
+        directionalLockEnabled // a mostly-vertical drag scrolls the list, not the pager
+        onScroll={onPagerScroll}
+        scrollEventThrottle={16} // every frame, for a smooth underline
+        onMomentumScrollEnd={onSwipeEnd}
+        onLayout={onPagerLayout}
+        style={styles.pager}
       >
-        {/* Switching tabs fades the new tab's content in.
-            The gap lives here (not on the ScrollView) because the rows are
-            FadeIn's children — gap only spaces out direct children. */}
-        <FadeIn key={tab} style={styles.list}>
-          {!isSignedIn && (
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>{GUEST_COPY[tab].title}</Text>
-              <Text style={styles.emptyBody}>{GUEST_COPY[tab].body}</Text>
-              <Button
-                title="Sign in"
-                onPress={() => requireAuth({ name: 'MainTabs' })}
-                style={{ marginTop: SPACING.md, alignSelf: 'stretch' }}
-              />
-            </View>
-          )}
-
-          {tab === 'chat' && isSignedIn && chat.conversations.length === 0 && (
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>
-                {chat.loading ? 'Loading chats…' : chat.error || 'No chats yet'}
-              </Text>
-              {!chat.loading && (
-                <Text style={styles.emptyBody}>
-                  Tap Message on a creator or agency profile to start a conversation.
-                </Text>
-              )}
-            </View>
-          )}
-
-          {tab === 'chat' &&
-            isSignedIn &&
-            chat.conversations.map((c) => (
-              <ChatRow
-                key={c._id}
-                chat={c}
-                myId={chat.userId}
-                typing={chat.typing[c._id]}
-                online={c.other?._id && chat.online[String(c.other._id)]}
-                // Finger down: start loading its messages if they aren't
-                // saved yet (older chats), so they're on the way already.
-                onPressIn={() => !messageCache.getCached(c._id) && messageCache.prefetch(c._id)}
-                onPress={() => navigation.navigate('ChatThread', { conversation: c })}
-              />
-            ))}
-
-          {isSignedIn && tab === 'communities' && (
-            <>
-              {joinedCommunities.length === 0 && (
-                <View style={styles.empty}>
-                  <Text style={styles.emptyTitle}>No communities yet</Text>
-                  <Text style={styles.emptyBody}>
-                    Join travel clubs to see their posts and chat with people heading where you are.
-                  </Text>
-                </View>
-              )}
-              {joinedCommunities.map((g) => (
-                <CommunityRow
-                  key={g.id}
-                  community={g}
-                  onPress={() => navigation.navigate('CommunityDetail', { communityId: g.id })}
-                />
-              ))}
-              <Button
-                title="Discover Communities"
-                variant={joinedCommunities.length ? 'outline' : 'primary'}
-                onPress={() => navigation.navigate('Communities')}
-                style={{ marginTop: SPACING.sm }}
-              />
-            </>
-          )}
-        </FadeIn>
-        {/* Next page on its way (or more to come). */}
-        {isSignedIn && (loadingMore || (tab === 'chat' && chat.hasMoreConversations)) && (
-          <ActivityIndicator style={{ marginVertical: SPACING.lg }} color={colors.textMuted} />
-        )}
-      </ScrollView>
+        <ChatsPage width={pageWidth} isSignedIn={isSignedIn} onSignIn={onSignIn} />
+        <CommunitiesPage width={pageWidth} isSignedIn={isSignedIn} onSignIn={onSignIn} />
+      </Animated.ScrollView>
     </View>
   );
 }
@@ -179,28 +140,6 @@ function getStyles(colors) {
       flex: 1,
       backgroundColor: colors.background,
     },
-    empty: { alignItems: 'center', paddingVertical: SPACING.xl, paddingHorizontal: SPACING.lg },
-    emptyTitle: {
-      fontSize: 18,
-      lineHeight: 23,
-      color: colors.ink,
-      marginBottom: SPACING.xs,
-      ...FONTS.heading,
-    },
-    emptyBody: {
-      fontSize: 14,
-      color: colors.textMuted,
-      textAlign: 'center',
-      lineHeight: 20,
-      ...FONTS.body,
-    },
-    content: {
-      padding: SPACING.md,
-      width: '100%',
-      maxWidth: LAYOUT.contentMaxWidth,
-      alignSelf: 'center',
-    },
-    // Space between each row card (Chats, Communities).
-    list: { gap: SPACING.sm + 4 },
+    pager: { flex: 1 },
   });
 }
