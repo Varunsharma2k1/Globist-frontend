@@ -133,6 +133,17 @@ export default function ChatThreadScreen({ route, navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Put the latest page (newest-first) on screen, keeping bubbles still
+  // sending/failed, except ones the server already has (same clientId):
+  // those are in `latest` now, and keeping both would show them twice.
+  const showLatest = useCallback((latest) => {
+    setMessages((prev) => {
+      const saved = new Set(latest.map((m) => m.clientId).filter(Boolean));
+      const pending = prev.filter((m) => m.status && !saved.has(m.clientId));
+      return [...pending, ...latest];
+    });
+  }, []);
+
   const loadLatest = useCallback(async () => {
     if (!conversationId) return;
     try {
@@ -143,23 +154,18 @@ export default function ChatThreadScreen({ route, navigation }) {
         await running;
         const saved = messageCache.getCached(conversationId);
         if (saved) {
-          setMessages((prev) => [...prev.filter((m) => m.status), ...saved.messages]);
+          showLatest(saved.messages);
           setHasMore(saved.hasMore);
           return;
         }
       }
       const res = await getMessages(conversationId, { limit: PAGE });
-      setMessages((prev) => {
-        const pending = prev.filter((m) => m.status);
-        const fetched = res.messages.slice().reverse();
-        const ids = new Set(fetched.map((m) => m.clientId).filter(Boolean));
-        return [...pending.filter((p) => !ids.has(p.clientId)), ...fetched];
-      });
+      showLatest(res.messages.slice().reverse()); // server sends oldest-first
       setHasMore(res.hasMore);
     } finally {
       setLoading(false);
     }
-  }, [conversationId]);
+  }, [conversationId, showLatest]);
 
   useEffect(() => {
     loadLatest();

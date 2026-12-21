@@ -141,16 +141,32 @@ export function ChatProvider({ children }) {
     }
     let cancelled = false;
     let socket;
+    // The chat list is loaded when the socket connects (see 'connect'
+    // below). Loading it before that as well meant downloading it twice
+    // at every app start. If the socket is slow or can't connect at all,
+    // this timer loads it over plain REST so the inbox isn't left empty.
+    if (!fromServer.current) setLoading(true);
+    const fallbackTimer = setTimeout(() => {
+      if (!cancelled && !socket?.connected) refresh();
+    }, 3000);
 
     (async () => {
       const token = await tokenStore.getAccessToken();
-      if (cancelled || !token) return;
+      if (cancelled) return;
+      if (!token) {
+        clearTimeout(fallbackTimer); // not signed in properly: nothing to load
+        setLoading(false);
+        return;
+      }
       socket = createChatSocket(tokenStore.getAccessToken);
       socketRef.current = socket;
 
       socket.on('connect', () => {
         setConnected(true);
-        // Catch up on anything missed while disconnected.
+        clearTimeout(fallbackTimer);
+        // First connect: load the list. Reconnect: catch up on anything
+        // missed while disconnected. (Done after the socket is live, so no
+        // message can slip in between the download and the live updates.)
         refresh();
         plansRef.current.forEach((id) => socket.emit('plan:subscribe', { planId: id }, () => {}));
         emit({ type: 'reconnect' });
@@ -204,10 +220,9 @@ export function ChatProvider({ children }) {
       );
     })();
 
-    refresh();
-
     return () => {
       cancelled = true;
+      clearTimeout(fallbackTimer);
       if (socket) {
         socket.removeAllListeners();
         socket.disconnect();
