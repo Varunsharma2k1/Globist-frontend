@@ -6,7 +6,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useTopInset } from '../hooks/useTopInset';
 import PressableScale from './PressableScale';
 
-export default function Header({ title, onBack, rightElement, onPressTitle }) {
+export default function Header({ title, onBack, rightElement, onPressTitle, titleA11yLabel }) {
   const topInset = useTopInset();
   const { colors } = useTheme();
   return (
@@ -41,7 +41,7 @@ export default function Header({ title, onBack, rightElement, onPressTitle }) {
           style={styles.titleBtn}
           activeOpacity={0.6}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${title}'s profile`}
+          accessibilityLabel={titleA11yLabel || `Open ${title}'s profile`}
         >
           <Text style={[styles.title, { color: colors.ink }]} numberOfLines={1}>
             {title}

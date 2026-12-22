@@ -347,34 +347,62 @@ export default function ChatThreadScreen({ route, navigation }) {
     />
   );
 
-  const isOnline = other?._id && online[String(other._id)];
-  const subtitle = typing[conversationId]
-    ? 'typing…'
-    : isOnline
-      ? 'online'
-      : !connected
-        ? 'connecting…'
-        : null;
-
   const title = other?.name || params.title || 'Chat';
 
-  // Tap the name -> their profile (agency page for agency chats).
+  // Group chats: how many are in it. The server's chat list sends the count;
+  // otherwise count the names we looked up from the plan.
+  let memberCount = live?.members || conversation?.members || 0;
+  if (!memberCount) memberCount = Object.keys(memberNames).length;
+
+  // Group chats: tapping the name opens Group info (members, invite, leave).
+  const openGroupInfo =
+    isGroup && groupPlanId
+      ? () =>
+          navigation.push('GroupInfo', {
+            planId: groupPlanId,
+            title,
+            memberCount: memberCount || undefined,
+          })
+      : undefined;
+
+  const isOnline = other?._id && online[String(other._id)];
+  let subtitle = null;
+  if (typing[conversationId]) subtitle = 'typing…';
+  else if (isGroup && memberCount) {
+    subtitle = `${memberCount} ${memberCount === 1 ? 'member' : 'members'} · tap for group info`;
+  } else if (isGroup && openGroupInfo) subtitle = 'Tap for group info';
+  else if (isOnline) subtitle = 'online';
+  else if (!connected) subtitle = 'connecting…';
+
+  // Tap the name -> their profile (agency page for agency chats), or
+  // Group info for a group chat.
   const agencyRef = live?.agency || conversation?.agency;
   const openProfile = agencyRef?._id
     ? () => navigation.push('AgencyProfile', { agency: agencyRef })
     : other?._id
       ? () => openPerson(other)
       : undefined;
+  const onPressTitle = isGroup ? openGroupInfo : openProfile;
 
   return (
     <View style={styles.container}>
       <Header
         title={title}
         onBack={() => navigation.goBack()}
-        onPressTitle={openProfile}
+        onPressTitle={onPressTitle}
+        titleA11yLabel={isGroup ? `Open group info for ${title}` : undefined}
         rightElement={other?.isVerified ? <BadgeCheck size={18} color={colors.verified} /> : null}
       />
-      {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+      {subtitle ? (
+        // In a group chat the line under the name opens Group info too.
+        <Text
+          style={styles.subtitle}
+          onPress={isGroup ? openGroupInfo : undefined}
+          suppressHighlighting
+        >
+          {subtitle}
+        </Text>
+      ) : null}
 
       {startError ? (
         <View style={styles.center}>
