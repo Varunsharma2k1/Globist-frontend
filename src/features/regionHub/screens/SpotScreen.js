@@ -13,7 +13,6 @@ import HappeningList from '../components/HappeningList';
 import SpotHighlights from '../components/SpotHighlights';
 import TapesRail from '../components/TapesRail';
 import PackageRow from '../components/PackageRow';
-import ItemSheet from '../components/ItemSheet';
 import EmptyNote from '../components/EmptyNote';
 import { HubError } from '../components/HubSkeleton';
 import { spotTint } from '../utils/hubStyle';
@@ -27,7 +26,6 @@ export default function SpotScreen({ navigation, route }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  const [item, setItem] = useState(null);
   const actions = useHubActions(navigation, data?.region || { key: regionKey });
 
   useEffect(() => {
@@ -88,7 +86,7 @@ export default function SpotScreen({ navigation, route }) {
           ) : null}
           {items.length ? (
             <HubSection title="Good to know">
-              <HappeningList items={items} onOpen={setItem} regionKey={regionKey} />
+              <HappeningList items={items} onOpen={actions.openItem} regionKey={regionKey} />
             </HubSection>
           ) : null}
           {data.tapes.length ? (
@@ -108,7 +106,6 @@ export default function SpotScreen({ navigation, route }) {
           ) : null}
         </ScrollView>
       )}
-      <ItemSheet item={item} regionKey={regionKey} onClose={() => setItem(null)} />
     </View>
   );
 }

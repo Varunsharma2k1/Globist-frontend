@@ -4,19 +4,24 @@ import { Image } from 'expo-image';
 import PressableScale from '../../../../components/PressableScale';
 import { useTheme } from '../../../../hooks/useTheme';
 import { tintFor, iconFor } from '../../../regionHub/utils/hubStyle';
+import { cardTag, isLiveTag } from '../../../happening/utils/openHappening';
 import { coverFor } from './HappeningCard';
 import { LiveDot } from './motion';
 import { T, TITLE_SCALE } from './layout';
 
 const THUMB = 84;
 
-/** One row in the "Happening now" list: photo thumb, time tag, title, place. */
+/**
+ * One row in the "Happening now" list and "More in <state>": photo thumb,
+ * kind + when, title, its one-line summary and place.
+ */
 export default function HappeningRow({ item, onPress }) {
   const { colors } = useTheme();
   const f = colors.feature;
   const tint = tintFor(item.kind, colors.mode);
   const Icon = iconFor(item.kind);
-  const live = item.tag?.startsWith('LIVE');
+  const live = isLiveTag(item);
+  const tag = cardTag(item);
   const where = [item.place, item.state].filter(Boolean).join(', ');
   return (
     <PressableScale
@@ -24,7 +29,7 @@ export default function HappeningRow({ item, onPress }) {
       scaleTo={0.98}
       style={styles.row}
       accessibilityRole="button"
-      accessibilityLabel={`${item.title}, ${where}. ${item.tag}`}
+      accessibilityLabel={`${item.title}, ${where}. ${tag}`}
     >
       <View style={[styles.thumb, { backgroundColor: f.placeholder }]}>
         <Image
@@ -41,9 +46,7 @@ export default function HappeningRow({ item, onPress }) {
       <View style={styles.copy}>
         <View style={styles.tagRow}>
           {live ? <LiveDot color={f.live} size={6} /> : null}
-          <Text style={[T.tag, { color: live ? colors.success : colors.textMuted }]}>
-            {item.tag}
-          </Text>
+          <Text style={[T.tag, { color: live ? colors.ink : colors.textMuted }]}>{tag}</Text>
         </View>
         <Text
           style={[T.eventTitle, { color: colors.heading }]}
@@ -52,6 +55,11 @@ export default function HappeningRow({ item, onPress }) {
         >
           {item.title}
         </Text>
+        {item.meta ? (
+          <Text style={[T.meta, { color: colors.text }]} numberOfLines={2}>
+            {item.meta}
+          </Text>
+        ) : null}
         {where ? (
           <Text style={[T.meta, { color: colors.textMuted }]} numberOfLines={1}>
             {where}

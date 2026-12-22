@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { createPlan, getMyPlans } from '../../../api/plans';
 import { sharePlanInvite } from '../../plans/sharePlanInvite';
+import { openHappening } from '../../happening/utils/openHappening';
 
 /**
  * Every tap on Home. Things that need an account go through `requireAuth`,
@@ -42,8 +43,8 @@ export function useHomeActions(navigation, home) {
       searchTrips: () => navigation.navigate('TripSearch'),
       tripsTo: (place) => navigation.navigate('TripSearch', { query: place }),
       explore: () => navigation.navigate('ExploreTab'),
-      happening: (item) =>
-        navigation.navigate('RegionHub', { regionKey: item.regionKey, itemSlug: item.id }),
+      // A Happening now card: its own page (dates, trips to book, tips).
+      happening: (item) => openHappening(navigation, item),
       // Question of the day: a place's tapes. No per-place tape list exists
       // yet, so this opens its state's tapes.
       regionTapes: (option) =>

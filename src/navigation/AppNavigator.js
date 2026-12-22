@@ -44,6 +44,7 @@ import RegionHubScreen from '../features/regionHub/screens/RegionHubScreen';
 import FactDetailScreen from '../features/facts/screens/FactDetailScreen';
 import QuestionDiscussionScreen from '../features/home/discussion/QuestionDiscussionScreen';
 import HappeningListScreen from '../features/home/screens/HappeningListScreen';
+import HappeningDetailScreen from '../features/happening/screens/HappeningDetailScreen';
 import RegionSectionListScreen from '../features/regionHub/screens/RegionSectionListScreen';
 import SpotScreen from '../features/regionHub/screens/SpotScreen';
 import MatchedTripsScreen from '../features/planner/screens/MatchedTripsScreen';
@@ -163,6 +164,7 @@ export default function AppNavigator() {
             <Stack.Screen name="Activity" component={ActivityScreen} />
             <Stack.Screen name="RegionHub" component={RegionHubScreen} />
             <Stack.Screen name="HappeningList" component={HappeningListScreen} />
+            <Stack.Screen name="HappeningDetail" component={HappeningDetailScreen} />
             <Stack.Screen name="RegionSection" component={RegionSectionListScreen} />
             <Stack.Screen name="RegionSpot" component={SpotScreen} />
             <Stack.Screen name="MatchedTrips" component={MatchedTripsScreen} />

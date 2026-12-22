@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { View, RefreshControl, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useTheme } from '../../../hooks/useTheme';
@@ -9,7 +9,6 @@ import HubHero from '../components/HubHero';
 import HubHeaderBar from '../components/HubHeaderBar';
 import HubBody from '../components/HubBody';
 import HubSkeleton, { HubError } from '../components/HubSkeleton';
-import ItemSheet from '../components/ItemSheet';
 import PlanCTA, { PLAN_CTA_SPACE } from '../components/PlanCTA';
 import PlannerSheet from '../../planner/components/PlannerSheet';
 import { isLiveHub } from '../utils/hubStyle';
@@ -21,9 +20,10 @@ import { isLiveHub } from '../utils/hubStyle';
  * are live. Every Indian state has one.
  *
  * Params: { regionKey, name? } (name paints the header before data lands).
+ * Tapping a happening or don't-miss item opens its own page (HappeningDetail).
  */
 export default function RegionHubScreen({ navigation, route }) {
-  const { regionKey, name: initialName, itemSlug } = route.params || {};
+  const { regionKey, name: initialName } = route.params || {};
   const { colors } = useTheme();
   const topInset = useTopInset();
   const { height: screenH } = useWindowDimensions();
@@ -31,31 +31,12 @@ export default function RegionHubScreen({ navigation, route }) {
 
   const { data: hub, loading, error, refreshing, refresh, retry } = useRegionHub(regionKey);
   const actions = useHubActions(navigation, hub?.region || { key: regionKey, name: initialName });
-  const [item, setItem] = useState(null);
-  // Opened from Home's "Happening now": show that item's sheet once it loads.
-  const openedItem = useRef(false);
-  useEffect(() => {
-    if (!hub || !itemSlug || openedItem.current) return;
-    openedItem.current = true;
-    const found = [...(hub.happening || []), ...(hub.dontMiss || [])].find(
-      (i) => i.slug === itemSlug
-    );
-    if (found) setItem(found);
-  }, [hub, itemSlug]);
   const [planning, setPlanning] = useState(false);
 
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
   });
-
-  const openSpotFromSheet = useCallback(
-    (spotKey) => {
-      setItem(null);
-      actions.openSpot(spotKey);
-    },
-    [actions]
-  );
 
   const title = hub?.region.name || initialName || '';
 
@@ -91,7 +72,7 @@ export default function RegionHubScreen({ navigation, route }) {
           ) : (
             <>
               <HubHero hub={hub} scrollY={scrollY} height={heroHeight} />
-              <HubBody hub={hub} actions={actions} onOpenItem={setItem} />
+              <HubBody hub={hub} actions={actions} onOpenItem={actions.openItem} />
             </>
           )}
         </Animated.ScrollView>
@@ -110,12 +91,6 @@ export default function RegionHubScreen({ navigation, route }) {
         <PlanCTA regionName={hub.region.name} onPress={() => setPlanning(true)} />
       ) : null}
 
-      <ItemSheet
-        item={item}
-        regionKey={hub?.region?.key || regionKey}
-        onClose={() => setItem(null)}
-        onOpenSpot={openSpotFromSheet}
-      />
       {planning && hub ? (
         <PlannerSheet
           region={hub.region}

@@ -4,30 +4,32 @@ import { Image } from 'expo-image';
 import PressableScale from '../../../../components/PressableScale';
 import GradientScrim from '../../../../components/GradientScrim';
 import { useTheme } from '../../../../hooks/useTheme';
-import { heroImageFor } from '../../../regionHub/utils/hubImages';
+import { itemImageFor } from '../../../regionHub/utils/hubImages';
+import { cardTag, isLiveTag } from '../../../happening/utils/openHappening';
 import { LiveDot } from './motion';
 import { T, TITLE_SCALE } from './layout';
 
 export const CARD_W = 220;
 export const CARD_H = 260;
 
-/** Cover photo (the spot's, else the state's), or nothing (placeholder colour). */
+/** Cover photo: the spot's (server, then bundled), else the state's, else none. */
 export const coverFor = (item) =>
-  item.coverUrl ? { uri: item.coverUrl } : heroImageFor({ key: item.regionKey })?.source || null;
+  itemImageFor({ imageUrl: item.coverUrl, place: item.placeKey }, item.regionKey);
 
-/** One "Happening now" card: photo, time tag, title and "Place, State". */
+/** One "Happening now" card: photo, kind + when tag, title and "Place, State". */
 export default function HappeningCard({ item, onPress, width = CARD_W, height = CARD_H }) {
   const { colors } = useTheme();
   const f = colors.feature;
   const where = [item.place, item.state].filter(Boolean).join(', ');
-  const live = item.tag?.startsWith('LIVE');
+  const live = isLiveTag(item);
+  const tag = cardTag(item);
   return (
     <PressableScale
       onPress={() => onPress(item)}
       scaleTo={0.97}
       style={[styles.card, { width, height, backgroundColor: f.placeholder }]}
       accessibilityRole="button"
-      accessibilityLabel={`${item.title}, ${where}. ${item.tag}`}
+      accessibilityLabel={`${item.title}, ${where}. ${tag}`}
     >
       <Image
         source={coverFor(item)}
@@ -46,7 +48,7 @@ export default function HappeningCard({ item, onPress, width = CARD_W, height = 
       />
       <View style={[styles.tag, { backgroundColor: f.onPhoto }]}>
         {live ? <LiveDot color={f.live} size={6} /> : null}
-        <Text style={[T.tag, { color: f.text }]}>{item.tag}</Text>
+        <Text style={[T.tag, { color: f.text }]}>{tag}</Text>
       </View>
       <View>
         <Text

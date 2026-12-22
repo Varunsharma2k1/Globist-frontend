@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { View, FlatList, StyleSheet, useWindowDimensions } from 'react-native';
 import Header from '../../../components/Header';
 import Skeleton from '../../../components/Skeleton';
@@ -10,7 +10,6 @@ import { TapeCard } from '../components/TapesRail';
 import PackageRow from '../components/PackageRow';
 import HappeningList from '../components/HappeningList';
 import OperatorsList from '../components/OperatorsList';
-import ItemSheet from '../components/ItemSheet';
 import { HubError } from '../components/HubSkeleton';
 import SpotRow from '../components/SpotRow';
 import EmptyNote from '../components/EmptyNote';
@@ -27,7 +26,6 @@ export default function RegionSectionListScreen({ navigation, route }) {
   const { width } = useWindowDimensions();
   const { items, loading, error, loadMore, retry } = useRegionSection(regionKey, section);
   const actions = useHubActions(navigation, { key: regionKey });
-  const [item, setItem] = useState(null);
 
   const isTapes = section === 'tapes';
   const tapeW = Math.floor((width - SPACING.md * 2 - GAP * 2) / 3);
@@ -46,7 +44,7 @@ export default function RegionSectionListScreen({ navigation, route }) {
         case 'agencies':
           return <OperatorsList agencies={[x]} total={0} onOpen={actions.openAgency} />;
         default:
-          return <HappeningList items={[x]} onOpen={setItem} regionKey={regionKey} />;
+          return <HappeningList items={[x]} onOpen={actions.openItem} regionKey={regionKey} />;
       }
     },
     [section, tapeW, actions, items, regionKey]
@@ -84,15 +82,6 @@ export default function RegionSectionListScreen({ navigation, route }) {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header title={title} onBack={navigation.goBack} />
       {body()}
-      <ItemSheet
-        item={item}
-        regionKey={regionKey}
-        onClose={() => setItem(null)}
-        onOpenSpot={(k) => {
-          setItem(null);
-          actions.openSpot(k);
-        }}
-      />
     </View>
   );
 }
