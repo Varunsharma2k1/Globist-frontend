@@ -38,15 +38,18 @@ import PaymentHistoryScreen from '../features/agency/screens/PaymentHistoryScree
 import InvoiceScreen from '../features/agency/screens/InvoiceScreen';
 import WalletScreen from '../features/wallet/screens/WalletScreen';
 import ChatThreadScreen from '../features/chat/screens/ChatThreadScreen';
+import GroupInfoScreen from '../features/chat/screens/GroupInfoScreen';
 import ActivityScreen from '../features/inbox/screens/ActivityScreen';
 import IndiaMapScreen from '../features/indiaMap/screens/IndiaMapScreen';
 import RegionHubScreen from '../features/regionHub/screens/RegionHubScreen';
 import FactDetailScreen from '../features/facts/screens/FactDetailScreen';
 import QuestionDiscussionScreen from '../features/home/discussion/QuestionDiscussionScreen';
 import HappeningListScreen from '../features/home/screens/HappeningListScreen';
+import HappeningDetailScreen from '../features/happening/screens/HappeningDetailScreen';
 import RegionSectionListScreen from '../features/regionHub/screens/RegionSectionListScreen';
 import SpotScreen from '../features/regionHub/screens/SpotScreen';
 import MatchedTripsScreen from '../features/planner/screens/MatchedTripsScreen';
+import TripSearchScreen from '../features/tripSearch/screens/TripSearchScreen';
 import MyPlansScreen from '../features/plans/screens/MyPlansScreen';
 import PlanScreen from '../features/plans/screens/PlanScreen';
 import PlanJoinScreen from '../features/plans/screens/PlanJoinScreen';
@@ -159,12 +162,15 @@ export default function AppNavigator() {
             <Stack.Screen name="Wallet" component={WalletScreen} />
             <Stack.Screen name="IndiaMap" component={IndiaMapScreen} />
             <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
+            <Stack.Screen name="GroupInfo" component={GroupInfoScreen} />
             <Stack.Screen name="Activity" component={ActivityScreen} />
             <Stack.Screen name="RegionHub" component={RegionHubScreen} />
             <Stack.Screen name="HappeningList" component={HappeningListScreen} />
+            <Stack.Screen name="HappeningDetail" component={HappeningDetailScreen} />
             <Stack.Screen name="RegionSection" component={RegionSectionListScreen} />
             <Stack.Screen name="RegionSpot" component={SpotScreen} />
             <Stack.Screen name="MatchedTrips" component={MatchedTripsScreen} />
+            <Stack.Screen name="TripSearch" component={TripSearchScreen} />
             <Stack.Screen name="MyPlans" component={MyPlansScreen} />
             <Stack.Screen name="Plan" component={PlanScreen} />
             <Stack.Screen name="PlanJoin" component={PlanJoinScreen} />

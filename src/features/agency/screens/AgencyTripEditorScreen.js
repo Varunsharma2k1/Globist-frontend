@@ -84,6 +84,13 @@ export default function AgencyTripEditorScreen({ route, navigation }) {
     } catch (e) {
       return Alert.alert('Check the details', e.message);
     }
+    // Live trips need a day-by-day plan (the server checks this too).
+    if (nextStatus === 'live' && !form.itinerary.length) {
+      return Alert.alert(
+        'Add the itinerary',
+        'Add at least Day 1 under "Day by day" before publishing.'
+      );
+    }
     setSaving(nextStatus);
     try {
       const body = { ...fields, status: nextStatus };

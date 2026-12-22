@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Clapperboard, Users, ShieldCheck, Compass } from 'lucide-react-native';
-import { STATES } from '../../../../data/indiaStates';
+import { STATE_COUNT, UT_COUNT } from '../../../../data/indiaStates';
 import SectionTitle from './SectionTitle';
 import HomeMapCard from './HomeMapCard';
 import ActionTile from './ActionTile';
@@ -36,12 +36,12 @@ export default function HomeActionsSection({ stats, go }) {
             tint="green"
             title="Book verified trips"
             subtitle="Checked operators only"
-            onPress={go.operators}
+            onPress={go.searchTrips}
           />
           <ActionTile
             icon={Compass}
             tint="amber"
-            title={`Explore ${STATES.length} states`}
+            title={`Explore ${STATE_COUNT} states & ${UT_COUNT} UTs`}
             subtitle="Guides, events and spots"
             onPress={go.explore}
           />

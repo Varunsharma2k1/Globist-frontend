@@ -36,7 +36,13 @@ export default function TapeOfTheDaySection({ tape, scrollBus, onOpen, onBook, o
         accessibilityRole="button"
         accessibilityLabel={`Play tape: ${tape.caption || tape.place}`}
       >
-        <View ref={ref} collapsable={false} style={StyleSheet.absoluteFill}>
+        {/*
+          pointerEvents="none": the playing video is a native view that grabs
+          taps for itself, so once the muted preview started, tapping the card
+          did nothing and the tape never opened. With this, a tap anywhere on
+          the picture reaches the card and opens the tape.
+        */}
+        <View ref={ref} collapsable={false} style={StyleSheet.absoluteFill} pointerEvents="none">
           {tape.thumbnailUrl ? (
             <Image
               source={{ uri: tape.thumbnailUrl }}

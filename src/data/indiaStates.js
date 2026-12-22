@@ -47,6 +47,12 @@ const ROWS = [
 export const STATES = ROWS.map(([code, key, name, zone]) => ({ code, key, name, zone }));
 export const STATE_BY_CODE = Object.fromEntries(STATES.map((s) => [s.code, s]));
 
+// The 8 union territories in the list above. Everything else is a state.
+// India today: 28 states + 8 UTs = 36 hubs.
+const UT_CODES = new Set(['AN', 'CH', 'DH', 'DL', 'JK', 'LA', 'LD', 'PY']);
+export const UT_COUNT = STATES.filter((s) => UT_CODES.has(s.code)).length; // 8
+export const STATE_COUNT = STATES.length - UT_COUNT; // 28
+
 // Where trips and operators are live today (the directory call confirms).
 export const LIVE_REGION_KEYS = ['himachal-pradesh', 'uttarakhand'];
 

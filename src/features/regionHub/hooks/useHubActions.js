@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Share } from 'react-native';
+import { openHappening } from '../../happening/utils/openHappening';
 
 /**
  * Every place a hub (or spot / see-all page) can lead, in one spot so all
@@ -15,6 +16,8 @@ export function useHubActions(navigation, region) {
       openTapes: (reels, startIndex) => navigation.push('ReelViewer', { reels, startIndex }),
       openCommunity: (c) => navigation.push('CommunityDetail', { communityId: c.id }),
       openSpot: (spotKey) => navigation.push('RegionSpot', { regionKey: key, spotKey }),
+      // A happening / don't-miss item: its own page (dates, trips, tips).
+      openItem: (item) => openHappening(navigation, item, key),
       openSection: (section, title) =>
         navigation.push('RegionSection', { regionKey: key, section, title }),
       openAllOperators: () =>

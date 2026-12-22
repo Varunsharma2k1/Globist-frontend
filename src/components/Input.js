@@ -24,6 +24,7 @@ export default function Input({
   autoComplete,
   textContentType,
   maxLength,
+  autoFocus,
   style,
 }) {
   const { colors } = useTheme();
@@ -61,6 +62,7 @@ export default function Input({
           autoComplete={autoComplete}
           textContentType={textContentType}
           maxLength={maxLength}
+          autoFocus={autoFocus}
         />
         {rightIcon && (
           <TouchableOpacity

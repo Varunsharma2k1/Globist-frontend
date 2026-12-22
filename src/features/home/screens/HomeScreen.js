@@ -4,6 +4,7 @@ import { View, Animated, Text, Pressable, RefreshControl, StyleSheet } from 'rea
 import { useTheme } from '../../../hooks/useTheme';
 import HomeHeader from '../components/HomeHeader';
 import HomeCarousel from '../components/HomeCarousel';
+import BookTripSection from '../components/sections/BookTripSection';
 import HomeActionsSection from '../components/sections/HomeActionsSection';
 import HappeningNowSection from '../components/sections/HappeningNowSection';
 import TapeOfTheDaySection from '../components/sections/TapeOfTheDaySection';
@@ -24,8 +25,9 @@ import { useTodaysFacts } from '../../facts/hooks/useTodaysFacts';
 
 /**
  * Home: header and carousel over a soft glow taken from the current slide,
- * then "Did you know?" facts and Question of the day (their own requests,
- * shown even if /home fails),
+ * then "Book a trip" (search + place chips: the shortest way to a booking,
+ * from the trip catalogue on the phone), then "Did you know?" facts and
+ * Question of the day (their own requests, shown even if /home fails),
  * then what the app does: actions + live map, the how-it-works video,
  * Happening now, Tape of the day and planning with friends. One request
  * (useHome); sections ease in once as they scroll into view and hide
@@ -85,6 +87,10 @@ export default function HomeScreen({ navigation }) {
             onSlidePress={(slide) => navigation.navigate(slide.target, slide.params)}
             onActiveChange={onSlide}
           />
+        </View>
+
+        <View style={styles.book}>
+          <BookTripSection onSearch={go.searchTrips} onPickPlace={go.tripsTo} />
         </View>
 
         <View style={styles.facts}>
@@ -152,8 +158,9 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   carouselWrap: { paddingTop: 16 },
-  // Tighter above the first two sections so Question of the day shows on the first screen.
-  facts: { marginTop: 24 }, // + the carousel dots' 8 = 32
+  // Tighter under the carousel so "Book a trip" shows on the first screen.
+  book: { marginTop: 24 }, // + the carousel dots' 8 = 32
+  facts: { marginTop: SECTION_GAP },
   sections: { marginTop: 44, gap: SECTION_GAP },
   retry: { paddingHorizontal: PAD, paddingVertical: 14, minHeight: 44 },
 });

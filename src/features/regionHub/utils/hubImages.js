@@ -33,12 +33,19 @@ export function heroImageFor(region) {
 /** Image source for a spot tile: server image, then the bundled photo. */
 export const spotImageFor = (spot) => spot?.imageUrl || SPOTS[spot?.key] || null;
 
+// Kinds whose photo must show the thing itself. The state's landscape
+// would be misleading (a dish shown as mountains), so no photo beats it.
+const NO_LANDSCAPE_FALLBACK = new Set(['food', 'stay']);
+
 /**
- * Photo for a happening / don't-miss item: the spot it's about (server photo,
- * then bundled), else the state's own hero photo, so every card has one.
+ * Photo for a happening / don't-miss item: its own photo from the server
+ * (a picture of that item, or of its spot), then the bundled photo of its
+ * spot, else the state's own hero photo. Food and stays get no hero photo:
+ * their card shows its colour and icon instead.
  */
 export function itemImageFor(item, regionKey) {
   if (item?.imageUrl) return item.imageUrl;
   if (item?.place && SPOTS[item.place]) return SPOTS[item.place];
+  if (NO_LANDSCAPE_FALLBACK.has(item?.kind)) return null;
   return heroImageFor({ key: regionKey })?.source || null;
 }

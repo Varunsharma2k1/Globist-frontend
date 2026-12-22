@@ -30,6 +30,8 @@ export function usePlanActions(navigation, plan, reload) {
           conversation: {
             _id: plan.conversation,
             kind: 'group',
+            plan: id,
+            members: plan.members.length,
             other: { name: plan.title, role: 'group' },
           },
           memberNames: Object.fromEntries(plan.members.map((m) => [String(m._id), m.name])),

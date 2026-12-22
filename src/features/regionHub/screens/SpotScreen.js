@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Header from '../../../components/Header';
 import Skeleton from '../../../components/Skeleton';
 import { useTheme } from '../../../hooks/useTheme';
@@ -13,21 +14,28 @@ import HappeningList from '../components/HappeningList';
 import SpotHighlights from '../components/SpotHighlights';
 import TapesRail from '../components/TapesRail';
 import PackageRow from '../components/PackageRow';
-import ItemSheet from '../components/ItemSheet';
 import EmptyNote from '../components/EmptyNote';
 import { HubError } from '../components/HubSkeleton';
 import { spotTint } from '../utils/hubStyle';
 import { spotImageFor } from '../utils/hubImages';
 import { LIVE_REGION_KEYS } from '../../../data/indiaStates';
+import { useTripCatalog } from '../../tripSearch/hooks/useTripCatalog';
+import { bestPlaceSearch } from '../../tripSearch/utils/tripSearch';
+import BookTripBar, { BOOK_BAR_HEIGHT } from '../../happening/components/BookTripBar';
 
-/** One spot inside a region (e.g. Spiti Valley). Params: { regionKey, spotKey }. */
+/**
+ * One spot inside a region (e.g. Spiti Valley). Params: { regionKey, spotKey }.
+ * "Book a trip to <spot>" is pinned at the bottom (as on an item's page): it
+ * opens the trip search for that spot, or says "No trips to <spot> yet".
+ */
 export default function SpotScreen({ navigation, route }) {
   const { regionKey, spotKey } = route.params || {};
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const catalog = useTripCatalog();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  const [item, setItem] = useState(null);
   const actions = useHubActions(navigation, data?.region || { key: regionKey });
 
   useEffect(() => {
@@ -51,6 +59,20 @@ export default function SpotScreen({ navigation, route }) {
   const empty =
     data && !highlights.length && !items.length && !data.tapes.length && !packages.length;
 
+  // Trips to this spot, searched the way the trip search lists them. A spot
+  // has other names ("Bir Billing": bir, billing), so try each of them.
+  const spotName = data?.spot.name || '';
+  const booking = useMemo(() => {
+    if (!data || catalog.loading) return null; // not known yet: no bar
+    // Other names are stored lowercase ("pangong"): capitalise them for the search box.
+    const otherNames = (data.spot.places || []).map((n) =>
+      n.replace(/\b\w/g, (c) => c.toUpperCase())
+    );
+    const names = [data.spot.name, ...otherNames];
+    return bestPlaceSearch(catalog.trips, names);
+  }, [data, catalog.loading, catalog.trips]);
+  const bookTrip = () => navigation.push('TripSearch', { query: booking.query });
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Header title={data?.spot.name || ''} onBack={navigation.goBack} />
@@ -62,7 +84,11 @@ export default function SpotScreen({ navigation, route }) {
           <Skeleton width="100%" height={220} style={{ marginTop: SPACING.lg }} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          // Room for the pinned "Book a trip" bar.
+          contentContainerStyle={{ paddingBottom: BOOK_BAR_HEIGHT + insets.bottom + SPACING.lg }}
+          showsVerticalScrollIndicator={false}
+        >
           <View style={[styles.intro, { backgroundColor: tint.bg }]}>
             {photo ? (
               <>
@@ -88,7 +114,7 @@ export default function SpotScreen({ navigation, route }) {
           ) : null}
           {items.length ? (
             <HubSection title="Good to know">
-              <HappeningList items={items} onOpen={setItem} regionKey={regionKey} />
+              <HappeningList items={items} onOpen={actions.openItem} regionKey={regionKey} />
             </HubSection>
           ) : null}
           {data.tapes.length ? (
@@ -108,7 +134,13 @@ export default function SpotScreen({ navigation, route }) {
           ) : null}
         </ScrollView>
       )}
-      <ItemSheet item={item} regionKey={regionKey} onClose={() => setItem(null)} />
+      {data ? (
+        <BookTripBar
+          place={spotName}
+          tripCount={booking ? booking.count : null}
+          onPress={bookTrip}
+        />
+      ) : null}
     </View>
   );
 }
@@ -116,7 +148,6 @@ export default function SpotScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   pad: { padding: SPACING.md },
-  scroll: { paddingBottom: SPACING.xxl },
   intro: {
     marginHorizontal: SPACING.md + 4,
     marginTop: SPACING.md,
