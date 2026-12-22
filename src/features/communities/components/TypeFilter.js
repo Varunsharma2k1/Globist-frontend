@@ -5,7 +5,7 @@ import { NEW_POST_TYPES } from '../../../data/communities';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 
 /**
- * Chips above a community's feed: All / Questions / Buddies / Reports.
+ * Chips above a community's feed: All / Questions / Trips to join / Trip reports.
  * `value` is a post type id, or null for All.
  */
 export default function TypeFilter({ value, onChange }) {

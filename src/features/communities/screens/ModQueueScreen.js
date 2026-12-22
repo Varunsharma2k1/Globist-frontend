@@ -38,7 +38,7 @@ export default function ModQueueScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = getStyles(colors);
-  const { loadPosts } = useCommunities();
+  const { reloadFeeds } = useCommunities();
   const [queue, setQueue] = useState(null); // null = loading; { posts, comments }
   const [failed, setFailed] = useState(false);
 
@@ -53,8 +53,8 @@ export default function ModQueueScreen({ navigation, route }) {
   useFocusEffect(
     useCallback(() => {
       load();
-      return () => loadPosts(communityId); // the feed may have changed
-    }, [load, loadPosts, communityId])
+      return () => reloadFeeds(communityId); // the feed may have changed
+    }, [load, reloadFeeds, communityId])
   );
 
   /** Runs an action, then takes the item off the list. */

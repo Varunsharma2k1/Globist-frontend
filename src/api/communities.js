@@ -8,10 +8,14 @@ export const leaveCommunity = (slug) => client.delete(`/communities/${slug}/join
 export const getCommunityPosts = async (slug) =>
   (await client.get(`/communities/${slug}/posts`)).data;
 /** One page of a community's posts, newest first. → { posts, nextCursor } */
-export const getCommunityPostsPage = async (slug, { cursor, limit = 20 } = {}) =>
+/**
+ * One page of a community's feed → { posts, nextCursor, pinned? }.
+ *   sort  'trending' or 'new' (see FEED_SORTS). The next page needs the same sort.
+ */
+export const getCommunityPostsPage = async (slug, { sort = 'new', cursor, limit = 20 } = {}) =>
   (
     await client.get(`/communities/${slug}/posts`, {
-      params: { paged: 1, cursor: cursor || undefined, limit },
+      params: { paged: 1, sort, cursor: cursor || undefined, limit },
     })
   ).data;
 export const createCommunityPost = async (slug, post) =>

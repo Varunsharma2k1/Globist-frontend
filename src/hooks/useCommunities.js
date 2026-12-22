@@ -2,7 +2,7 @@ import { useContext, useMemo } from 'react';
 import { Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useRequireAuth } from './useRequireAuth';
-import { CommunitiesContext } from '../context/CommunitiesContext';
+import { CommunitiesContext, feedKey } from '../context/CommunitiesContext';
 import { getCommunity } from '../data/communities';
 
 /** Raw communities state + actions (join, vote, post, comment, load). */
@@ -37,8 +37,6 @@ export const useCommunityData = () => {
       userVote: post.serverVote,
       comments: keepComments(post),
     });
-    const serverList = (communityId) =>
-      (posts[communityId] || []).filter(notReported).map(fromServer);
 
     return {
       joinedCommunities: joined.map(getCommunity).filter(Boolean),
@@ -53,20 +51,21 @@ export const useCommunityData = () => {
           .find((p) => p.id === id);
         return s ? fromServer(s) : null;
       },
-      getPostsFor: (communityId, sort = 'hot') => {
-        const list = serverList(communityId);
-        const age = (p) => (p.createdAt ? (Date.now() - p.createdAt) / 3600000 : p.hoursAgo);
-        const sorters = {
-          hot: (a, b) => b.score / Math.pow(age(b) + 2, 1.2) - a.score / Math.pow(age(a) + 2, 1.2),
-          new: (a, b) => age(a) - age(b),
-          top: (a, b) => b.score - a.score,
-        };
-        // Pinned posts first (whatever the sort), then the rest.
+      /**
+       * A community's feed in `sort` order ('trending' or 'new'), exactly as
+       * the server ordered it (globist-backend communities.trending.js): no
+       * re-sorting here, so a post doesn't jump while you vote on it.
+       * Pinned posts first, whatever the order.
+       */
+      getPostsFor: (communityId, sort) => {
+        const list = (posts[feedKey(communityId, sort)] || []).filter(notReported).map(fromServer);
         const pins = (pinned[communityId] || []).filter(notReported).map(fromServer);
         const pinIds = new Set(pins.map((p) => p.id));
         const rest = list.filter((p) => !pinIds.has(p.id) && !p.pinned);
-        return [...pins, ...rest.sort(sorters[sort] || sorters.hot)];
+        return [...pins, ...rest];
       },
+      // False until the feed's first page has arrived: show a spinner, not "No posts yet".
+      isFeedLoaded: (communityId, sort) => posts[feedKey(communityId, sort)] !== undefined,
       // { rules, joined, isModerator, banned } once loaded (loadInfo), else null
       communityInfo: (communityId) => info[communityId] || null,
       isModerator: (communityId) => Boolean(info[communityId]?.isModerator),

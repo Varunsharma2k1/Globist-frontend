@@ -14,6 +14,9 @@ import { SPACING, RADIUS, FONTS, LAYOUT } from '../theme';
  *   });
  *   if (ok) leave();
  *
+ * Just information, one button? Pass cancelLabel: null:
+ *   confirmDialog({ title: 'How it works', message: '…', confirmLabel: 'Got it', cancelLabel: null });
+ *
  * Shows at once in the middle of the screen (no animation). Buttons are
  * black and white only: the confirm button is black on light, white on dark.
  * Resolves true on confirm, false on Cancel / tap outside / Android back.
@@ -77,7 +80,7 @@ function Dialog({ title, message, confirmLabel = 'OK', cancelLabel = 'Cancel' })
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => close(false)}
-          accessibilityLabel={cancelLabel}
+          accessibilityLabel={cancelLabel || confirmLabel}
         />
       </View>
       <View style={styles.center} pointerEvents="box-none">
@@ -85,13 +88,16 @@ function Dialog({ title, message, confirmLabel = 'OK', cancelLabel = 'Cancel' })
           <Text style={styles.title}>{title}</Text>
           {message ? <Text style={styles.message}>{message}</Text> : null}
           <View style={styles.buttons}>
-            <Pressable
-              onPress={() => close(false)}
-              style={({ pressed }) => [styles.btn, styles.cancel, pressed && styles.pressed]}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.btnText, { color: confirmBg }]}>{cancelLabel}</Text>
-            </Pressable>
+            {/* cancelLabel: null → an information dialog with one button. */}
+            {cancelLabel ? (
+              <Pressable
+                onPress={() => close(false)}
+                style={({ pressed }) => [styles.btn, styles.cancel, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.btnText, { color: confirmBg }]}>{cancelLabel}</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={() => close(true)}
               style={({ pressed }) => [
