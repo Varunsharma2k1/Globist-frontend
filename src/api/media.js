@@ -7,6 +7,7 @@ import {
 import { requireOptionalNativeModule } from 'expo';
 import client from './client';
 import { absoluteMediaUrl } from '../utils/mediaUrl';
+import { sendWithRetry } from '../features/reels/retry';
 
 /**
  * Reel upload pipeline (server: /api/media, see server/docs/ARCHITECTURE.md):
@@ -59,8 +60,14 @@ async function putFile(fileUri, { uploadUrl, headers }, onProgress) {
   onProgress?.(1);
 }
 
+/**
+ * Step 3, retried through bad signal (2 s, 5 s, 15 s… see reels/retry.js).
+ * Safe to repeat: the server makes at most one tape per uploaded file, so if
+ * it saved the tape but the reply got lost, the retry returns that SAME tape
+ * (no duplicate post, and no uploading the whole video again).
+ */
 async function registerReel(key, details) {
-  const { data } = await client.post('/media/reels', { key, ...details });
+  const { data } = await sendWithRetry(() => client.post('/media/reels', { key, ...details }));
   return data; // reel with status 'processing'
 }
 
