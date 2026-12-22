@@ -1,22 +1,36 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, Pressable, Share, Animated, StyleSheet } from 'react-native';
-import { ArrowLeft, Share2, Flame, Clock, Trophy } from 'lucide-react-native';
+import { ArrowLeft, Share2, TrendingUp, Clock, Info } from 'lucide-react-native';
 import JoinButton from './JoinButton';
 import { confirmDialog } from '../../../components/ConfirmDialog';
+import { FEED_SORTS, FEED_ORDER_EXPLAINER } from '../../../data/communities';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 import { compact, membersLabel } from '../utils/format';
 import { useTopInset } from '../../../hooks/useTopInset';
 
-const SORTS = [
-  { key: 'hot', label: 'Hot', Icon: Flame, hint: 'Popular right now' },
-  { key: 'new', label: 'New', Icon: Clock, hint: 'Newest first' },
-  { key: 'top', label: 'Top', Icon: Trophy, hint: 'Most upvoted of all time' },
-];
+// The feed orders (data/communities FEED_SORTS) with their icons.
+const SORT_ICONS = { trending: TrendingUp, new: Clock };
+const SORTS = FEED_SORTS.map((s) => ({
+  key: s.id,
+  label: s.label,
+  summary: s.summary,
+  Icon: SORT_ICONS[s.id],
+}));
+
+/** The longer explanation, in a plain dialog with one button. */
+const showHowItWorks = () =>
+  confirmDialog({
+    title: 'How posts are ordered',
+    message: FEED_ORDER_EXPLAINER,
+    confirmLabel: 'Got it',
+    cancelLabel: null,
+  });
 
 /**
  * Top of a community page: banner, avatar, name, stats, a full-width Join
- * button, about, then the Hot / New / Top tabs.
+ * button, about, then the Trending / New tabs with a line saying how the
+ * chosen one orders posts.
  */
 export default function CommunityHeader({
   community,
@@ -87,10 +101,23 @@ export default function CommunityHeader({
         </Text>
       </View>
 
-      {/* iOS-style segmented control with a sliding thumb; the hint says what the order means. */}
+      {/* iOS-style segmented control with a sliding thumb. Below it, always
+          shown: how the chosen order puts posts on the page, and "How it works". */}
       <View style={styles.sortWrap}>
         <SortSwitch sort={sort} onSort={onSort} colors={colors} styles={styles} />
-        <Text style={styles.sortHint}>{SORTS.find((x) => x.key === sort)?.hint}</Text>
+        <Text style={styles.sortSummary} accessibilityLiveRegion="polite">
+          {SORTS.find((x) => x.key === sort)?.summary}
+        </Text>
+        <Pressable
+          onPress={showHowItWorks}
+          style={styles.howBtn}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="How posts are ordered"
+        >
+          <Info size={14} color={colors.ink} />
+          <Text style={styles.howText}>How it works</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -258,13 +285,29 @@ function getStyles(colors) {
       elevation: 1,
     },
     sortText: { ...FONTS.semibold, fontSize: 14, lineHeight: 19 },
-    sortHint: {
+    // Full text colour and 14 px (not a faint caption): anyone should be able to read it.
+    sortSummary: {
       ...FONTS.body,
-      fontSize: 12,
-      lineHeight: 16,
-      color: colors.textMuted,
-      marginTop: SPACING.sm,
+      fontSize: 14,
+      lineHeight: 20,
+      color: colors.text,
+      marginTop: SPACING.md,
       textAlign: 'center',
+    },
+    howBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'center',
+      gap: 6,
+      marginTop: SPACING.xs,
+      paddingVertical: SPACING.xs,
+    },
+    howText: {
+      ...FONTS.semibold,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.ink,
+      textDecorationLine: 'underline',
     },
   });
 }

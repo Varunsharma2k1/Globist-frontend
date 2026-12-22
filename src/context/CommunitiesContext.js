@@ -7,6 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import * as api from '../api/communities';
 import { appendPage, refreshFirstPage } from '../utils/pagedList';
 import { STARTER_POST_IMAGES } from '../data/starterPostImages';
+import { FEED_SORTS } from '../data/communities';
 import { absoluteMediaUrl } from '../utils/mediaUrl';
 
 /**
@@ -21,6 +22,13 @@ import { absoluteMediaUrl } from '../utils/mediaUrl';
  * Guests can browse; joining, posting, commenting and voting need an account.
  */
 export const CommunitiesContext = createContext();
+
+/**
+ * A community's posts are kept in one list per feed order, because Trending
+ * and New are different pages from the server: "kedarkantha-club:trending",
+ * "kedarkantha-club:new".
+ */
+export const feedKey = (communityId, sort) => `${communityId}:${sort}`;
 
 // Real posts have a Mongo id; the built-in sample posts don't (they can't take comments).
 export const isServerId = (id) => /^[a-f0-9]{24}$/.test(String(id));
@@ -57,6 +65,9 @@ const toPost = (p) => ({
   author: p.user,
   hoursAgo: hoursSince(p.createdAt),
   createdAt: new Date(p.createdAt).getTime(),
+  // Its place in Trending: posting time moved later by votes (server:
+  // communities.trending.js). Older servers don't send it: same as createdAt.
+  trendingAt: new Date(p.trendingAt || p.createdAt).getTime(),
   flair: p.flair,
   // 'question' | 'buddy' | 'conditions' | 'report' (data/communities POST_TYPES)
   type: p.type || 'question',
@@ -103,7 +114,7 @@ export const CommunitiesProvider = ({ children }) => {
   // the server's lists replace them below.
   const [joined, setJoined] = useState(() => peekUserCache('communities:joined', userId) || []);
   const [stats, setStats] = useState(() => peekUserCache('communities:stats', userId) || {}); // slug -> { members, online }
-  const [posts, setPosts] = useState({}); // communityId -> [server post]
+  const [posts, setPosts] = useState({}); // feedKey(communityId, sort) -> [server post], in the server's order
   const [details, setDetails] = useState({}); // postId -> server post with comments
   // The latest `details`, readable from callbacks without re-creating them.
   const detailsRef = useRef(details);
@@ -201,62 +212,74 @@ export const CommunitiesProvider = ({ children }) => {
     return () => sub.remove();
   }, []);
 
-  // ── Posts, paged with a cursor (20 at a time, newest first) ──
-  // communityId → { nextCursor, pagesLoaded, loading }
+  // ── Posts: one list per community and feed order (Trending, New), paged
+  // with a cursor, 20 at a time. The server decides the order. ──
+  // feedKey → { nextCursor, pagesLoaded, loading }
   const postPaging = useRef({});
-  // communityId → true while there are older posts to load (for the screen).
+  // feedKey → true while there are more posts to load (for the screen).
   const [postsHasMore, setPostsHasMore] = useState({});
-  const pagingFor = (communityId) =>
-    (postPaging.current[communityId] ??= { nextCursor: null, pagesLoaded: 0, loading: false });
+  const pagingFor = (key) =>
+    (postPaging.current[key] ??= { nextCursor: null, pagesLoaded: 0, loading: false });
 
   /**
-   * Fetch a community's newest posts (on open, every 15 s, pull-to-refresh).
-   * If you've scrolled into older pages, they stay below (see refreshFirstPage).
+   * Fetch the first page of a community's feed, in `sort` order ('trending'
+   * or 'new'): on open, when switching order, and on pull-to-refresh.
+   * If you've scrolled into later pages, they stay below (see refreshFirstPage).
    */
-  const loadPosts = useCallback(async (communityId) => {
+  const loadPosts = useCallback(async (communityId, sort) => {
+    const key = feedKey(communityId, sort);
     try {
-      const page = await api.getCommunityPostsPage(communityId);
+      const page = await api.getCommunityPostsPage(communityId, { sort });
       // The first page also lists the pinned posts, shown on top (useCommunityData).
       if (page.pinned) setPinned((m) => ({ ...m, [communityId]: page.pinned.map(toPost) }));
-      const p = pagingFor(communityId);
+      const p = pagingFor(key);
       const loadedMore = p.pagesLoaded > 1;
+      // When pages are merged, keep the server's order: by trending time or by posting time.
+      let sortValue = (post) => post.createdAt;
+      if (sort === 'trending') sortValue = (post) => post.trendingAt;
       setPosts((prev) => ({
         ...prev,
-        [communityId]: refreshFirstPage(prev[communityId] || [], page.posts.map(toPost), {
-          loadedMore,
-          sortValue: (post) => post.createdAt,
-        }),
+        [key]: refreshFirstPage(prev[key] || [], page.posts.map(toPost), { loadedMore, sortValue }),
       }));
       if (!loadedMore) {
         p.nextCursor = page.nextCursor;
         p.pagesLoaded = 1;
-        setPostsHasMore((m) => ({ ...m, [communityId]: Boolean(page.nextCursor) }));
+        setPostsHasMore((m) => ({ ...m, [key]: Boolean(page.nextCursor) }));
       }
     } catch {
-      // offline: keep what we have
+      // Offline: keep what we have. Nothing yet? An empty list, so the
+      // screen stops showing its loading spinner.
+      setPosts((prev) => (prev[key] ? prev : { ...prev, [key]: [] }));
     }
   }, []);
 
-  /** Load the next page of older posts (call near the end of the list). */
-  const loadMorePosts = useCallback(async (communityId) => {
-    const p = pagingFor(communityId);
+  /** Load the next page of a feed (call near the end of the list). */
+  const loadMorePosts = useCallback(async (communityId, sort) => {
+    const key = feedKey(communityId, sort);
+    const p = pagingFor(key);
     if (p.loading || !p.nextCursor) return;
     p.loading = true;
     try {
-      const page = await api.getCommunityPostsPage(communityId, { cursor: p.nextCursor });
+      const page = await api.getCommunityPostsPage(communityId, { sort, cursor: p.nextCursor });
       setPosts((prev) => ({
         ...prev,
-        [communityId]: appendPage(prev[communityId] || [], page.posts.map(toPost)),
+        [key]: appendPage(prev[key] || [], page.posts.map(toPost)),
       }));
       p.nextCursor = page.nextCursor;
       p.pagesLoaded += 1;
-      setPostsHasMore((m) => ({ ...m, [communityId]: Boolean(page.nextCursor) }));
+      setPostsHasMore((m) => ({ ...m, [key]: Boolean(page.nextCursor) }));
     } catch {
       // offline: the next scroll tries again
     } finally {
       p.loading = false;
     }
   }, []);
+
+  /** Reload both orders of a community's feed (after a moderator pins or restores a post). */
+  const reloadFeeds = useCallback(
+    (communityId) => Promise.all(FEED_SORTS.map((sort) => loadPosts(communityId, sort.id))),
+    [loadPosts]
+  );
 
   /**
    * Fetch one server post with the first page of its comments (on open and
@@ -404,7 +427,10 @@ export const CommunitiesProvider = ({ children }) => {
     async (communityId, draft) => {
       requireSignIn();
       const post = toPost(await api.createCommunityPost(communityId, draft));
-      setPosts((prev) => ({ ...prev, [communityId]: [post, ...(prev[communityId] || [])] }));
+      // On top of New (the screen switches to it). Trending shows it once
+      // it's reloaded: with no votes yet, it isn't always first there.
+      const key = feedKey(communityId, 'new');
+      setPosts((prev) => ({ ...prev, [key]: [post, ...(prev[key] || [])] }));
       return post;
     },
     [requireSignIn]
@@ -449,10 +475,10 @@ export const CommunitiesProvider = ({ children }) => {
       requireSignIn();
       await api.pinCommunityPost(postId, pinned);
       patchPost(postId, () => ({ pinned }));
-      await loadPosts(communityId);
+      await reloadFeeds(communityId);
       return true;
     },
-    [requireSignIn, patchPost, loadPosts]
+    [requireSignIn, patchPost, reloadFeeds]
   );
 
   /** Moderators: ban (true) or unban (false) someone in a community. */
@@ -599,6 +625,7 @@ export const CommunitiesProvider = ({ children }) => {
       banUser,
       loadPosts,
       loadMorePosts,
+      reloadFeeds,
       postsHasMore,
       loadPost,
       loadMoreComments,
@@ -629,6 +656,7 @@ export const CommunitiesProvider = ({ children }) => {
       banUser,
       loadPosts,
       loadMorePosts,
+      reloadFeeds,
       postsHasMore,
       loadPost,
       loadMoreComments,

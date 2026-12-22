@@ -29,37 +29,46 @@ import RulesCard from '../components/RulesCard';
 import { useOpenReply } from '../useOpenReply';
 import { confirmDialog } from '../../../components/ConfirmDialog';
 import { getCanPost } from '../../../api/communities';
+import { feedKey } from '../../../context/CommunitiesContext';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 
-/** A community's page, Reddit-style: banner, join, sort tabs and the post feed. */
+/** A community's page, Reddit-style: banner, join, Trending / New tabs and the post feed. */
 export default function CommunityDetailScreen({ navigation, route }) {
   const community = getCommunity(route.params?.communityId);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { toggleJoin, addPost } = useCommunityActions();
-  const { isJoined, memberCount, onlineCount, getPostsFor, communityInfo } = useCommunityData();
+  const { isJoined, memberCount, onlineCount, getPostsFor, isFeedLoaded, communityInfo } =
+    useCommunityData();
   const { loadPosts, loadMorePosts, postsHasMore, loadInfo } = useCommunities();
   const communityId = community?.id;
-  // Fresh posts each time this page opens, and on pull-to-refresh. No timer:
-  // reloading every few seconds would cost a request per open page all the
-  // time, for changes (votes, "has booked"…) nobody is waiting on.
+  // 'trending' or 'new' (data/communities FEED_SORTS). The server orders the
+  // posts, so each order is its own list, loaded when you pick it.
+  const [sort, setSortState] = useState('trending');
+  // Fresh posts each time this page opens, when you switch Trending / New,
+  // and on pull-to-refresh. No timer: reloading every few seconds would cost
+  // a request per open page all the time, for changes nobody is waiting on.
   useFocusEffect(
     useCallback(() => {
       if (!communityId) return;
-      loadPosts(communityId);
+      loadPosts(communityId, sort);
+    }, [communityId, sort, loadPosts])
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (!communityId) return;
       loadInfo(communityId); // rules, and whether you moderate / are banned here
-    }, [communityId, loadPosts, loadInfo])
+    }, [communityId, loadInfo])
   );
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
     setRefreshing(true);
-    await loadPosts(communityId);
+    await loadPosts(communityId, sort);
     setRefreshing(false);
   };
-  const [sort, setSortState] = useState('hot');
   const [typeFilter, setTypeFilter] = useState(null); // a post type id, or null = All
   const listRef = useRef(null);
-  // Animate the reorder so switching Hot / New / Top is visible.
+  // Animate the reorder so switching Trending / New is visible.
   const setSort = (next) => {
     if (next === sort) return;
     // Same soft reflow as Explore's filters: posts glide, nothing flashes.
@@ -138,7 +147,7 @@ export default function CommunityDetailScreen({ navigation, route }) {
         refreshing={refreshing}
         onRefresh={onRefresh}
         // Older posts, a page (20) at a time, as you near the end.
-        onEndReached={() => loadMorePosts(communityId)}
+        onEndReached={() => loadMorePosts(communityId, sort)}
         onEndReachedThreshold={0.5}
         renderItem={({ item }) => (
           <View style={styles.postWrap}>
@@ -151,17 +160,23 @@ export default function CommunityDetailScreen({ navigation, route }) {
           </View>
         )}
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            {typeFilter
-              ? `No ${getPostType(typeFilter).plural.toLowerCase()} yet.`
-              : 'No posts yet. Be the first to share something.'}
-          </Text>
+          // This order's first page is still on its way: a spinner, not "No posts yet".
+          !isFeedLoaded(communityId, sort) ? (
+            <ActivityIndicator style={{ marginVertical: 24 }} color={colors.textMuted} />
+          ) : (
+            <Text style={styles.empty}>
+              {typeFilter
+                ? `No ${getPostType(typeFilter).plural.toLowerCase()} yet.`
+                : 'No posts yet. Be the first to share something.'}
+            </Text>
+          )
         }
         // Never a dead end: after the last post, other communities to explore.
         ListFooterComponent={
           // More posts on their way: a spinner, and "More communities"
-          // only once you've reached the last post.
-          postsHasMore[communityId] ? (
+          // only once you've reached the last post (nothing while the first
+          // page loads: the list's own spinner shows then).
+          !isFeedLoaded(communityId, sort) ? null : postsHasMore[feedKey(communityId, sort)] ? (
             <ActivityIndicator style={{ marginVertical: 24 }} color={colors.textMuted} />
           ) : (
             <View style={styles.more}>
@@ -201,8 +216,9 @@ export default function CommunityDetailScreen({ navigation, route }) {
         onSubmit={async (draft) => {
           const post = await addPost(community.id, draft);
           if (post) {
-            // A brand-new post would sink under the popular ones in Hot; show it first,
-            // and make sure a type filter isn't hiding it.
+            // A brand-new post has no votes yet, so it may sit below others in
+            // Trending; show New, where it's first, and make sure a type filter
+            // isn't hiding it.
             setSort('new');
             setTypeFilter(null);
           }

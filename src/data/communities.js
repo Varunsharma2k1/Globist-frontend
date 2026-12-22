@@ -52,12 +52,44 @@ export const POST_TYPES = [
   {
     id: 'report',
     label: 'Trip report',
-    plural: 'Reports',
+    plural: 'Trip reports', // not just "Reports": that reads like reporting a post
     hint: 'How your trip went, for the next person',
     titlePlaceholder: 'e.g. Kedarkantha in 6 days: my honest breakdown',
     tone: 'beach',
   },
 ];
+/**
+ * The two ways a community's feed is ordered. The server does the ordering
+ * (globist-backend communities.trending.js), so it covers every post, not
+ * only the ones loaded. `summary` is shown under the Trending / New switch so
+ * anyone can see why posts are in this order; FEED_ORDER_EXPLAINER is the
+ * longer "How it works".
+ */
+export const FEED_SORTS = [
+  {
+    id: 'trending',
+    label: 'Trending',
+    summary:
+      'Recent posts people upvote come first. Every upvote keeps a post near the top longer.',
+  },
+  {
+    id: 'new',
+    label: 'New',
+    summary: "Every post in the order it was posted, newest first. Votes don't change the order.",
+  },
+];
+export const FEED_ORDER_EXPLAINER = [
+  'New: every post by the time it was posted, newest first.',
+  '',
+  "Trending: also newest first, but a post's points (the number between the vote arrows: upvotes minus downvotes) make it count as newer, so it stays near the top longer:",
+  '•  1 point: about 7 hours longer',
+  '•  9 points: 1 day longer',
+  '•  99 points: 2 days longer',
+  'Each extra day needs 10× the points, so no post stays on top for weeks. Downvotes work the other way: the post sinks.',
+  '',
+  'Posts pinned by moderators stay on top in both.',
+].join('\n');
+
 /** The kinds you can pick when writing a post (and filter the feed by). */
 export const NEW_POST_TYPES = POST_TYPES.filter((t) => !t.retired);
 export const getPostType = (id) => POST_TYPES.find((t) => t.id === id) || POST_TYPES[0];
