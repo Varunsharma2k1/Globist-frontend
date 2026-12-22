@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, RefreshControl, StyleSheet } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '../../../hooks/useTheme';
@@ -8,6 +8,9 @@ import { useRegionDirectory } from '../hooks/useRegionDirectory';
 import ExploreSearchHeader from '../components/ExploreSearchHeader';
 import ExploreLiveCard from '../components/ExploreLiveCard';
 import ExploreStateTile from '../components/ExploreStateTile';
+import ExploreTripsLink from '../components/ExploreTripsLink';
+import { useTripCatalog } from '../../tripSearch/hooks/useTripCatalog';
+import { countTrips } from '../../tripSearch/utils/tripSearch';
 
 const pairs = (list) => {
   const out = [];
@@ -19,12 +22,16 @@ const pairs = (list) => {
  * Explore: every state and UT in India, each opening its Region Hub (news,
  * events, trending spots, tapes, communities; trips where we operate).
  * Live regions lead as photo cards; the rest follow by zone. The search
- * field filters the states as you type.
+ * field filters the states as you type; a place with trips ("Manali") also
+ * gets a row that opens its trips.
  */
 export default function ExploreScreen({ navigation }) {
   const { colors } = useTheme();
   const [search, setSearch] = useState('');
   const { live, rest, matches, refreshing, refresh } = useRegionDirectory(search);
+  const { trips } = useTripCatalog();
+  const typed = search.trim();
+  const tripCount = useMemo(() => countTrips(trips, typed), [trips, typed]);
 
   const open = useCallback(
     (state) => navigation.navigate('RegionHub', { regionKey: state.key, name: state.name }),
@@ -71,13 +78,19 @@ export default function ExploreScreen({ navigation }) {
         }
       >
         {matches ? (
-          matches.length ? (
-            grid(matches)
-          ) : (
-            <Text style={[styles.empty, { color: colors.textMuted }]}>
-              No state matches “{search.trim()}”.
-            </Text>
-          )
+          <>
+            <ExploreTripsLink
+              query={typed}
+              count={tripCount}
+              onPress={() => navigation.navigate('TripSearch', { query: typed })}
+            />
+            {matches.length ? grid(matches) : null}
+            {!matches.length && !tripCount ? (
+              <Text style={[styles.empty, { color: colors.textMuted }]}>
+                No state or trip matches “{typed}”.
+              </Text>
+            ) : null}
+          </>
         ) : (
           <>
             {label('LIVE NOW', 'Trips and verified operators')}

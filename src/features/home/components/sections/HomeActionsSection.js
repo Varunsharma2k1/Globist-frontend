@@ -36,7 +36,7 @@ export default function HomeActionsSection({ stats, go }) {
             tint="green"
             title="Book verified trips"
             subtitle="Checked operators only"
-            onPress={go.operators}
+            onPress={go.searchTrips}
           />
           <ActionTile
             icon={Compass}

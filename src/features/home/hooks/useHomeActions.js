@@ -37,12 +37,10 @@ export function useHomeActions(navigation, home) {
         if (mine && !mine.length) setSheet('start');
         else navigation.navigate('MyPlans');
       },
-      operators: () =>
-        navigation.navigate('RegionSection', {
-          regionKey: 'himachal-pradesh',
-          section: 'agencies',
-          title: 'Verified operators',
-        }),
+      // "Book a trip": the search bar opens trip search with the keyboard
+      // up; a place chip opens that place's trips straight away.
+      searchTrips: () => navigation.navigate('TripSearch'),
+      tripsTo: (place) => navigation.navigate('TripSearch', { query: place }),
       explore: () => navigation.navigate('ExploreTab'),
       happening: (item) =>
         navigation.navigate('RegionHub', { regionKey: item.regionKey, itemSlug: item.id }),
