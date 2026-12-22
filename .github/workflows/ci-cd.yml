@@ -1,0 +1,144 @@
+# CI/CD for the app.
+#
+# CI ("checks"): runs on every push and pull request. Lint, formatting, Expo
+#   dependency check, and a full Android + iOS bundle, which catches broken
+#   imports and syntax errors that lint can miss.
+#
+# CD ("deploy"): on `main` only, and only after the checks pass. Publishes the
+#   JS as an EAS Update (over the air) to the `production` branch. Phones with
+#   a production build of the same native code download it in the background
+#   and use it from their next launch. If the push changed native code (a new
+#   native package, a plugin, app.json native settings), no installed build
+#   matches the update yet: run the "Release build" workflow for a new store
+#   build. See runtimeVersion in app.config.js.
+#
+# One-time setup:
+#   - GitHub secret EXPO_TOKEN (already used by expo-go-preview.yml).
+#   - On expo.dev, project TripTape > Environment variables, environment
+#     "production", visibility "Plain text":
+#       EXPO_PUBLIC_API_URL               https://triptape-api.onrender.com/api
+#       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID  the web OAuth client ID
+#       EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID  the iOS OAuth client ID
+#     Store builds (eas.json "environment": "production") and these updates
+#     both read them from there, so the two always match.
+name: CI/CD
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older run, except on main,
+# where runs wait their turn so every commit gets deployed in order.
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  checks:
+    name: Lint, format, bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # package-lock.json is git-ignored, so npm's download cache is keyed on
+      # package.json instead.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package.json
+
+      - run: npm install --no-audit --no-fund
+
+      - run: npm run lint
+
+      - run: npm run format:check
+
+      # Package versions must match the Expo SDK, or native builds can break.
+      - run: npx expo-doctor
+
+      # Builds the same JS bundles a release would. Output goes to dist/
+      # (git-ignored) and is thrown away with the runner.
+      - run: npx expo export --platform android --platform ios --output-dir dist
+
+  deploy:
+    name: Publish update to production
+    needs: checks
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository_owner == 'Varunsharma2k1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package.json
+
+      - name: Check Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm install --no-audit --no-fund
+
+      # Same as expo-go-preview.yml: links the expo.dev project. eas init
+      # can't edit app.config.js, so it runs against app.json alone. The
+      # projectId it writes stays in this CI checkout only.
+      - name: Link Expo project
+        run: |
+          mv app.config.js "$RUNNER_TEMP/app.config.js"
+          eas init --non-interactive --force
+          mv "$RUNNER_TEMP/app.config.js" app.config.js
+
+      # The app refuses to start without an API URL, so never ship an update
+      # that lacks one.
+      - name: Check production settings
+        run: |
+          eas env:pull --environment production --path "$RUNNER_TEMP/production.env" --non-interactive
+          if ! grep -qE '^EXPO_PUBLIC_API_URL="?[^"[:space:]]' "$RUNNER_TEMP/production.env"; then
+            echo "::error::Set EXPO_PUBLIC_API_URL for the production environment on expo.dev (see the top of this file)."
+            exit 1
+          fi
+          if ! grep -qE '^EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="?[^"[:space:]]' "$RUNNER_TEMP/production.env"; then
+            echo "::warning::EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is not set for production: Google sign-in will be off in this update."
+          fi
+          rm "$RUNNER_TEMP/production.env"
+
+      - name: Publish update
+        run: |
+          eas update --branch production --environment production \
+            --message "$(git log -1 --pretty=%s)" \
+            --non-interactive --json > update.json
+          cat update.json
+
+      - name: Summary
+        run: |
+          GROUP=$(node -e "console.log(require('./update.json')[0].group)")
+          RUNTIME=$(node -e "console.log(require('./update.json')[0].runtimeVersion)")
+          PROJECT=$(node -e "console.log(require('./app.json').expo.extra.eas.projectId)")
+          {
+            echo "### Published to production"
+            echo ""
+            echo "Update: https://expo.dev/projects/${PROJECT}/updates/${GROUP}"
+            echo ""
+            echo "Runtime version \`${RUNTIME}\`. Only production builds with this runtime version get it."
+            echo "If no build has it yet (native code changed), run the Release build workflow."
+          } >> "$GITHUB_STEP_SUMMARY"

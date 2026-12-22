@@ -36,10 +36,7 @@ module.exports = {
     // past a screen-sized chunk, rather than letting one file accumulate
     // unrelated concerns. Warn (not error) so it doesn't block a WIP file
     // mid-edit — treat it as a prompt to extract, not a hard limit.
-    'max-lines': [
-      'warn',
-      { max: 200, skipBlankLines: true, skipComments: true },
-    ],
+    'max-lines': ['warn', { max: 200, skipBlankLines: true, skipComments: true }],
     // `no-unused-vars` (from eslint:recommended) already flags unused
     // imports as an error — this just makes sure destructured-but-unused
     // function args (a common source of stale props) are caught too.

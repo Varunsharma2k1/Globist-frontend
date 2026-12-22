@@ -4,10 +4,7 @@
     "slug": "triptape",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": [
-      "triptape",
-      "com.triptape.app"
-    ],
+    "scheme": ["triptape", "com.triptape.app"],
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,

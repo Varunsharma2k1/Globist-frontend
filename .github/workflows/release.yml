@@ -1,0 +1,120 @@
+# Store builds, started by hand: GitHub > Actions > Release build > Run workflow.
+#
+# Needed for changes an over-the-air update can't carry: native packages,
+# plugins, app icon, permissions, app.json native settings. JS-only changes
+# reach users without this, through the "deploy" job in ci-cd.yml.
+#
+# The build runs on EAS (expo.dev), not here: this job only queues it and
+# finishes, so it uses almost no GitHub minutes. Follow the build, and
+# download it, from the link in the run summary or on expo.dev. Build numbers
+# go up by themselves (eas.json "autoIncrement").
+#
+# One-time setup, on top of what ci-cd.yml lists:
+#   - Signing credentials for each platform, stored on EAS. The first build of
+#     a platform has to set them up from a laptop (`eas credentials`), because
+#     Apple and Google sign-ins can't run in CI. iOS needs a paid Apple
+#     Developer account.
+#   - Only for "Send to the stores": a Google Play service account key and an
+#     App Store Connect API key, added on expo.dev under the project's
+#     credentials. Google Play also needs the first upload done by hand.
+name: Release build
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which app to build
+        type: choice
+        options: [android, ios, all]
+        default: android
+      submit:
+        description: Send to the stores when the build finishes (Play internal testing / TestFlight)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ inputs.platform }}
+    # Only from main, so a store build always matches what CI checked and
+    # what the production updates are published from.
+    if: github.ref == 'refs/heads/main' && github.repository_owner == 'Varunsharma2k1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package.json
+
+      - name: Check Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm install --no-audit --no-fund
+
+      # Same link step as ci-cd.yml, so builds and updates use one project
+      # and one update URL.
+      - name: Link Expo project
+        run: |
+          mv app.config.js "$RUNNER_TEMP/app.config.js"
+          eas init --non-interactive --force
+          mv "$RUNNER_TEMP/app.config.js" app.config.js
+
+      # A build without an API URL would refuse to start on every phone.
+      - name: Check production settings
+        run: |
+          eas env:pull --environment production --path "$RUNNER_TEMP/production.env" --non-interactive
+          if ! grep -qE '^EXPO_PUBLIC_API_URL="?[^"[:space:]]' "$RUNNER_TEMP/production.env"; then
+            echo "::error::Set EXPO_PUBLIC_API_URL for the production environment on expo.dev (see ci-cd.yml)."
+            exit 1
+          fi
+          rm "$RUNNER_TEMP/production.env"
+
+      - name: Queue build on EAS
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          SUBMIT: ${{ inputs.submit && '--auto-submit' || '' }}
+        run: |
+          # $SUBMIT is left unquoted on purpose: when empty it adds nothing.
+          eas build --profile production --platform "$PLATFORM" $SUBMIT \
+            --message "$(git log -1 --pretty=%s)" \
+            --non-interactive --no-wait --json > builds.json
+          cat builds.json
+
+      - name: Summary
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          {
+            echo "### Store build queued: $PLATFORM"
+            echo ""
+            node -e "
+              for (const b of require('./builds.json')) {
+                const owner = b.project?.ownerAccount?.name;
+                const slug = b.project?.slug || 'triptape';
+                const link = owner
+                  ? 'https://expo.dev/accounts/' + owner + '/projects/' + slug + '/builds/' + b.id
+                  : 'build ' + b.id + ' (expo.dev > project > Builds)';
+                console.log('- ' + b.platform + ': ' + link);
+              }"
+          } >> "$GITHUB_STEP_SUMMARY"
