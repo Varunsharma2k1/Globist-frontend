@@ -111,6 +111,37 @@ export function countTrips(trips, query) {
 }
 
 /**
+ * True when the trip's name or one of its places contains the place name as
+ * whole words. Stricter than the search box on purpose: typing "Mon" may
+ * list "Leh Monastery Circuit", but the spot Mon (Nagaland) must not count it.
+ */
+function goesToPlace(trip, cleanName) {
+  const hasWholeWords = (text) => ` ${clean(text)} `.includes(` ${cleanName} `);
+  if (hasWholeWords(trip.title)) return true;
+  return (trip.places || []).some(hasWholeWords);
+}
+
+/**
+ * The best search for a place known by several names, e.g. the spot "Bir
+ * Billing" whose trips may just say "Bir". Tries each name in order and
+ * returns the first that finds trips. Searching for that name lists at least
+ * those trips, so "Book a trip to Bir Billing" never opens an empty list.
+ *
+ * @param {Array} trips
+ * @param {string[]} names - the place's name first, then its other names
+ * @returns {{ query: string, count: number }} count 0 when no name finds a trip
+ */
+export function bestPlaceSearch(trips, names) {
+  for (const name of names) {
+    const cleanName = clean(name);
+    if (!cleanName) continue;
+    const count = trips.filter((trip) => goesToPlace(trip, cleanName)).length;
+    if (count > 0) return { query: name, count };
+  }
+  return { query: names[0] || '', count: 0 };
+}
+
+/**
  * Destination chips: our popular places plus any place agencies list on two
  * or more trips, each with its number of trips. Places with no trips are
  * left out; the most trips come first.
