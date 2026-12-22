@@ -218,6 +218,7 @@ Importing `COLORS` directly from `src/theme` still works (it's the light palette
 npm run lint        # Check for lint errors/warnings
 npm run lint:fix     # Auto-fix what ESLint can
 npm run format        # Prettier — format the whole codebase
+npm run format:check  # Prettier — report unformatted files (what CI runs)
 ```
 
 ESLint enforces (see `.eslintrc.js`):
@@ -225,6 +226,19 @@ ESLint enforces (see `.eslintrc.js`):
 - `react-hooks/rules-of-hooks` / `exhaustive-deps` — catches invalid hook usage and stale closures
 - `max-lines` (warn at 200) — a nudge to split a file into hooks/sub-components once it grows past screen-sized
 - `no-unused-vars` (errors on unused imports/variables; prefix an intentionally-unused arg with `_` to opt out, e.g. `(_event) => {...}`)
+
+---
+
+## 🔁 CI/CD
+
+| Workflow                                                 | When                              | What it does                                                                                                |
+| -------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [CI/CD](.github/workflows/ci-cd.yml)                     | Every push and PR                 | Lint, `format:check`, `expo-doctor`, and an Android + iOS bundle. Run `npm run format` before pushing.      |
+|                                                          | Push to `main`, checks pass       | Publishes the JS over the air (EAS Update) to production builds with the same native code.                  |
+| [Release build](.github/workflows/release.yml)           | By hand (Actions tab)             | Store build on EAS, optionally sent to Play internal testing / TestFlight. Needed when native code changes. |
+| [Expo Go preview](.github/workflows/expo-go-preview.yml) | Push to `claude/**`, `preview/**` | Opens the branch on a phone in Expo Go.                                                                     |
+
+One-time setup (secrets, expo.dev environment variables, signing) is listed at the top of each workflow file.
 
 ---
 

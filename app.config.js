@@ -25,6 +25,25 @@ function googleIosUrlScheme(clientId) {
 }
 
 /**
+ * Over-the-air updates for store builds (EAS Update; see
+ * .github/workflows/ci-cd.yml and release.yml). Only switched on once the app
+ * is linked to its expo.dev project: CI runs `eas init`, which writes
+ * extra.eas.projectId into app.json. Local `expo start` is unaffected.
+ *
+ * runtimeVersion "fingerprint" is a hash of the app's native code. An update
+ * only reaches builds with the same hash, so JS that needs a new native module
+ * never lands on a build without it: that change waits for a new store build.
+ */
+function releaseUpdatesConfig(config) {
+  const projectId = config.extra?.eas?.projectId;
+  if (!projectId) return {};
+  return {
+    runtimeVersion: { policy: 'fingerprint' },
+    updates: { url: `https://u.expo.dev/${projectId}` },
+  };
+}
+
+/**
  * Phone previews (EAS Update opened in Expo Go). Only the preview workflow
  * (.github/workflows/expo-go-preview.yml) sets EXPO_GO_PREVIEW=1; normal
  * builds and `expo start` are unaffected. Expo Go only loads updates whose
@@ -48,5 +67,6 @@ module.exports = ({ config }) => {
     // With options the plugin uses plain OAuth client IDs (no Firebase files).
     return iosUrlScheme ? [GOOGLE_PLUGIN, { iosUrlScheme }] : p;
   });
-  return { ...config, plugins, ...expoGoPreviewConfig(config) };
+  // The Expo Go preview comes last so its runtimeVersion wins in that workflow.
+  return { ...config, plugins, ...releaseUpdatesConfig(config), ...expoGoPreviewConfig(config) };
 };
