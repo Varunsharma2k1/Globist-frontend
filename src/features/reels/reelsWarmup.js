@@ -37,7 +37,8 @@ function clear() {
   warm = null;
 }
 
-const isFresh = (userId) => Boolean(warm) && warm.userId === userId && Date.now() - warm.at < MAX_AGE_MS;
+const isFresh = (userId) =>
+  Boolean(warm) && warm.userId === userId && Date.now() - warm.at < MAX_AGE_MS;
 
 /**
  * Start warming up the Reels tab. Call it once the app has settled (see

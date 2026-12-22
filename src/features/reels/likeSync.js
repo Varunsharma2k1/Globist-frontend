@@ -90,7 +90,13 @@ export function createLikeSync({ send, onSaved, onRevert }) {
     set(id, liked, before) {
       let p = pending.get(id);
       if (!p) {
-        p = { base: before.liked, baseCount: before.count, attempt: 0, sending: false, timer: null };
+        p = {
+          base: before.liked,
+          baseCount: before.count,
+          attempt: 0,
+          sending: false,
+          timer: null,
+        };
         pending.set(id, p);
       }
       p.want = liked;

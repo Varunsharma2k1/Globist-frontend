@@ -30,7 +30,14 @@ import * as VideoThumbnails from 'expo-video-thumbnails';
 
 // bannerHidden: the user swiped the banner away (the upload and the
 // status-bar notification carry on). A new upload or a failure shows it again.
-const IDLE = { status: 'idle', progress: 0, thumbnailUri: null, message: null, waiting: 0, bannerHidden: false };
+const IDLE = {
+  status: 'idle',
+  progress: 0,
+  thumbnailUri: null,
+  message: null,
+  waiting: 0,
+  bannerHidden: false,
+};
 const DONE_VISIBLE_MS = 3000; // "Posted!" stays up this long when nothing else is waiting
 const NEXT_AFTER_MS = 1200; // …and this long when the next tape is waiting
 export const MAX_WAITING = 5;
@@ -83,7 +90,11 @@ function run(job) {
     .catch((error) => {
       if (live()) {
         // bannerHidden: false = a failure always shows, even if the banner was swiped away.
-        setState({ status: 'failed', message: error?.message || "Couldn't post your tape.", bannerHidden: false });
+        setState({
+          status: 'failed',
+          message: error?.message || "Couldn't post your tape.",
+          bannerHidden: false,
+        });
       }
     });
 }

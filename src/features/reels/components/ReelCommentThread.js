@@ -32,7 +32,8 @@ export default function ReelCommentThread({ comment, actions }) {
   const showToggle = comment.replyCount > 0 || comment.replies.length > 0;
 
   let toggleLabel = null;
-  if (comment.repliesShown && notLoaded > 0) toggleLabel = `View ${notLoaded} more ${notLoaded === 1 ? 'reply' : 'replies'}`;
+  if (comment.repliesShown && notLoaded > 0)
+    toggleLabel = `View ${notLoaded} more ${notLoaded === 1 ? 'reply' : 'replies'}`;
   else if (comment.repliesShown) toggleLabel = 'Hide replies';
   else toggleLabel = `View ${comment.replyCount} ${comment.replyCount === 1 ? 'reply' : 'replies'}`;
 
@@ -54,7 +55,12 @@ export default function ReelCommentThread({ comment, actions }) {
       )}
 
       {showToggle && comment.status === 'sent' && (
-        <Pressable onPress={onToggle} hitSlop={6} style={styles.toggle} disabled={comment.repliesLoading}>
+        <Pressable
+          onPress={onToggle}
+          hitSlop={6}
+          style={styles.toggle}
+          disabled={comment.repliesLoading}
+        >
           <View style={[styles.line, { backgroundColor: colors.divider }]} />
           {comment.repliesLoading ? (
             <ActivityIndicator size="small" color={colors.textMuted} />

@@ -120,7 +120,9 @@ export default function PostPhotosPicker({ photos, onChange }) {
         ) : null}
       </View>
       {photos.some((p) => p.status === 'failed') ? (
-        <Text style={styles.note}>A photo didn&apos;t upload. Tap it to try again, or remove it.</Text>
+        <Text style={styles.note}>
+          A photo didn&apos;t upload. Tap it to try again, or remove it.
+        </Text>
       ) : null}
     </View>
   );

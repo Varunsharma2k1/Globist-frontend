@@ -82,25 +82,28 @@ export function useReelsFeed() {
 
   // `useWarm`: take the warm-up's page if it's still on its way (first load
   // only; Retry always asks the server again).
-  const load = useCallback(async (useWarm = false) => {
-    busyRef.current = true;
-    setLoading(true);
-    setError(false);
-    try {
-      const page = (useWarm && (await takeWarmPage(userId))) || (await getReelsPage());
-      cursorRef.current = page.nextCursor;
-      setReels(page.reels);
-      setHasMore(page.hasMore);
-      setSinglePage(!page.hasMore);
-      rememberLiked?.(page.reels);
-    } catch (err) {
-      console.warn('[useReelsFeed] Error fetching reels:', err);
-      setError(true);
-    } finally {
-      busyRef.current = false;
-      setLoading(false);
-    }
-  }, [rememberLiked, userId]);
+  const load = useCallback(
+    async (useWarm = false) => {
+      busyRef.current = true;
+      setLoading(true);
+      setError(false);
+      try {
+        const page = (useWarm && (await takeWarmPage(userId))) || (await getReelsPage());
+        cursorRef.current = page.nextCursor;
+        setReels(page.reels);
+        setHasMore(page.hasMore);
+        setSinglePage(!page.hasMore);
+        rememberLiked?.(page.reels);
+      } catch (err) {
+        console.warn('[useReelsFeed] Error fetching reels:', err);
+        setError(true);
+      } finally {
+        busyRef.current = false;
+        setLoading(false);
+      }
+    },
+    [rememberLiked, userId]
+  );
 
   const loadMore = useCallback(async () => {
     if (busyRef.current || !hasMore || !cursorRef.current) return;

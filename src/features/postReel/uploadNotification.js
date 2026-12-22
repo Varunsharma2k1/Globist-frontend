@@ -60,13 +60,35 @@ function contentFor({ status, progress, message, waiting }) {
   const data = { kind: KIND };
   switch (status) {
     case 'uploading':
-      return { title: 'Posting your tape', body: progressText(progress) + more(waiting), sticky: true, autoDismiss: false, data };
+      return {
+        title: 'Posting your tape',
+        body: progressText(progress) + more(waiting),
+        sticky: true,
+        autoDismiss: false,
+        data,
+      };
     case 'processing':
-      return { title: 'Finishing up…', body: `Getting your tape ready to play${more(waiting)}`, sticky: true, autoDismiss: false, data };
+      return {
+        title: 'Finishing up…',
+        body: `Getting your tape ready to play${more(waiting)}`,
+        sticky: true,
+        autoDismiss: false,
+        data,
+      };
     case 'done':
-      return { title: 'Your tape is posted!', body: message || 'It shows in the feed now.', sticky: false, data };
+      return {
+        title: 'Your tape is posted!',
+        body: message || 'It shows in the feed now.',
+        sticky: false,
+        data,
+      };
     case 'failed':
-      return { title: "Couldn't post your tape", body: 'Tap to try again', sticky: false, data: { ...data, action: 'retry' } };
+      return {
+        title: "Couldn't post your tape",
+        body: 'Tap to try again',
+        sticky: false,
+        data: { ...data, action: 'retry' },
+      };
     default:
       return null;
   }

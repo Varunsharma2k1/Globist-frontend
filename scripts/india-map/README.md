@@ -31,11 +31,11 @@ node scripts/india-map/build.mjs /tmp/datameet/Admin2.shp
    gives the same numbers as d3, so pins line up with the borders.
 5. Writes `{ width, height, projection, states: [{ id, name, d, cx, cy, bbox }] }`.
 
-| Tunable | Default | Effect |
-|---|---|---|
-| `SIMPLIFY` | `2%` | Higher = more border detail and a bigger file |
-| `DIGITS` | `1` | Coordinate decimals |
-| `MAP_WIDTH` | `1000` | Size of the map space (only changes the numbers, not how it looks) |
+| Tunable     | Default | Effect                                                             |
+| ----------- | ------- | ------------------------------------------------------------------ |
+| `SIMPLIFY`  | `2%`    | Higher = more border detail and a bigger file                      |
+| `DIGITS`    | `1`     | Coordinate decimals                                                |
+| `MAP_WIDTH` | `1000`  | Size of the map space (only changes the numbers, not how it looks) |
 
 State ids (`HP`, `UK`, `GA`, …) come from the `IDS` table in `build.mjs`, and pins refer to these.
 

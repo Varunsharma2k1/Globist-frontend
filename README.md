@@ -16,12 +16,12 @@ The **Triptape Mobile Application** — a React Native (Expo) app for discoverin
 
 ## ✅ Prerequisites
 
-| Tool | Version | Notes |
-|---|---|---|
-| Node.js | 18+ | Check with `node -v` |
-| npm | 9+ | Ships with Node |
-| Expo Go app | latest | Install on your phone from the App Store / Play Store — this is the fastest way to run the app, no native build needed |
-| A Mac/PC and phone on the **same Wi-Fi network** | — | Required so your phone can reach the backend server on your machine's LAN IP |
+| Tool                                             | Version | Notes                                                                                                                  |
+| ------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Node.js                                          | 18+     | Check with `node -v`                                                                                                   |
+| npm                                              | 9+      | Ships with Node                                                                                                        |
+| Expo Go app                                      | latest  | Install on your phone from the App Store / Play Store — this is the fastest way to run the app, no native build needed |
+| A Mac/PC and phone on the **same Wi-Fi network** | —       | Required so your phone can reach the backend server on your machine's LAN IP                                           |
 
 You do **not** need Xcode, Android Studio, or a paid Apple Developer account for local development — the app runs entirely inside Expo Go.
 
@@ -137,14 +137,14 @@ A handful of screens (`CreatorProfileScreen`, `MenuScreen`, `MyTripsScreen`, `Re
 
 All environment variables are documented in [`.env.example`](./.env.example) and consumed through **`src/config/env.js`** — never read `process.env` directly in app code; import `ENV` from `config/env.js` instead, so every consumer gets a validated value with one documented source of truth.
 
-| Variable | Required | Default | Purpose |
-|---|---|---|---|
-| `EXPO_PUBLIC_API_URL` | Release builds | Dev: your computer, found automatically | Backend base URL incl. `/api`. Set it to use a hosted backend (e.g. Render). |
-| `EXPO_PUBLIC_API_PORT` | No | `5001` | Local backend port (used only when `EXPO_PUBLIC_API_URL` is unset) |
-| `EXPO_PUBLIC_API_PATH` | No | `/api` | Local backend path (same) |
-| `EXPO_PUBLIC_API_TIMEOUT_MS` | No | `10000` | HTTP request timeout |
-| `EXPO_PUBLIC_APP_ENV` | No | Inferred from `__DEV__` | `'development'` \| `'production'` |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | For Google sign-in | empty | Google OAuth web client ID |
+| Variable                           | Required           | Default                                 | Purpose                                                                      |
+| ---------------------------------- | ------------------ | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL`              | Release builds     | Dev: your computer, found automatically | Backend base URL incl. `/api`. Set it to use a hosted backend (e.g. Render). |
+| `EXPO_PUBLIC_API_PORT`             | No                 | `5001`                                  | Local backend port (used only when `EXPO_PUBLIC_API_URL` is unset)           |
+| `EXPO_PUBLIC_API_PATH`             | No                 | `/api`                                  | Local backend path (same)                                                    |
+| `EXPO_PUBLIC_API_TIMEOUT_MS`       | No                 | `10000`                                 | HTTP request timeout                                                         |
+| `EXPO_PUBLIC_APP_ENV`              | No                 | Inferred from `__DEV__`                 | `'development'` \| `'production'`                                            |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | For Google sign-in | empty                                   | Google OAuth web client ID                                                   |
 
 Expo loads `.env`, `.env.local`, `.env.development` and `.env.production` and inlines any `EXPO_PUBLIC_*` variable at bundle time. Put your own values in `.env.local` (git-ignored). `EXPO_PUBLIC_*` values end up inside the app, so never put secrets in them.
 
@@ -221,6 +221,7 @@ npm run format        # Prettier — format the whole codebase
 ```
 
 ESLint enforces (see `.eslintrc.js`):
+
 - `react-hooks/rules-of-hooks` / `exhaustive-deps` — catches invalid hook usage and stale closures
 - `max-lines` (warn at 200) — a nudge to split a file into hooks/sub-components once it grows past screen-sized
 - `no-unused-vars` (errors on unused imports/variables; prefix an intentionally-unused arg with `_` to opt out, e.g. `(_event) => {...}`)

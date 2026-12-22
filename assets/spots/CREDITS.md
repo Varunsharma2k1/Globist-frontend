@@ -3,15 +3,15 @@
 Photos from Wikimedia Commons, resized to 720px. Each is used under the licence shown
 (CC BY / CC BY-SA: credit required; SA: share alike). Source pages link the originals.
 
-| File | Photo | Author | Licence |
-| --- | --- | --- | --- |
-| auli.jpg | [Auli-slopes.jpg](https://commons.wikimedia.org/wiki/File:Auli-slopes.jpg) | User: (WT-shared) Karan44 at  wts wikivoyage | Public domain |
-| bir-billing.jpg | [Paragliding at Bir, HP.jpg](https://commons.wikimedia.org/wiki/File:Paragliding_at_Bir,_HP.jpg) | Original: PanWoyteczek Derivative work: UnpetitproleX | CC BY-SA 4.0 |
-| jibhi.jpg | [Jibhi Waterfall, Jibhi, Himachal Pradesh.jpg](https://commons.wikimedia.org/wiki/File:Jibhi_Waterfall,_Jibhi,_Himachal_Pradesh.jpg) | Rohan Pinto | CC BY-SA 4.0 |
-| kasol.jpg | [Parvati River At Kasol (197732809).jpeg](https://commons.wikimedia.org/wiki/File:Parvati_River_At_Kasol_(197732809).jpeg) | Himanshu Negi | CC BY-SA 3.0 |
-| manali.jpg | [Snow Rohtang Range Manali May24 A7CR 00128.jpg](https://commons.wikimedia.org/wiki/File:Snow_Rohtang_Range_Manali_May24_A7CR_00128.jpg) | Timothy A. Gonsalves | CC BY-SA 4.0 |
-| nainital.jpg | [Nainital Lake 03.jpg](https://commons.wikimedia.org/wiki/File:Nainital_Lake_03.jpg) | Slyronit | CC BY-SA 4.0 |
-| shimla.jpg | [The Ridge Shimla 4.jpg](https://commons.wikimedia.org/wiki/File:The_Ridge_Shimla_4.jpg) | Virusism | CC BY-SA 4.0 |
+| File            | Photo                                                                                                                                    | Author                                                | Licence       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------- |
+| auli.jpg        | [Auli-slopes.jpg](https://commons.wikimedia.org/wiki/File:Auli-slopes.jpg)                                                               | User: (WT-shared) Karan44 at wts wikivoyage           | Public domain |
+| bir-billing.jpg | [Paragliding at Bir, HP.jpg](https://commons.wikimedia.org/wiki/File:Paragliding_at_Bir,_HP.jpg)                                         | Original: PanWoyteczek Derivative work: UnpetitproleX | CC BY-SA 4.0  |
+| jibhi.jpg       | [Jibhi Waterfall, Jibhi, Himachal Pradesh.jpg](https://commons.wikimedia.org/wiki/File:Jibhi_Waterfall,_Jibhi,_Himachal_Pradesh.jpg)     | Rohan Pinto                                           | CC BY-SA 4.0  |
+| kasol.jpg       | [Parvati River At Kasol (197732809).jpeg](<https://commons.wikimedia.org/wiki/File:Parvati_River_At_Kasol_(197732809).jpeg>)             | Himanshu Negi                                         | CC BY-SA 3.0  |
+| manali.jpg      | [Snow Rohtang Range Manali May24 A7CR 00128.jpg](https://commons.wikimedia.org/wiki/File:Snow_Rohtang_Range_Manali_May24_A7CR_00128.jpg) | Timothy A. Gonsalves                                  | CC BY-SA 4.0  |
+| nainital.jpg    | [Nainital Lake 03.jpg](https://commons.wikimedia.org/wiki/File:Nainital_Lake_03.jpg)                                                     | Slyronit                                              | CC BY-SA 4.0  |
+| shimla.jpg      | [The Ridge Shimla 4.jpg](https://commons.wikimedia.org/wiki/File:The_Ridge_Shimla_4.jpg)                                                 | Virusism                                              | CC BY-SA 4.0  |
 
 ## State hero photos (remote, Wikimedia Commons)
 

@@ -159,7 +159,9 @@ export function useReelComments(reel, open) {
   /** "View N replies": load the next replies of a thread (oldest first). */
   const showReplies = useCallback(
     async (row) => {
-      set((prev) => updateRow(prev, row.key, (r) => ({ ...r, repliesShown: true, repliesLoading: true })));
+      set((prev) =>
+        updateRow(prev, row.key, (r) => ({ ...r, repliesShown: true, repliesLoading: true }))
+      );
       const lastSent = [...row.replies].reverse().find((r) => r.status === 'sent');
       try {
         const list = await getCommentReplies(
@@ -191,14 +193,20 @@ export function useReelComments(reel, open) {
     async (row) => {
       try {
         const saved = await sendWithRetry(() =>
-          postReelComment(reelId, { text: row.text, parentId: row.parentId, clientId: row.clientId })
+          postReelComment(reelId, {
+            text: row.text,
+            parentId: row.parentId,
+            clientId: row.clientId,
+          })
         );
         const savedRow = toRow(saved, { ...rowOpts, key: row.key });
         set((prev) => {
           let next = updateRow(prev, row.key, () => ({ ...savedRow, replies: [] }));
           // A reply: its thread now has one more on the server.
           if (row.parentId) {
-            next = next.map((r) => (r.id === row.parentId ? { ...r, replyCount: r.replyCount + 1 } : r));
+            next = next.map((r) =>
+              r.id === row.parentId ? { ...r, replyCount: r.replyCount + 1 } : r
+            );
           }
           return next;
         });
@@ -208,7 +216,9 @@ export function useReelComments(reel, open) {
         if (__DEV__) {
           console.warn('[comments] post failed', err?.response?.status ?? 'NETWORK', message);
         }
-        set((prev) => updateRow(prev, row.key, (r) => ({ ...r, status: 'failed', error: message })));
+        set((prev) =>
+          updateRow(prev, row.key, (r) => ({ ...r, status: 'failed', error: message }))
+        );
       }
     },
     [engagement, reelId, rowOpts, set]
@@ -312,7 +322,11 @@ export function useReelComments(reel, open) {
       }
       const on = !row.liked;
       set((prev) =>
-        updateRow(prev, row.key, (r) => ({ ...r, liked: on, likes: Math.max(0, r.likes + (on ? 1 : -1)) }))
+        updateRow(prev, row.key, (r) => ({
+          ...r,
+          liked: on,
+          likes: Math.max(0, r.likes + (on ? 1 : -1)),
+        }))
       );
       syncRef.current.set(row.id, on, { liked: row.liked, count: row.likes });
     },

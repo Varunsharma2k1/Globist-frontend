@@ -8,4 +8,6 @@ import { LogBox } from 'react-native';
  *   aren't available there since SDK 53. We only use *local* ones (the
  *   "Posting your tape" upload notification), which still work.
  */
-LogBox.ignoreLogs(['[expo-notifications] Push notifications (remote notifications) are unavailable']);
+LogBox.ignoreLogs([
+  '[expo-notifications] Push notifications (remote notifications) are unavailable',
+]);

@@ -75,6 +75,8 @@ export function buildShareMessage(reel, link) {
       : '';
     lines.push('', `Trip by ${reel.agency.name}${price}`);
   }
-  lines.push(link ? `Watch it on TripTape: ${link}` : 'Watch the full tape and book it on the TripTape app.');
+  lines.push(
+    link ? `Watch it on TripTape: ${link}` : 'Watch the full tape and book it on the TripTape app.'
+  );
   return lines.join('\n');
 }

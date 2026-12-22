@@ -2,7 +2,12 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import { Link2, MessageCircle, Share2 } from 'lucide-react-native';
-import { WhatsAppLogo, InstagramLogo, GmailLogo, TelegramLogo } from '../../../components/BrandIcons';
+import {
+  WhatsAppLogo,
+  InstagramLogo,
+  GmailLogo,
+  TelegramLogo,
+} from '../../../components/BrandIcons';
 import { useTheme } from '../../../hooks/useTheme';
 import { FONTS, SPACING } from '../../../theme';
 
@@ -45,7 +50,12 @@ export default function ShareAppsRow({ onPick }) {
       icon: <InstagramLogo size={LOGO - 2} />,
     },
     { key: 'copy', label: 'Copy link', bg: grey, icon: <Link2 size={26} color={colors.ink} /> },
-    { key: 'gmail', label: 'Gmail', bg: '#FFFFFF', icon: <GmailLogo size={LOGO - 4} color="#EA4335" /> },
+    {
+      key: 'gmail',
+      label: 'Gmail',
+      bg: '#FFFFFF',
+      icon: <GmailLogo size={LOGO - 4} color="#EA4335" />,
+    },
     {
       key: 'messages',
       label: 'Messages',
@@ -54,7 +64,12 @@ export default function ShareAppsRow({ onPick }) {
     },
     // Telegram's logo is a blue circle with a cut-out plane: a white circle
     // under it makes the plane white.
-    { key: 'telegram', label: 'Telegram', bg: '#FFFFFF', icon: <TelegramLogo size={CIRCLE} color="#2AABEE" /> },
+    {
+      key: 'telegram',
+      label: 'Telegram',
+      bg: '#FFFFFF',
+      icon: <TelegramLogo size={CIRCLE} color="#2AABEE" />,
+    },
     { key: 'more', label: 'Share', bg: grey, icon: <Share2 size={25} color={colors.ink} /> },
   ];
 
