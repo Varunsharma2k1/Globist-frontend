@@ -14,9 +14,10 @@ const ACCOUNT_TYPES = [
     Icon: Compass,
   },
   {
+    // Stored as role 'agency' (existing business accounts keep working).
     key: 'agency',
-    label: 'Agency',
-    description: 'List and sell your travel packages',
+    label: 'Business partner',
+    description: 'Travel agencies, hostels and stays: list and sell on TripTape',
     Icon: Building2,
   },
 ];

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Alert, StyleSheet } from 'react-native';
+import { View, Text, Alert, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Eye, EyeOff } from 'lucide-react-native';
 import Header from '../../../components/Header';
@@ -102,6 +102,18 @@ export default function ChangePasswordScreen({ navigation }) {
             {...pw}
           />
         ) : null}
+        {!googleOnly ? (
+          <Pressable
+            onPress={() =>
+              navigation.navigate('ForgotPassword', { email: user?.email || '', fromSettings: true })
+            }
+            hitSlop={8}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.forgot, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.forgotText}>Forgot your current password?</Text>
+          </Pressable>
+        ) : null}
         <Input
           label="New password"
           value={next}
@@ -150,6 +162,8 @@ function getStyles(colors) {
       color: colors.textMuted,
       marginBottom: SPACING.lg,
     },
+    forgot: { alignSelf: 'flex-end', marginTop: -SPACING.xs, marginBottom: SPACING.md },
+    forgotText: { ...FONTS.semibold, fontSize: 13, color: colors.link },
     problem: {
       ...FONTS.heading,
       fontSize: 12,

@@ -72,6 +72,9 @@ function SpotTile({ spot, index, onPress }) {
 export default function TrendingSpots({ spots, onOpen }) {
   return (
     <FlatList
+      // A horizontal rail: build only what's near the screen (smoother on Android).
+      initialNumToRender={4}
+      windowSize={3}
       horizontal
       data={spots}
       keyExtractor={(s) => s.key}

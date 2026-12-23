@@ -5,9 +5,6 @@ export const getCommunityStats = async () => (await client.get('/communities/sta
 export const getJoinedCommunities = async () => (await client.get('/communities/mine')).data;
 export const joinCommunity = (slug) => client.put(`/communities/${slug}/join`);
 export const leaveCommunity = (slug) => client.delete(`/communities/${slug}/join`);
-export const getCommunityPosts = async (slug) =>
-  (await client.get(`/communities/${slug}/posts`)).data;
-/** One page of a community's posts, newest first. → { posts, nextCursor } */
 /**
  * One page of a community's feed → { posts, nextCursor, pinned? }.
  *   sort  'trending' or 'new' (see FEED_SORTS). The next page needs the same sort.

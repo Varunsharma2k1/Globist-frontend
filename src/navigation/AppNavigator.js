@@ -27,6 +27,7 @@ import MyReelsScreen from '../features/profile/screens/MyReelsScreen';
 import ReelViewerScreen from '../features/profile/screens/ReelViewerScreen';
 import AgencyPackagesScreen from '../features/agency/screens/AgencyPackagesScreen';
 import AgencySetupScreen from '../features/agency/screens/AgencySetupScreen';
+import PayoutDetailsScreen from '../features/agency/screens/PayoutDetailsScreen';
 import AgencyTripEditorScreen from '../features/agency/screens/AgencyTripEditorScreen';
 import AgencyBookingsScreen from '../features/agency/screens/AgencyBookingsScreen';
 import CommunitiesScreen from '../features/communities/screens/CommunitiesScreen';
@@ -48,9 +49,15 @@ import HappeningListScreen from '../features/home/screens/HappeningListScreen';
 import HappeningDetailScreen from '../features/happening/screens/HappeningDetailScreen';
 import RegionSectionListScreen from '../features/regionHub/screens/RegionSectionListScreen';
 import SpotScreen from '../features/regionHub/screens/SpotScreen';
-import MatchedTripsScreen from '../features/planner/screens/MatchedTripsScreen';
 import TripSearchScreen from '../features/tripSearch/screens/TripSearchScreen';
 import MyPlansScreen from '../features/plans/screens/MyPlansScreen';
+import StayScreen from '../features/stays/screens/StayScreen';
+import MyStaysScreen from '../features/stays/screens/MyStaysScreen';
+import StayBookingScreen from '../features/stays/screens/StayBookingScreen';
+import StaySearchScreen from '../features/stays/screens/StaySearchScreen';
+import HostStaysScreen from '../features/stays/screens/HostStaysScreen';
+import HostStayBookingsScreen from '../features/stays/screens/HostStayBookingsScreen';
+import StayEditorScreen from '../features/stays/screens/StayEditorScreen';
 import PlanScreen from '../features/plans/screens/PlanScreen';
 import PlanJoinScreen from '../features/plans/screens/PlanJoinScreen';
 import PassJoinScreen from '../features/profile/screens/PassJoinScreen';
@@ -155,6 +162,7 @@ export default function AppNavigator() {
             />
             <Stack.Screen name="AgencyPackages" component={AgencyPackagesScreen} />
             <Stack.Screen name="AgencySetup" component={AgencySetupScreen} />
+            <Stack.Screen name="PayoutDetails" component={PayoutDetailsScreen} />
             <Stack.Screen name="AgencyTripEditor" component={AgencyTripEditorScreen} />
             <Stack.Screen name="AgencyBookings" component={AgencyBookingsScreen} />
             <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} />
@@ -169,9 +177,15 @@ export default function AppNavigator() {
             <Stack.Screen name="HappeningDetail" component={HappeningDetailScreen} />
             <Stack.Screen name="RegionSection" component={RegionSectionListScreen} />
             <Stack.Screen name="RegionSpot" component={SpotScreen} />
-            <Stack.Screen name="MatchedTrips" component={MatchedTripsScreen} />
             <Stack.Screen name="TripSearch" component={TripSearchScreen} />
             <Stack.Screen name="MyPlans" component={MyPlansScreen} />
+            <Stack.Screen name="Stay" component={StayScreen} />
+            <Stack.Screen name="StaySearch" component={StaySearchScreen} />
+            <Stack.Screen name="MyStays" component={MyStaysScreen} />
+            <Stack.Screen name="StayBooking" component={StayBookingScreen} />
+            <Stack.Screen name="HostStays" component={HostStaysScreen} />
+            <Stack.Screen name="HostStayBookings" component={HostStayBookingsScreen} />
+            <Stack.Screen name="StayEditor" component={StayEditorScreen} />
             <Stack.Screen name="Plan" component={PlanScreen} />
             <Stack.Screen name="PlanJoin" component={PlanJoinScreen} />
             <Stack.Screen name="PassJoin" component={PassJoinScreen} />

@@ -6,7 +6,7 @@ import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS } from '../../../theme';
 import { getCoverImage } from '../../../data/coverImages';
 import { useTopInset } from '../../../hooks/useTopInset';
-import PhotoCarousel from './PhotoCarousel';
+import PhotoCarousel from '../../../components/PhotoCarousel';
 
 const HERO_HEIGHT = 300;
 

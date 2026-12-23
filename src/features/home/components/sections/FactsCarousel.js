@@ -7,7 +7,7 @@ import SectionTitle from './SectionTitle';
 import PagerDots from './PagerDots';
 import { PAD, T, TITLE_SCALE } from './layout';
 
-const PHOTO = 60;
+const PHOTO = 104;
 
 /**
  * "Did you know?": one fact at a time in a quiet card, swiped sideways
@@ -35,6 +35,9 @@ export default function FactsCarousel({ facts, onOpen }) {
       />
       <View style={styles.pager}>
         <FlatList
+          // A horizontal rail: build only what's near the screen (smoother on Android).
+          initialNumToRender={3}
+          windowSize={3}
           data={facts}
           keyExtractor={(f) => String(f.id)}
           horizontal
@@ -75,15 +78,15 @@ function FactRow({ fact, width, onPress }) {
       </View>
       <View style={styles.text}>
         <Text
-          style={[T.tileTitle, { color: h.fact }]}
-          numberOfLines={2}
+          style={[T.tileTitle, styles.hook, { color: h.fact }]}
+          numberOfLines={3}
           maxFontSizeMultiplier={TITLE_SCALE}
         >
           {fact.hook}
         </Text>
         {fact.place ? (
           <Text
-            style={[T.tileSub, { color: h.place }]}
+            style={[T.tileSub, styles.place, { color: h.place }]}
             numberOfLines={1}
             maxFontSizeMultiplier={TITLE_SCALE}
           >
@@ -96,16 +99,18 @@ function FactRow({ fact, width, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  pager: { marginHorizontal: PAD, borderRadius: 20, overflow: 'hidden' },
+  pager: { marginHorizontal: PAD, borderRadius: 22, overflow: 'hidden' },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 12,
-    borderRadius: 20,
+    gap: 16,
+    padding: 14,
+    borderRadius: 22,
   },
-  photo: { width: PHOTO, height: PHOTO, borderRadius: 14, overflow: 'hidden' },
-  text: { flex: 1, gap: 4 },
+  photo: { width: PHOTO, height: PHOTO, borderRadius: 16, overflow: 'hidden' },
+  text: { flex: 1, gap: 6 },
+  hook: { fontSize: 17, lineHeight: 23 },
+  place: { fontSize: 13, lineHeight: 17 },
   title: { marginBottom: 12 },
   dots: { marginTop: 12 },
 });

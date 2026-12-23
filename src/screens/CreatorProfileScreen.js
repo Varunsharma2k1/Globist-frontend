@@ -87,6 +87,13 @@ function CreatorProfile({ route, navigation }) {
     }, [creatorId, real])
   );
 
+  // A TripTape partner (approved business owner): their business page is
+  // their profile, not a traveller page. Swap in place, no extra back step.
+  const business = !isMe ? profile?.business : null;
+  useEffect(() => {
+    if (business?._id) navigation.replace('AgencyProfile', { agency: business });
+  }, [business, navigation]);
+
   const person = profile?.user || creator || {};
   const name = person.name || creator?.creatorHandle || 'Traveller';
   const first = name.replace('@', '').split(/[\s_]/)[0];

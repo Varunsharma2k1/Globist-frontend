@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { getExploreTrips, getAgencyTrips } from '../../../api';
 import { useAuth } from '../../../hooks/useAuth';
 import { sameAgency } from '../utils/agencyProfile';
@@ -18,16 +19,28 @@ export function useAgencyProfile(baseAgency) {
   const agencyId = isServerId(baseAgency?._id) ? baseAgency._id : null;
   const [serverAgency, setServerAgency] = useState(null);
   const [trips, setTrips] = useState([]);
+  const [stays, setStays] = useState([]); // a stays business's property
   const [loading, setLoading] = useState(true);
+  // Coming back to the page (e.g. after adding photos in the business
+  // profile) reloads it quietly: no skeleton, the new details just appear.
+  const [refresh, setRefresh] = useState(0);
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current) setRefresh((n) => n + 1);
+      seen.current = true;
+    }, [])
+  );
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
+    if (!refresh) setLoading(true);
     const load = agencyId
-      ? getAgencyTrips(agencyId).then(({ agency, trips: list }) => {
+      ? getAgencyTrips(agencyId).then(({ agency, trips: list, stays: property }) => {
           if (!alive) return;
           setServerAgency(agency);
           setTrips(list);
+          setStays(property);
         })
       : getExploreTrips().then((data) => {
           if (alive) setTrips((data.trips || []).filter((t) => sameAgency(t.agency, baseAgency)));
@@ -38,7 +51,7 @@ export function useAgencyProfile(baseAgency) {
     return () => {
       alive = false;
     };
-  }, [agencyId, baseAgency]);
+  }, [agencyId, baseAgency, refresh]);
 
   const agency = useMemo(
     () => ({ ...baseAgency, ...(serverAgency || {}) }),
@@ -49,7 +62,10 @@ export function useAgencyProfile(baseAgency) {
   const ownerId = agency.owner?._id || agency.owner;
   const canEdit = Boolean(user?._id && ownerId && String(ownerId) === String(user._id));
 
-  return { agency, trips, loading, canEdit };
+  // Stays-only businesses have no trips (pages from before `kinds` are trips).
+  const kinds = agency.kinds?.length ? agency.kinds : ['trips'];
+
+  return { agency, trips, stays, kinds, loading, canEdit };
 }
 
 export default useAgencyProfile;

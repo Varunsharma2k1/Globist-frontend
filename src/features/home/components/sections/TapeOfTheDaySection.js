@@ -45,6 +45,7 @@ export default function TapeOfTheDaySection({ tape, scrollBus, onOpen, onBook, o
         <View ref={ref} collapsable={false} style={StyleSheet.absoluteFill} pointerEvents="none">
           {tape.thumbnailUrl ? (
             <Image
+              transition={200}
               source={{ uri: tape.thumbnailUrl }}
               style={StyleSheet.absoluteFill}
               contentFit="cover"

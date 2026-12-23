@@ -90,6 +90,9 @@ export default function QuestionDiscussionScreen({ navigation, route }) {
       <Header title="Discussion" onBack={navigation.goBack} />
       <View style={styles.flex}>
         <FlatList
+          // Render a few screens of rows, not the default 21 (smoother on Android).
+          initialNumToRender={10}
+          windowSize={7}
           data={d.items}
           keyExtractor={(c) => c.id}
           renderItem={({ item }) => (

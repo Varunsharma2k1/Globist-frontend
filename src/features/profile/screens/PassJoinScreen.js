@@ -92,7 +92,12 @@ export default function PassJoinScreen({ navigation, route }) {
         ) : (
           <>
             {cover ? (
-              <Image source={{ uri: cover }} style={styles.cover} contentFit="cover" />
+              <Image
+                transition={200}
+                source={{ uri: cover }}
+                style={styles.cover}
+                contentFit="cover"
+              />
             ) : null}
             <Text style={[typography.caption, styles.center]}>
               {info.owner?.name || 'A friend'} added you to

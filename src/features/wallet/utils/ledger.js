@@ -1,5 +1,7 @@
 import { reelReward, referralReward, REFERRAL_AFTER_COMPLETION } from './rewards';
 import { todayIso } from '../../booking/utils/departures';
+import { newId, handleOf } from './ledgerIds';
+import { addStayReel } from './stayReel';
 
 /**
  * Pure state transitions for the on-device trip ledger: bookings, the reels
@@ -14,11 +16,6 @@ import { todayIso } from '../../booking/utils/departures';
  */
 
 export const EMPTY_LEDGER = { bookings: [], reels: [], transactions: [] };
-
-const newId = (prefix) =>
-  `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
-
-const handleOf = (user) => `@${(user?.name || 'explorer').toLowerCase().replace(/\s+/g, '_')}`;
 
 /** Trip fields worth keeping on a booking (skips relatedTrips etc.). */
 const tripSnapshot = (trip) => {
@@ -177,11 +174,13 @@ export function reelLinkProblem(booking, user) {
  * Adds a reel. When `bookingId` is given the reel is tagged to that
  * booking's agency + trip: it must be a completed trip of the poster's that
  * has no reel yet, and the poster earns the booking's tape reward.
+ * `stayTag` instead: a tape from a hostel/stay (see addStayReel), same reward rule.
  * Untagged reels have no limit and earn nothing.
  *
  * @returns {{ state, reel, reward: number }}
  */
-export function addReel(state, { user, bookingId, ...fields }) {
+export function addReel(state, { user, bookingId, stayTag, ...fields }) {
+  if (stayTag?.bookingId) return addStayReel(state, { user, stayTag, ...fields });
   const booking = bookingId ? state.bookings.find((b) => b._id === bookingId) : null;
   if (bookingId) {
     const problem = reelLinkProblem(booking, user);
@@ -230,6 +229,19 @@ export function addReel(state, { user, bookingId, ...fields }) {
       : state.transactions,
   };
   return { state: next, reel, reward };
+}
+
+/**
+ * Drops a deleted tape from this phone (matched by its server id or local id).
+ * Wallet entries and a trip's `reelId` stay: the reward was earned, and the
+ * trip can't be tagged again (the server enforces that too).
+ */
+export function removeReel(state, ...ids) {
+  const drop = new Set(ids.filter(Boolean).map(String));
+  const reels = state.reels.filter(
+    (r) => !drop.has(String(r._id)) && !drop.has(String(r.backendId))
+  );
+  return reels.length === state.reels.length ? state : { ...state, reels };
 }
 
 /** Balance, credits and still-to-come earnings for one user. */

@@ -1,16 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Modal,
-  Pressable,
-  KeyboardAvoidingView,
-  Alert,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, TextInput, Alert, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '../../../components/Button';
+import BottomSheet, { useHeldValue } from '../../../components/BottomSheet';
 import StarInput from './StarInput';
 import { rateBooking } from '../../../api/reviews';
 import { useTheme } from '../../../hooks/useTheme';
@@ -32,6 +24,7 @@ export default function RateTripSheet({ target, onClose, onSaved, required = fal
   const [stars, setStars] = useState(0);
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
+  const shown = useHeldValue(target); // stays filled while the sheet closes
 
   useEffect(() => {
     if (target) {
@@ -58,69 +51,56 @@ export default function RateTripSheet({ target, onClose, onSaved, required = fal
   };
 
   return (
-    <Modal
+    <BottomSheet
       visible={Boolean(target)}
-      transparent
-      animationType="slide"
-      // Required: Android back and tapping outside don't close it.
-      onRequestClose={required ? () => {} : onClose}
+      onClose={onClose}
+      // Required: no handle, and Android back / tapping outside don't close it.
+      dismissible={!required}
+      avoidKeyboard
+      style={{ backgroundColor: colors.surface }}
     >
-      <Pressable
-        style={styles.backdrop}
-        onPress={required ? undefined : onClose}
-        accessibilityLabel={required ? undefined : 'Close'}
-      />
-      <KeyboardAvoidingView behavior="padding">
-        <View style={[styles.sheet, { paddingBottom: SPACING.lg + insets.bottom }]}>
-          {required ? null : <View style={styles.grabber} />}
-          {target?.intro ? <Text style={styles.intro}>{target.intro}</Text> : null}
-          <Text style={styles.title}>How was your trip?</Text>
-          <Text style={styles.sub} numberOfLines={2}>
-            {target?.tripName ? `${target.tripName} with ` : 'With '}
-            {target?.agencyName || 'the agency'}
-          </Text>
-          <View style={styles.stars}>
-            <StarInput value={stars} onChange={setStars} size={36} gap={12} />
-            <Text style={styles.label}>{LABELS[stars] || 'Tap to rate'}</Text>
-          </View>
-          <TextInput
-            {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
-            style={styles.input}
-            value={text}
-            onChangeText={setText}
-            placeholder="Tell other travellers about the guides, stays, food, safety… (optional)"
-            placeholderTextColor={colors.textMuted}
-            multiline
-            maxLength={1000}
-          />
-          <Button
-            title={target?.stars ? 'Update rating' : 'Submit rating'}
-            loading={saving}
-            onPress={submit}
-          />
+      <View
+        style={[
+          styles.sheet,
+          {
+            paddingTop: required ? SPACING.lg : SPACING.sm,
+            paddingBottom: SPACING.lg + insets.bottom,
+          },
+        ]}
+      >
+        {shown?.intro ? <Text style={styles.intro}>{shown.intro}</Text> : null}
+        <Text style={styles.title}>How was your trip?</Text>
+        <Text style={styles.sub} numberOfLines={2}>
+          {shown?.tripName ? `${shown.tripName} with ` : 'With '}
+          {shown?.agencyName || 'the agency'}
+        </Text>
+        <View style={styles.stars}>
+          <StarInput value={stars} onChange={setStars} size={36} gap={12} />
+          <Text style={styles.label}>{LABELS[stars] || 'Tap to rate'}</Text>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <TextInput
+          {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
+          style={styles.input}
+          value={text}
+          onChangeText={setText}
+          placeholder="Tell other travellers about the guides, stays, food, safety… (optional)"
+          placeholderTextColor={colors.textMuted}
+          multiline
+          maxLength={1000}
+        />
+        <Button
+          title={shown?.stars ? 'Update rating' : 'Submit rating'}
+          loading={saving}
+          onPress={submit}
+        />
+      </View>
+    </BottomSheet>
   );
 }
 
 function getStyles(colors) {
   return StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-    sheet: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: RADIUS.lg,
-      borderTopRightRadius: RADIUS.lg,
-      padding: SPACING.lg,
-    },
-    grabber: {
-      alignSelf: 'center',
-      width: 36,
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: colors.divider,
-      marginBottom: SPACING.md,
-    },
+    sheet: { paddingHorizontal: SPACING.lg },
     title: { ...FONTS.display, fontSize: 20, color: colors.text },
     intro: {
       ...FONTS.semibold,

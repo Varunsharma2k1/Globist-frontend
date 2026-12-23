@@ -15,6 +15,7 @@ export default function TicketTop({ ticket, pal, onRate }) {
   return (
     <View style={styles.row}>
       <Image
+        transition={200}
         source={ticket.cover ? { uri: ticket.cover } : null}
         style={[styles.photo, { backgroundColor: t.edge }]}
         contentFit="cover"

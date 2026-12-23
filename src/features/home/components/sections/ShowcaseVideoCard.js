@@ -50,6 +50,7 @@ export default function ShowcaseVideoCard({ scrollBus }) {
         }
       >
         <Image
+          transition={200}
           source={HOW_IT_WORKS_VIDEO ? HOW_IT_WORKS_POSTER : PLACEHOLDER}
           style={StyleSheet.absoluteFill}
           contentFit="cover"

@@ -7,6 +7,7 @@ import Skeleton from '../../../components/Skeleton';
 import PressableScale from '../../../components/PressableScale';
 import { useTheme } from '../../../hooks/useTheme';
 import { useTopInset } from '../../../hooks/useTopInset';
+import { useFocusAfterTransition } from '../../../hooks/useFocusAfterTransition';
 import { FONTS, SPACING, LAYOUT } from '../../../theme';
 import PackageRow from '../../regionHub/components/PackageRow';
 import EmptyNote from '../../regionHub/components/EmptyNote';
@@ -24,7 +25,7 @@ import { popularDestinations, searchTrips } from '../utils/tripSearch';
  * catalogue (see useTripCatalog), so it's instant and works offline.
  *
  * Params: { query? } - a place to search straight away (from a Home chip).
- * Without it the search field opens with the keyboard up.
+ * Without it the keyboard comes up once the screen has slid in.
  */
 export default function TripSearchScreen({ navigation, route }) {
   const initialQuery = route.params?.query || '';
@@ -36,6 +37,9 @@ export default function TripSearchScreen({ navigation, route }) {
   const results = useMemo(() => searchTrips(trips, query), [trips, query]);
   const destinations = useMemo(() => popularDestinations(trips), [trips]);
   const typed = query.trim();
+
+  // Keyboard up once the screen has slid in (not mid-slide: glitchy on Android).
+  const inputRef = useFocusAfterTransition(navigation, !initialQuery);
 
   const openTrip = useCallback(
     (trip) => navigation.push('TripDetail', { tripId: trip._id, title: trip.title }),
@@ -127,12 +131,20 @@ export default function TripSearchScreen({ navigation, route }) {
           onRightIconPress={query ? () => setQuery('') : undefined}
           returnKeyType="search"
           autoCorrect={false}
-          autoFocus={!initialQuery}
+          inputRef={inputRef}
           style={styles.input}
         />
       </View>
 
       <FlatList
+
+        // Render ~3 screens of rows, not the default 21: less work per
+
+        // scroll frame, which is what keeps Android smooth.
+
+        initialNumToRender={6}
+
+        windowSize={7}
         data={loading ? [] : results}
         keyExtractor={(trip) => String(trip._id)}
         renderItem={({ item }) => <PackageRow trip={item} onPress={openTrip} />}

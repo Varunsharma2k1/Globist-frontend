@@ -188,6 +188,7 @@ export function useNotifications(signedIn, colors) {
         time: formatRelativeTime(timeMs),
         timeMs,
         unread: !n.read,
+        inert: !!c.inert, // info-only row: no taps at all
         actor: n.actor,
         people: people.filter((p) => p?._id), // the faces shown, as full person objects
         avatars: people.map((p) => ({
@@ -199,6 +200,8 @@ export function useNotifications(signedIn, colors) {
         reelId: n.reel?._id ? String(n.reel._id) : null,
         thumb: absoluteMediaUrl(n.reel?.thumbnailUrl),
         questionId: n.type === 'qotd_mention' && n.question ? String(n.question) : null,
+        // Stay cancelled / refunded: opens My stays.
+        stays: n.type === 'stay_cancelled' || n.type === 'stay_refunded',
         planId:
           n.type.startsWith('plan_') && n.type !== 'plan_removed' && n.plan ? String(n.plan) : null,
         rate:

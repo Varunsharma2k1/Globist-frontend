@@ -168,6 +168,9 @@ export default function AgencyBookingsScreen({ route, navigation }) {
         <ActivityIndicator style={{ marginTop: SPACING.xl }} color={colors.ink} />
       ) : (
         <FlatList
+          // Render a few screens of rows, not the default 21 (smoother on Android).
+          initialNumToRender={8}
+          windowSize={7}
           data={rows || []}
           keyExtractor={(b) => String(b._id)}
           renderItem={renderItem}

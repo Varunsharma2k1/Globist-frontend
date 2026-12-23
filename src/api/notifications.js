@@ -1,7 +1,5 @@
 import client from './client';
 
-export const getNotifications = async () => (await client.get('/notifications')).data;
-
 /**
  * One page of notifications, newest activity first. Pass the previous
  * page's `nextCursor` for the next one. → { notifications, nextCursor }

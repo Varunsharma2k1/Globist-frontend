@@ -42,6 +42,9 @@ export function useHomeActions(navigation, home) {
       // up; a place chip opens that place's trips straight away.
       searchTrips: () => navigation.navigate('TripSearch'),
       tripsTo: (place) => navigation.navigate('TripSearch', { query: place }),
+      // "Book" on Stays: all hostels & stays (keyboard up), or one place's.
+      searchStays: () => navigation.navigate('StaySearch', { focus: true }),
+      staysIn: (place) => navigation.navigate('StaySearch', { query: place }),
       explore: () => navigation.navigate('ExploreTab'),
       // A Happening now card: its own page (dates, trips to book, tips).
       happening: (item) => openHappening(navigation, item),
@@ -54,7 +57,14 @@ export function useHomeActions(navigation, home) {
           title: `Tapes near ${option.name}`,
         }),
       happeningAll: () => navigation.navigate('HappeningList'),
-      openTape: (tape) => navigation.navigate('ReelViewer', { reelId: tape.id }),
+      // Tape of the day plays in the Tapes tab, pinned on top of the feed
+      // (see usePinnedReel), so swiping on goes through the real reel feed.
+      // `openKey`: tapping it again jumps back to it.
+      openTape: (tape) =>
+        navigation.navigate('MainTabs', {
+          screen: 'ReelsTab',
+          params: { openReelId: tape.id, thumb: tape.thumbnailUrl, openKey: Date.now() },
+        }),
       bookTape: (tape) => navigation.navigate('TripDetail', { tripId: tape.tripId }),
       startPlan: () => {
         if (requireAuth({ name: 'MyPlans' })) setSheet('start');

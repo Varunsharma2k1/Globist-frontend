@@ -3,6 +3,7 @@ import { getAgencyReels } from '../../../api/reels';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { mergeReels } from '../../reels/hooks/useReelsFeed';
 import { sameAgency } from '../utils/agencyProfile';
+import { withoutRemoved, useRemovedReels } from '../../reels/removedReels';
 
 /**
  * Reels that tag this agency: every traveller's verified tape from the server
@@ -28,9 +29,13 @@ export function useAgencyReels(agency) {
     };
   }, [agencyId]);
 
+  const removedVersion = useRemovedReels();
   return useMemo(
-    () => mergeReels(backendReels, ledger.reels).filter((r) => sameAgency(r.agency, agency)),
-    [backendReels, ledger.reels, agency]
+    () =>
+      withoutRemoved(mergeReels(backendReels, ledger.reels)).filter((r) =>
+        sameAgency(r.agency, agency)
+      ),
+    [backendReels, ledger.reels, agency, removedVersion] // eslint-disable-line react-hooks/exhaustive-deps
   );
 }
 

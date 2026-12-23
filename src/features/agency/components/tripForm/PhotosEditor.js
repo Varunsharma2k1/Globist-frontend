@@ -21,11 +21,12 @@ export const MAX_PHOTOS = 10;
 const SIZE = 96;
 
 /**
- * Up to 10 trip photos, shown to travellers as a looping carousel. The
- * first is the cover (on cards and the top of the trip page); tap another
- * to make it the cover. Each upload goes straight to storage.
+ * Up to 10 photos (a trip, a property, or the business profile), shown to
+ * travellers as a carousel. The first is the cover; tap another to make it
+ * the cover. Each upload goes straight to storage.
+ * `hint`: the line under the title (defaults to the cover explanation).
  */
-export default function PhotosEditor({ photos, onChange, onBusy }) {
+export default function PhotosEditor({ photos, onChange, onBusy, hint }) {
   const { colors } = useTheme();
   const f = getFormStyles(colors);
   const styles = getStyles(colors);
@@ -41,7 +42,7 @@ export default function PhotosEditor({ photos, onChange, onBusy }) {
     if (!perm.granted) {
       Alert.alert(
         'Allow photo access',
-        'TripTape needs access to your photos to add trip pictures.'
+        'TripTape needs access to your photos to add pictures.'
       );
       return;
     }
@@ -78,7 +79,7 @@ export default function PhotosEditor({ photos, onChange, onBusy }) {
     <View>
       <Text style={f.section}>Photos</Text>
       <Text style={f.hint}>
-        Up to {MAX_PHOTOS}. The first is your cover; tap a photo to make it the cover.
+        {hint || `Up to ${MAX_PHOTOS}. The first is your cover; tap a photo to make it the cover.`}
       </Text>
       <ScrollView
         horizontal

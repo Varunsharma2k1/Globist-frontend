@@ -1,13 +1,14 @@
 import React from 'react';
-import { View, Text, Modal, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import Button from '../../../components/Button';
+import BottomSheet, { useHeldValue } from '../../../components/BottomSheet';
 import { PersonAvatar } from './ticket/TravellerAvatars';
 import { usePassGroup } from '../hooks/usePassGroup';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
-import { SPACING, RADIUS, FONTS, FONT_SIZE } from '../../../theme';
+import { SPACING, FONTS, FONT_SIZE } from '../../../theme';
 
 const ROW_AVATAR = SPACING.xl + SPACING.xs; // 36
 
@@ -15,7 +16,8 @@ const ROW_AVATAR = SPACING.xl + SPACING.xs; // 36
  * Bottom sheet: who's on a pass. The booker can share the join link and
  * remove people; a co-traveller can leave. `ticket` null hides it.
  */
-export default function GroupSheet({ ticket, onClose, onChanged }) {
+export default function GroupSheet({ ticket: current, onClose, onChanged }) {
+  const ticket = useHeldValue(current); // stays filled while the sheet closes
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -30,15 +32,13 @@ export default function GroupSheet({ ticket, onClose, onChanged }) {
   };
 
   return (
-    <Modal visible={Boolean(ticket)} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
-      <View
-        style={[
-          styles.sheet,
-          { backgroundColor: colors.surface, paddingBottom: SPACING.lg + insets.bottom },
-        ]}
-      >
-        <View style={[styles.grabber, { backgroundColor: colors.divider }]} />
+    <BottomSheet
+      visible={Boolean(current)}
+      onClose={onClose}
+      dragBody
+      style={{ backgroundColor: colors.surface }}
+    >
+      <View style={[styles.sheet, { paddingBottom: SPACING.lg + insets.bottom }]}>
         <Text style={typography.h3}>Travellers</Text>
         <Text style={[typography.caption, styles.sub]} numberOfLines={2}>
           {ticket
@@ -98,24 +98,12 @@ export default function GroupSheet({ ticket, onClose, onChanged }) {
           />
         ) : null}
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: {
-    borderTopLeftRadius: RADIUS.lg,
-    borderTopRightRadius: RADIUS.lg,
-    padding: SPACING.lg,
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: SPACING.xl + SPACING.xs,
-    height: 5,
-    borderRadius: 3,
-    marginBottom: SPACING.md,
-  },
+  sheet: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.sm },
   sub: { marginTop: SPACING.xs, marginBottom: SPACING.md },
   row: {
     flexDirection: 'row',

@@ -8,6 +8,7 @@ import {
   completeBooking,
   cancelBooking,
   settleFinishedTrips,
+  removeReel as removeReelFrom,
 } from '../features/wallet/utils/ledger';
 
 /**
@@ -75,9 +76,15 @@ export const TripLedgerProvider = ({ children }) => {
     [commit]
   );
 
+  /** A tape deleted (by server id and/or local id): off this phone's lists. */
+  const removeReel = useCallback(
+    (...ids) => commit(removeReelFrom(ledgerRef.current, ...ids)),
+    [commit]
+  );
+
   const value = useMemo(
-    () => ({ ledger, ready, bookTrip, markTripCompleted, cancelTrip, postReel }),
-    [ledger, ready, bookTrip, markTripCompleted, cancelTrip, postReel]
+    () => ({ ledger, ready, bookTrip, markTripCompleted, cancelTrip, postReel, removeReel }),
+    [ledger, ready, bookTrip, markTripCompleted, cancelTrip, postReel, removeReel]
   );
 
   return <TripLedgerContext.Provider value={value}>{children}</TripLedgerContext.Provider>;

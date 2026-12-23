@@ -13,6 +13,8 @@ import { useAuth } from '../../../hooks/useAuth';
 export function useAvatarPicker() {
   const { user, updateUser } = useAuth();
   const [uploading, setUploading] = useState(false);
+  // The photo library can take a moment to appear: show the spinner from the tap.
+  const [isOpening, setOpening] = useState(false);
 
   const save = async (avatar) => {
     const updated = await updateProfile({ avatar });
@@ -26,8 +28,11 @@ export function useAvatarPicker() {
   const choose = async () => {
     if (opening.current) return; // a double tap opens it once
     opening.current = true;
+    setOpening(true);
     let result;
     try {
+      // Let the spinner paint before the (slow) native picker starts loading.
+      await new Promise((r) => requestAnimationFrame(r));
       result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
@@ -39,6 +44,7 @@ export function useAvatarPicker() {
       return;
     } finally {
       opening.current = false;
+      setOpening(false);
     }
     if (result.canceled || !result.assets?.length) return;
     setUploading(true);
@@ -68,7 +74,7 @@ export function useAvatarPicker() {
 
   /** Opens the choose / remove menu. */
   const open = () => {
-    if (uploading) return;
+    if (uploading || opening.current) return;
     const hasPhoto = Boolean(user?.avatar);
     if (Platform.OS === 'ios') {
       const options = hasPhoto
@@ -99,7 +105,8 @@ export function useAvatarPicker() {
     if (!uploading) choose();
   };
 
-  return { open, pick, uploading };
+  // `uploading` covers opening the library too, so the avatar spinner shows straight away.
+  return { open, pick, uploading: uploading || isOpening, opening: isOpening };
 }
 
 export default useAvatarPicker;

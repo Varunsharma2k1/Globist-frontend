@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Skeleton from '../../../components/Skeleton';
 import FadeIn from '../../../components/FadeIn';
@@ -15,7 +15,9 @@ import { splitTrips } from '../utils/agencyProfile';
 import AgencyHero from '../components/AgencyHero';
 import AgencyAbout from '../components/AgencyAbout';
 import AgencyTrips from '../components/AgencyTrips';
-import AgencyTabs from '../components/AgencyTabs';
+import AgencyTabs, { tabsFor } from '../components/AgencyTabs';
+import StayCard from '../../stays/components/StayCard';
+import EmptyNote from '../../regionHub/components/EmptyNote';
 import AgencyTapesGrid from '../components/AgencyTapesGrid';
 import AgencyRatings from '../../ratings/components/AgencyRatings';
 
@@ -32,10 +34,24 @@ export default function AgencyProfileScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   const { agency: routeAgency } = route.params || {};
   const base = useMemo(() => routeAgency || {}, [routeAgency]);
-  const { agency, trips, loading, canEdit } = useAgencyProfile(base);
+  const { agency, trips, stays, kinds, loading, canEdit } = useAgencyProfile(base);
   const openProfile = useOpenProfile();
   const reels = useAgencyReels(base);
-  const [tab, setTab] = useState('trips');
+  const tabs = useMemo(() => tabsFor(kinds), [kinds]);
+  const [tab, setTab] = useState(tabs[0].key);
+  // Once the page knows what the business runs, start on its first tab
+  // (a stays business has no Trips tab).
+  useEffect(() => {
+    if (!tabs.some((t) => t.key === tab)) setTab(tabs[0].key);
+  }, [tabs, tab]);
+  const runsStays = kinds.includes('stays');
+  const property = stays[0] || null; // one property per stays business
+  // Its property's photos lead the header (agencies: none yet).
+  const headerPhotos = runsStays ? property?.photos || [] : [];
+  const openProperty = (s) =>
+    canEdit
+      ? navigation.navigate('StayEditor', { stayId: s.id }) // the owner edits (drafts too)
+      : navigation.navigate('Stay', { stayId: s.id });
   const { requireAuth } = useRequireAuth(navigation);
   const { upcoming, others } = useMemo(() => splitTrips(trips), [trips]);
 
@@ -47,8 +63,14 @@ export default function AgencyProfileScreen({ route, navigation }) {
       >
         <AgencyHero
           agency={agency}
-          imageType={trips[0]?.imageType}
+          photos={headerPhotos}
           onBack={() => navigation.goBack()}
+          // Owner of a stays business with no photos yet: add them to the property.
+          onAddPhotos={
+            canEdit && runsStays && !loading
+              ? () => navigation.navigate('StayEditor', property ? { stayId: property.id } : {})
+              : undefined
+          }
           // Owners edit their business profile on the server.
           onEdit={canEdit ? () => navigation.navigate('AgencySetup') : undefined}
         />
@@ -56,7 +78,7 @@ export default function AgencyProfileScreen({ route, navigation }) {
           <AgencyAbout agency={agency} tapesCount={reels.length} />
           {agency._id && !canEdit && (
             <Button
-              title="Message agency"
+              title={kinds.includes('trips') ? 'Message agency' : 'Message host'}
               variant="outline"
               onPress={() => {
                 const params = { agencyId: agency._id, title: agency.name };
@@ -68,10 +90,25 @@ export default function AgencyProfileScreen({ route, navigation }) {
           )}
         </View>
 
-        <AgencyTabs active={tab} onChange={setTab} />
+        <AgencyTabs active={tab} onChange={setTab} tabs={tabs} />
 
+        {tab === 'stay' && (
+          <FadeIn key="stay" style={[styles.content, styles.tabBody]}>
+            {loading ? (
+              <Skeleton width="100%" height={220} />
+            ) : property ? (
+              <StayCard stay={property} onPress={openProperty} />
+            ) : (
+              <EmptyNote
+                text={canEdit ? 'Add your property to show it here.' : 'No property listed yet.'}
+              />
+            )}
+          </FadeIn>
+        )}
+
+        {/* Each tab's content fades in and settles when you switch to it. */}
         {tab === 'trips' && (
-          <View style={[styles.content, styles.tabBody]}>
+          <FadeIn key="trips" style={[styles.content, styles.tabBody]}>
             {loading ? (
               <View style={styles.loader}>
                 <Skeleton width="100%" height={120} />
@@ -88,21 +125,21 @@ export default function AgencyProfileScreen({ route, navigation }) {
                 />
               </FadeIn>
             )}
-          </View>
+          </FadeIn>
         )}
 
         {tab === 'tapes' && (
-          <View style={styles.tabBodyFlush}>
+          <FadeIn key="tapes" style={styles.tabBodyFlush}>
             <AgencyTapesGrid
               agencyName={agency.name}
               reels={reels}
               onOpenReel={(startIndex) => navigation.navigate('ReelViewer', { reels, startIndex })}
             />
-          </View>
+          </FadeIn>
         )}
 
         {tab === 'reviews' && (
-          <View style={[styles.content, styles.tabBody]}>
+          <FadeIn key="reviews" style={[styles.content, styles.tabBody]}>
             {/* Only travellers who finished a trip with this agency can review it. */}
             <AgencyRatings
               agencyId={agency?._id}
@@ -110,7 +147,7 @@ export default function AgencyProfileScreen({ route, navigation }) {
               isOwner={canEdit}
               onOpenUser={openProfile}
             />
-          </View>
+          </FadeIn>
         )}
       </KeyboardAwareScrollView>
     </View>

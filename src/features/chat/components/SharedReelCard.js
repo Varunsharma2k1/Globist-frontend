@@ -61,7 +61,14 @@ export default function SharedReelCard({ card, onOpen }) {
       ) : null}
 
       <View style={[styles.thumb, { backgroundColor: tone }]}>
-        {thumb ? <Image source={thumb} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+        {thumb ? (
+          <Image
+            transition={200}
+            source={thumb}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
+        ) : null}
         <View style={styles.playBadge}>
           <Play size={18} color="#FFFFFF" fill="#FFFFFF" />
         </View>

@@ -1,8 +1,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, RefreshControl, StyleSheet } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTheme } from '../../../hooks/useTheme';
-import { FONTS, SPACING, LAYOUT } from '../../../theme';
+import { FONTS, SPACING, LAYOUT, RADIUS } from '../../../theme';
 import { ZONES } from '../../../data/indiaStates';
 import { useRegionDirectory } from '../hooks/useRegionDirectory';
 import ExploreSearchHeader from '../components/ExploreSearchHeader';
@@ -11,6 +12,8 @@ import ExploreStateTile from '../components/ExploreStateTile';
 import ExploreTripsLink from '../components/ExploreTripsLink';
 import { useTripCatalog } from '../../tripSearch/hooks/useTripCatalog';
 import { countTrips } from '../../tripSearch/utils/tripSearch';
+import QuestionOfDayCard from '../../home/components/sections/QuestionOfDayCard';
+import { useQuestionOfDay } from '../../home/hooks/useQuestionOfDay';
 
 const pairs = (list) => {
   const out = [];
@@ -23,7 +26,8 @@ const pairs = (list) => {
  * events, trending spots, tapes, communities; trips where we operate).
  * Live regions lead as photo cards; the rest follow by zone. The search
  * field filters the states as you type; a place with trips ("Manali") also
- * gets a row that opens its trips.
+ * gets a row that opens its trips. Question of the day sits under the
+ * search field (hidden while searching).
  */
 export default function ExploreScreen({ navigation }) {
   const { colors } = useTheme();
@@ -32,6 +36,11 @@ export default function ExploreScreen({ navigation }) {
   const { trips } = useTripCatalog();
   const typed = search.trim();
   const tripCount = useMemo(() => countTrips(trips, typed), [trips, typed]);
+  const qotd = useQuestionOfDay();
+  // Back from the discussion: refresh the comment count quietly.
+  const refreshQotd = qotd.refresh;
+  useFocusEffect(useCallback(() => refreshQotd(), [refreshQotd]));
+  const showQotd = qotd.loading || Boolean(qotd.question?.options?.length);
 
   const open = useCallback(
     (state) => navigation.navigate('RegionHub', { regionKey: state.key, name: state.name }),
@@ -93,6 +102,22 @@ export default function ExploreScreen({ navigation }) {
           </>
         ) : (
           <>
+            {showQotd ? (
+              <View style={[styles.qotd, { backgroundColor: colors.home.quiet }]}>
+                <QuestionOfDayCard
+                  inset={0}
+                  compact
+                  question={qotd.question}
+                  streak={qotd.streak}
+                  loading={qotd.loading}
+                  failed={qotd.failed}
+                  onVote={qotd.vote}
+                  onOpenDiscussion={(q) =>
+                    navigation.navigate('QuestionDiscussion', { question: q })
+                  }
+                />
+              </View>
+            ) : null}
             {label('LIVE NOW', 'Trips and verified operators')}
             {pairs(live).map((row) => (
               <View key={row[0].code} style={styles.row}>
@@ -131,6 +156,7 @@ const styles = StyleSheet.create({
     maxWidth: LAYOUT.contentMaxWidth,
     alignSelf: 'center',
   },
+  qotd: { marginTop: SPACING.sm + 4, padding: 14, borderRadius: RADIUS.md + 4 },
   labelRow: { marginTop: SPACING.lg, marginBottom: SPACING.sm + 2 },
   label: { ...FONTS.display, fontSize: 12, lineHeight: 16, letterSpacing: 1.4 },
   sub: { ...FONTS.semibold, fontSize: 12, marginTop: 2 },

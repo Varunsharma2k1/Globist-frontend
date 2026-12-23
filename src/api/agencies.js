@@ -1,5 +1,6 @@
 import client from './client';
 import { normalizeTrip } from './normalize';
+import { absoluteMediaUrl } from '../utils/mediaUrl';
 
 /**
  * Agencies API Service
@@ -19,5 +20,11 @@ export const getAgencyTrips = async (agencyId) => {
   return {
     agency: response.data.agency,
     trips: (response.data.trips || []).map(normalizeTrip),
+    // A stays business's property (its photos lead the page's header).
+    stays: (response.data.stays || []).map((st) => ({
+      ...st,
+      photo: st.photo ? absoluteMediaUrl(st.photo) : null,
+      photos: (st.photos || []).map(absoluteMediaUrl),
+    })),
   };
 };

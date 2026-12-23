@@ -1,19 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../../hooks/useTheme';
-import { FONTS, RADIUS, SPACING } from '../../../../theme';
+import { FONTS, SPACING } from '../../../../theme';
 import { WRITING_INPUT } from '../../../../components/writingInput';
+import BottomSheet, { SHEET_OPEN_MS } from '../../../../components/BottomSheet';
 
 const MAX = 60;
 
@@ -25,6 +16,15 @@ export default function StartPlanSheet({ visible, onClose, onCreate }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const key = useRef(null);
+  const input = useRef(null);
+
+  // Keyboard up once the sheet has glided in, not during (a keyboard rising
+  // mid-slide makes the sheet jump on Android).
+  useEffect(() => {
+    if (!visible) return undefined;
+    const t = setTimeout(() => input.current?.focus(), SHEET_OPEN_MS);
+    return () => clearTimeout(t);
+  }, [visible]);
 
   useEffect(() => {
     if (visible) {
@@ -49,67 +49,52 @@ export default function StartPlanSheet({ visible, onClose, onCreate }) {
   };
 
   return (
-    <Modal
+    // Shared sheet: the backdrop fades while the sheet glides (the stock
+    // Modal slide dragged the dark backdrop up with it, rough on Android).
+    <BottomSheet
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-      statusBarTranslucent
+      onClose={onClose}
+      avoidKeyboard
+      style={{ backgroundColor: colors.surface }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View
-          style={[
-            styles.sheet,
-            { backgroundColor: colors.surface, paddingBottom: insets.bottom + SPACING.md },
-          ]}
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + SPACING.md }]}>
+        <Text style={[styles.title, { color: colors.heading }]}>Start a plan</Text>
+        <Text style={[styles.body, { color: colors.textMuted }]}>
+          Give it a name. You can invite friends, shortlist trips and vote next.
+        </Text>
+        <TextInput
+          {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
+          value={title}
+          onChangeText={(t) => setTitle(t.slice(0, MAX))}
+          placeholder="Goa with the gang"
+          placeholderTextColor={colors.textMuted}
+          ref={input}
+          returnKeyType="done"
+          onSubmitEditing={submit}
+          maxLength={MAX}
+          style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceMuted }]}
+          accessibilityLabel="Plan name"
+        />
+        {error ? <Text style={[styles.error, { color: colors.error }]}>{error}</Text> : null}
+        <Pressable
+          onPress={submit}
+          disabled={!clean || busy}
+          style={[styles.cta, { backgroundColor: colors.ink, opacity: !clean ? 0.4 : 1 }]}
+          accessibilityRole="button"
         >
-          <View style={[styles.grabber, { backgroundColor: colors.divider }]} />
-          <Text style={[styles.title, { color: colors.heading }]}>Start a plan</Text>
-          <Text style={[styles.body, { color: colors.textMuted }]}>
-            Give it a name. You can invite friends, shortlist trips and vote next.
-          </Text>
-          <TextInput
-            {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
-            value={title}
-            onChangeText={(t) => setTitle(t.slice(0, MAX))}
-            placeholder="Goa with the gang"
-            placeholderTextColor={colors.textMuted}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={submit}
-            maxLength={MAX}
-            style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceMuted }]}
-            accessibilityLabel="Plan name"
-          />
-          {error ? <Text style={[styles.error, { color: colors.error }]}>{error}</Text> : null}
-          <Pressable
-            onPress={submit}
-            disabled={!clean || busy}
-            style={[styles.cta, { backgroundColor: colors.ink, opacity: !clean ? 0.4 : 1 }]}
-            accessibilityRole="button"
-          >
-            {busy ? (
-              <ActivityIndicator color={colors.inkContrast} />
-            ) : (
-              <Text style={[styles.ctaText, { color: colors.inkContrast }]}>Create plan</Text>
-            )}
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+          {busy ? (
+            <ActivityIndicator color={colors.inkContrast} />
+          ) : (
+            <Text style={[styles.ctaText, { color: colors.inkContrast }]}>Create plan</Text>
+          )}
+        </Pressable>
+      </View>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: {
-    borderTopLeftRadius: RADIUS.lg,
-    borderTopRightRadius: RADIUS.lg,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.sm,
-  },
-  grabber: { alignSelf: 'center', width: 38, height: 5, borderRadius: 3, marginBottom: SPACING.md },
+  sheet: { paddingHorizontal: SPACING.lg },
   title: { ...FONTS.heavy, fontSize: 22, lineHeight: 28 },
   body: { ...FONTS.body, fontSize: 14, lineHeight: 20, marginTop: 4 },
   input: {

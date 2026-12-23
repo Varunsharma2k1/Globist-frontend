@@ -1,8 +1,6 @@
 import client from './client';
 
 /** REST side of chat: history, inbox list, and a send fallback when the socket is down. */
-export const getConversations = () =>
-  client.get('/chat/conversations').then((r) => r.data.conversations);
 
 /**
  * One page of the inbox's chat list, most recent first.

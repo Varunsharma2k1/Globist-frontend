@@ -67,12 +67,18 @@ export const COPY = {
   // Traveller side: a trip just ended. Tapping opens the rating sheet.
   rate_trip: { icon: Star, tone: 'accent', text: (n) => `How was ${n.text}? Tap to rate it ⭐` },
   // Agency side: a traveller cancelled; their seats are back on sale.
+  // `inert`: just information, so nothing in the row (face, name, row) is tappable.
   traveller_cancelled: {
     icon: UserX,
     tone: 'error',
     actor: true,
+    inert: true,
     text: (n) => ` cancelled their ${n.text} booking. Their seats are free again.`,
   },
+  // Stays (traveller side): the host cancelled — the server writes the sentence with the refund.
+  stay_cancelled: { icon: CalendarX, tone: 'error', actor: true, text: (n) => ` ${n.text}` },
+  // Stays: a cancelled stay's refund went through.
+  stay_refunded: { icon: CheckCircle2, tone: 'success', text: (n) => n.text },
   // Traveller side: the agency answered their review.
   rating_reply: {
     icon: MessageSquareReply,

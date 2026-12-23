@@ -12,6 +12,7 @@ import {
 import { useIsFocused } from '@react-navigation/native';
 import { ArrowLeft } from 'lucide-react-native';
 import ReelItem from '../../reels/components/ReelItem';
+import { withoutRemoved, useRemovedReels } from '../../reels/removedReels';
 import ReelLoadingSkeleton from '../../reels/components/ReelLoadingSkeleton';
 import StackTabBar from '../../../navigation/StackTabBar';
 import { useReelBooking } from '../../reels/hooks/useReelBooking';
@@ -145,7 +146,11 @@ const LOAD_MORE_WHEN_LEFT = 3;
  * @param {boolean} [loop=true] - repeat the list endlessly (profile grids);
  *   false = a plain list that can grow (`onNearEnd` loads more).
  */
-function ReelPager({ navigation, reels = [], startIndex = 0, loop = true, onNearEnd }) {
+function ReelPager({ navigation, reels: allReels = [], startIndex = 0, loop = true, onNearEnd }) {
+  // Deleted tapes drop out; deleting the one you're watching takes you back.
+  const removedVersion = useRemovedReels();
+  const reels = useMemo(() => withoutRemoved(allReels), [allReels, removedVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  const goBackAfterDelete = useCallback(() => navigation.goBack(), [navigation]);
   const topInset = useTopInset();
   const isFocused = useIsFocused();
   const { colors } = useTheme();
@@ -210,6 +215,7 @@ function ReelPager({ navigation, reels = [], startIndex = 0, loop = true, onNear
       onAgencyPress={onAgencyPress}
       onBookPress={bookReel}
       bookingPending={pendingReelId != null && pendingReelId === item._id}
+      onDeleted={goBackAfterDelete}
     />
   );
 

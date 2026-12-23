@@ -78,6 +78,8 @@ export const postReelComment = async (reelId, { text, parentId, clientId }) =>
   (await client.post(`/reels/${reelId}/comments`, { text, parentId, clientId })).data;
 
 export const deleteReelComment = (commentId) => client.delete(`/reels/comments/${commentId}`);
+/** Deletes my own tape everywhere (server: DB, feed, likes/comments, video files). 404 for anyone else's. */
+export const deleteReel = async (reelId) => (await client.delete(`/reels/${reelId}`)).data;
 
 /** Like / unlike a comment → { liked, likes }. Both are safe to repeat. */
 export const likeComment = async (commentId) =>

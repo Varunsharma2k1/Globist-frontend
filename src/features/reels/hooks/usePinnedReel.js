@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getReelById } from '../../../api/home';
+import { peekReel } from '../pinnedReelCache';
 
 /**
  * A tape someone asked the Reels tab to open (e.g. tapped in a
@@ -22,8 +23,17 @@ export function usePinnedReel(params, feed) {
   // { key, reel }: the last tape that finished loading, and which request it was for.
   const [pinned, setPinned] = useState(null);
 
+  // Already prefetched (e.g. Home's Tape of the day)? Use it on this very
+  // render: no skeleton, no list swap a moment later, so no flicker.
+  const cached = openReelId && pinned?.key !== openKey ? peekReel(openReelId) : null;
+
   useEffect(() => {
     if (!openReelId) return undefined;
+    const hit = peekReel(openReelId);
+    if (hit) {
+      setPinned({ key: openKey, reel: hit });
+      return undefined;
+    }
     let alive = true;
     getReelById(openReelId)
       .then((reel) => alive && setPinned({ key: openKey, reel }))
@@ -34,15 +44,15 @@ export function usePinnedReel(params, feed) {
     };
   }, [openReelId, openKey]);
 
-  const pending = Boolean(openReelId) && pinned?.key !== openKey;
-  const top = pending ? null : pinned?.reel;
+  const pending = Boolean(openReelId) && pinned?.key !== openKey && !cached;
+  const top = cached || (pending ? null : pinned?.reel);
 
   const reels = useMemo(
     () => (top ? [top, ...feed.filter((r) => r._id !== top._id)] : feed),
     [top, feed]
   );
 
-  return { reels, pending, thumb, resetKey: top ? pinned.key : null };
+  return { reels, pending, thumb, resetKey: top ? openKey : null };
 }
 
 export default usePinnedReel;

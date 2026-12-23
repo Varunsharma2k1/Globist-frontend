@@ -3,6 +3,7 @@ import { getReelsPage } from '../../../api/reels';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { readyWarmPage, takeWarmPage } from '../reelsWarmup';
+import { withoutRemoved, useRemovedReels } from '../removedReels';
 import { useReelEngagement } from '../context/ReelEngagementContext';
 
 /**
@@ -136,7 +137,11 @@ export function useReelsFeed() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const reels = useMemo(() => mergeReels(backendReels, ledger.reels), [backendReels, ledger.reels]);
+  const removedVersion = useRemovedReels(); // a tape deleted anywhere drops out of the feed
+  const reels = useMemo(
+    () => withoutRemoved(mergeReels(backendReels, ledger.reels)),
+    [backendReels, ledger.reels, removedVersion] // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   // Posted reels still show when the backend feed can't be reached.
   return {

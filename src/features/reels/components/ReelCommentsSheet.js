@@ -26,7 +26,7 @@ import { CommentAvatar } from './ReelCommentRow';
 import ReelCommentThread from './ReelCommentThread';
 import { Portal } from '../../../components/Portal';
 import { WRITING_INPUT } from '../../../components/writingInput';
-import { useSheetDrag } from '../hooks/useSheetDrag';
+import { useSheetDrag } from '../../../hooks/useSheetDrag';
 
 const OPEN_MS = 260;
 const CLOSE_MS = 200;
@@ -199,9 +199,9 @@ export default function ReelCommentsSheet({
   // The list's copy only works while the list is at the top comment;
   // further down, a downward pull scrolls the list instead.
   const pullDown = useSheetDrag({ slide, travel, onClose });
-  const headerPull = pullDown(true);
-  const listPull = pullDown(listAtTop);
-  const bottomPull = pullDown(true); // the comment box area
+  const headerPull = pullDown('header');
+  const listPull = pullDown('list', listAtTop);
+  const bottomPull = pullDown('bottom'); // the comment box area
 
   const handlePost = () => {
     // New comments go on top, so bring the list back up to show it.
@@ -270,6 +270,9 @@ export default function ReelCommentsSheet({
           <GestureDetector gesture={listPull}>
             <View style={styles.commentsList}>
               <FlatList
+                // Render a few screens of rows, not the default 21 (smoother on Android).
+                initialNumToRender={12}
+                windowSize={7}
                 ref={listRef}
                 data={comments}
                 keyExtractor={(c) => c.key}

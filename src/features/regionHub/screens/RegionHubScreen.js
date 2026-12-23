@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, RefreshControl, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useTheme } from '../../../hooks/useTheme';
@@ -9,15 +9,11 @@ import HubHero from '../components/HubHero';
 import HubHeaderBar from '../components/HubHeaderBar';
 import HubBody from '../components/HubBody';
 import HubSkeleton, { HubError } from '../components/HubSkeleton';
-import PlanCTA, { PLAN_CTA_SPACE } from '../components/PlanCTA';
-import PlannerSheet from '../../planner/components/PlannerSheet';
-import { isLiveHub } from '../utils/hubStyle';
 
 /**
  * Region Hub: everything about one region on one page. Hero photo, live
  * news and events, trending spots, tapes, trips with live demand,
- * communities and operators, with a sticky "Plan a trip" button where trips
- * are live. Every Indian state has one.
+ * communities and operators. Every Indian state has one.
  *
  * Params: { regionKey, name? } (name paints the header before data lands).
  * Tapping a happening or don't-miss item opens its own page (HappeningDetail).
@@ -31,7 +27,6 @@ export default function RegionHubScreen({ navigation, route }) {
 
   const { data: hub, loading, error, refreshing, refresh, retry } = useRegionHub(regionKey);
   const actions = useHubActions(navigation, hub?.region || { key: regionKey, name: initialName });
-  const [planning, setPlanning] = useState(false);
 
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -53,9 +48,7 @@ export default function RegionHubScreen({ navigation, route }) {
           alwaysBounceHorizontal={false}
           directionalLockEnabled
           style={styles.clip}
-          contentContainerStyle={{
-            paddingBottom: (hub && !isLiveHub(hub) ? 0 : PLAN_CTA_SPACE) + SPACER * 2,
-          }}
+          contentContainerStyle={{ paddingBottom: SPACER * 2 }}
           refreshControl={
             hub ? (
               <RefreshControl
@@ -85,22 +78,6 @@ export default function RegionHubScreen({ navigation, route }) {
         topInset={topInset}
         onBack={navigation.goBack}
       />
-
-      {/* Planning matches trips, so only where trips are live. */}
-      {hub && isLiveHub(hub) ? (
-        <PlanCTA regionName={hub.region.name} onPress={() => setPlanning(true)} />
-      ) : null}
-
-      {planning && hub ? (
-        <PlannerSheet
-          region={hub.region}
-          onClose={() => setPlanning(false)}
-          onSubmit={({ params, whenLabel }) => {
-            setPlanning(false);
-            navigation.push('MatchedTrips', { params, whenLabel, regionName: hub.region.name });
-          }}
-        />
-      ) : null}
     </View>
   );
 }

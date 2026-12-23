@@ -15,6 +15,7 @@ import { X } from 'lucide-react-native';
 import Avatar from '../../../components/Avatar';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
+import { useFocusAfterTransition } from '../../../hooks/useFocusAfterTransition';
 import { useCommunityActions, useCommunityData } from '../../../hooks/useCommunities';
 import { getCommunity } from '../../../data/communities';
 import { WRITING_INPUT } from '../../../components/writingInput';
@@ -42,6 +43,8 @@ export default function PostReplyScreen({ navigation, route }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const scrollRef = useRef(null);
+  // Keyboard up once the page has risen, not mid-rise (jumpy on Android).
+  const inputRef = useFocusAfterTransition(navigation, true);
 
   if (!post || !community) return <View style={styles.container} />;
 
@@ -133,7 +136,7 @@ export default function PostReplyScreen({ navigation, route }) {
               placeholder="Post your reply"
               placeholderTextColor={colors.textMuted}
               multiline
-              autoFocus // keyboard up as soon as the page opens
+              ref={inputRef}
               editable={!sending}
               accessibilityLabel="Your reply"
             />

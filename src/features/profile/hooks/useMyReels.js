@@ -4,6 +4,7 @@ import { getMyReels } from '../../../api/reels';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { mergeReels } from '../../reels/hooks/useReelsFeed';
+import { withoutRemoved, useRemovedReels } from '../../reels/removedReels';
 
 /**
  * The signed-in user's own tapes: GET /reels/mine (MongoDB, includes ones
@@ -42,13 +43,16 @@ export function useMyReels() {
     }, [signedIn])
   );
 
+  const removedVersion = useRemovedReels();
   const reels = useMemo(
     () =>
-      mergeReels(
-        serverReels,
-        ledger.reels.filter((r) => r.user?._id === user?._id)
+      withoutRemoved(
+        mergeReels(
+          serverReels,
+          ledger.reels.filter((r) => r.user?._id === user?._id)
+        )
       ),
-    [serverReels, ledger.reels, user?._id]
+    [serverReels, ledger.reels, user?._id, removedVersion] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   return { reels, loading, error: error && !reels.length };

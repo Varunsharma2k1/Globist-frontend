@@ -7,7 +7,7 @@ import { BUNDLED_PHOTOS } from '../features/home/data/bundledPhotos';
 /**
  * "Did you know?" facts on Home.
  *
- * Backend (globist-backend src/modules/daily):
+ * Backend (server src/modules/daily):
  *   GET /facts/today -> { day, facts: Fact[] }   (five a day, new set at 6 AM IST)
  *   Fact = { id, category, hook, title, place, where, regionKey, imageUrl,
  *            imageKey, story: string[], quick: [{ label, value }], sourceUrl }

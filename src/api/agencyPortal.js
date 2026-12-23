@@ -34,3 +34,9 @@ export const sendPhoneOtp = async (phone) =>
 /** Confirms the code; the profile can then be saved with this phone. */
 export const verifyPhoneOtp = async (phone, code) =>
   (await client.post('/agency/phone/verify-otp', { phone, code })).data;
+
+/** Payout account (masked) or null. */
+export const getMyPayout = async () => (await client.get('/agency/payout')).data?.payout || null;
+/** { pan, accountNumber, ifsc }: checked with the PAN and bank right away. */
+export const saveMyPayout = async (fields) =>
+  (await client.put('/agency/payout', fields)).data?.payout || null;
