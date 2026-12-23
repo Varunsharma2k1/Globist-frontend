@@ -7,21 +7,23 @@ import { reelReward } from '../../wallet/utils/rewards';
 
 /**
  * Read-only "this tape is for your trip" card, shown only when posting from
- * a booked trip (My Trips / invoice). The agency comes from the booking and
- * can't be changed — the tape will appear on that agency's profile.
+ * a booked trip (My Trips / invoice) or a past stay (`stay`, My stays). The
+ * agency/host comes from the booking and can't be changed — the tape will
+ * appear on their profile (and, for a stay, on the stay's page).
  */
-export default function TaggedTripCard({ booking }) {
+export default function TaggedTripCard({ booking, stay }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
-  const agency = booking.agency?.name || 'the agency';
-  const reward = reelReward(booking);
+  const agency = stay ? stay.hostName || 'the host' : booking.agency?.name || 'the agency';
+  const reward = stay ? Math.max(0, Math.round(stay.reward || 0)) : reelReward(booking);
+  const title = stay ? stay.name : booking.trip?.title || 'Your trip';
 
   return (
     <View style={styles.card}>
       <BadgeCheck size={20} color={colors.success} />
       <View style={{ flex: 1 }}>
         <Text style={styles.title} numberOfLines={1}>
-          {booking.trip?.title || 'Your trip'}
+          {title}
         </Text>
         <Text style={styles.sub}>
           Tagged with {agency} · shows on their profile

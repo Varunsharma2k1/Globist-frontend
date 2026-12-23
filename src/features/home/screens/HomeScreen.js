@@ -1,10 +1,11 @@
 import React, { useCallback, useRef } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
 import { View, Animated, Text, Pressable, RefreshControl, StyleSheet } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { prefetchReel } from '../../reels/pinnedReelCache';
 import { useTheme } from '../../../hooks/useTheme';
 import HomeHeader from '../components/HomeHeader';
 import HomeCarousel from '../components/HomeCarousel';
-import BookTripSection from '../components/sections/BookTripSection';
+import BookSection from '../components/sections/BookSection';
 import HomeActionsSection from '../components/sections/HomeActionsSection';
 import HappeningNowSection from '../components/sections/HappeningNowSection';
 import TapeOfTheDaySection from '../components/sections/TapeOfTheDaySection';
@@ -14,20 +15,18 @@ import HomeSkeleton from '../components/sections/HomeSkeleton';
 import AmbientGlow from '../components/sections/AmbientGlow';
 import Reveal from '../components/sections/Reveal';
 import FactsCarousel from '../components/sections/FactsCarousel';
-import QuestionOfDayCard from '../components/sections/QuestionOfDayCard';
 import StartPlanSheet from '../components/sheets/StartPlanSheet';
 import { PAD, SECTION_GAP, T } from '../components/sections/layout';
 import { CAROUSEL_SLIDES } from '../data/carouselSlides';
 import { useHome } from '../hooks/useHome';
 import { useHomeActions } from '../hooks/useHomeActions';
-import { useQuestionOfDay } from '../hooks/useQuestionOfDay';
 import { useTodaysFacts } from '../../facts/hooks/useTodaysFacts';
 
 /**
  * Home: header and carousel over a soft glow taken from the current slide,
- * then "Book a trip" (search + place chips: the shortest way to a booking,
- * from the trip catalogue on the phone), then "Did you know?" facts and
- * Question of the day (their own requests, shown even if /home fails),
+ * then "Book" (a Trips | Hostels & stays switch over search + place chips:
+ * the shortest way to a booking), then "Did you know?" facts (its
+ * own request, shown even if /home fails; Question of the day is on Explore),
  * then what the app does: actions + live map, the how-it-works video,
  * Happening now, Tape of the day and planning with friends. One request
  * (useHome); sections ease in once as they scroll into view and hide
@@ -37,11 +36,16 @@ export default function HomeScreen({ navigation }) {
   const { colors } = useTheme();
   const { data, loading, error, refreshing, refresh, retry } = useHome();
   const { go, sheet, closeSheet, createThen } = useHomeActions(navigation, data);
-  const qotd = useQuestionOfDay();
   const facts = useTodaysFacts();
-  // Back from the discussion: refresh the comment count quietly.
-  const refreshQotd = qotd.refresh;
-  useFocusEffect(useCallback(() => refreshQotd(), [refreshQotd]));
+  // Fetch Tape of the day's full tape in the background (and again whenever
+  // Home is back in focus, as the cache is short-lived), so tapping it opens
+  // the Tapes tab straight on it: no loading step, no flicker.
+  const tapeId = data?.tapeOfDay?.id;
+  useFocusEffect(
+    useCallback(() => {
+      if (tapeId) prefetchReel(tapeId);
+    }, [tapeId])
+  );
   const scrollBus = useRef(new Set()).current; // autoplay + reveal listen for scrolling
   const scrollY = useRef(new Animated.Value(0)).current;
   const glow = useRef(null);
@@ -90,7 +94,7 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         <View style={styles.book}>
-          <BookTripSection onSearch={go.searchTrips} onPickPlace={go.tripsTo} />
+          <BookSection go={go} />
         </View>
 
         <View style={styles.facts}>
@@ -100,14 +104,6 @@ export default function HomeScreen({ navigation }) {
           />
         </View>
         <View style={styles.sections}>
-          <QuestionOfDayCard
-            question={qotd.question}
-            streak={qotd.streak}
-            loading={qotd.loading}
-            failed={qotd.failed}
-            onVote={qotd.vote}
-            onOpenDiscussion={(q) => navigation.navigate('QuestionDiscussion', { question: q })}
-          />
           {loading && !data ? (
             <HomeSkeleton />
           ) : error && !data ? (

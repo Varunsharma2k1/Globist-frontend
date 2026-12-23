@@ -44,7 +44,7 @@ export default function HubCommunities({ items, onOpen }) {
             ]}
             accessibilityRole="button"
           >
-            <Image source={c.cover} style={styles.cover} contentFit="cover" />
+            <Image transition={200} source={c.cover} style={styles.cover} contentFit="cover" />
             <View style={styles.copy}>
               <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
                 {c.name}

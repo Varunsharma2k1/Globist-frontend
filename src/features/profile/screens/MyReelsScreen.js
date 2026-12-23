@@ -12,6 +12,7 @@ import { Film } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import ReelGridTile from '../components/ReelGridTile';
 import { useMyReels } from '../hooks/useMyReels';
+import { useDeleteTape } from '../../reels/hooks/useDeleteTape';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS, LAYOUT } from '../../../theme';
 
@@ -28,6 +29,7 @@ export default function MyReelsScreen({ navigation, route }) {
   const { colors, typography } = useTheme();
   const styles = getStyles(colors);
   const { reels, loading, error } = useMyReels();
+  const confirmDelete = useDeleteTape();
 
   const gridWidth = Math.min(windowWidth, LAYOUT.contentMaxWidth);
   const tileWidth = (gridWidth - GAP * (COLUMNS - 1)) / COLUMNS;
@@ -55,6 +57,7 @@ export default function MyReelsScreen({ navigation, route }) {
         <ScrollView contentContainerStyle={{ paddingBottom: SPACING.lg + insets.bottom }}>
           <Text style={styles.count}>
             {reels.length} {reels.length === 1 ? noun : `${noun}s`}
+            {tagged ? '' : ' · Press and hold one to delete it'}
           </Text>
           <View style={[styles.grid, { width: gridWidth }]}>
             {reels.map((reel, index) => (
@@ -63,6 +66,8 @@ export default function MyReelsScreen({ navigation, route }) {
                 reel={reel}
                 width={tileWidth}
                 onPress={() => navigation.navigate('ReelViewer', { reels, startIndex: index })}
+                // Your own posts: press and hold to delete.
+                onLongPress={tagged ? undefined : () => confirmDelete(reel)}
               />
             ))}
           </View>

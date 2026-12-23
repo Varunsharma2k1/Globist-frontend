@@ -10,6 +10,15 @@ import { useInboxBadge } from '../hooks/useInboxBadge';
 import { useAuth } from '../hooks/useAuth';
 import Avatar from '../components/Avatar';
 
+// Live blur only on iOS, where the system does it nearly for free. On
+// Android, expo-blur's real-time blur re-blurs everything behind the bar on
+// every frame (scrolls, reel videos), the bar's main cost there, and here it
+// sat on a solid page colour anyway. Android gets an opaque surface instead,
+// which also lets its elevation shadow draw cleanly (a shadow under a
+// see-through view shows through as a grey smudge).
+const IOS = Platform.OS === 'ios';
+const Glass = IOS ? BlurView : View;
+
 const ICONS = {
   HomeTab: Home,
   ExploreTab: Compass,
@@ -225,18 +234,24 @@ export default function GlassTabBar({
       ]}
     >
       <GestureDetector gesture={slide}>
-        <View style={[styles.shadow, !dark && styles.shadowLight]}>
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 60 : 40}
-            tint={dark ? 'dark' : 'light'}
-            blurMethod="dimezisBlurViewSdk31Plus"
+        <View
+          style={[
+            styles.shadow,
+            !dark && styles.shadowLight,
+            !IOS && !dark && { backgroundColor: palette.solid },
+          ]}
+        >
+          <Glass
+            {...(IOS ? { intensity: 60, tint: dark ? 'dark' : 'light' } : null)}
             style={[styles.pill, { borderColor: palette.border }]}
             onLayout={(e) => setPillWidth(e.nativeEvent.layout.width)}
           >
             <View
               style={[
                 StyleSheet.absoluteFill,
-                { backgroundColor: reduceTransparency ? palette.solid : palette.tint },
+                {
+                  backgroundColor: reduceTransparency || !IOS ? palette.solid : palette.tint,
+                },
               ]}
             />
             {itemW ? (
@@ -304,7 +319,7 @@ export default function GlassTabBar({
                 />
               );
             })}
-          </BlurView>
+          </Glass>
         </View>
       </GestureDetector>
     </View>

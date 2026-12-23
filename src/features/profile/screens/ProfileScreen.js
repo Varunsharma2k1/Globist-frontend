@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Alert, Share, StyleSheet } from 'react-native';
+import { View, Text, Alert, Share, RefreshControl, StyleSheet } from 'react-native';
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import {
   UserCircle2,
@@ -13,6 +13,7 @@ import {
   Info,
   LogOut,
   Users,
+  BedDouble,
 } from 'lucide-react-native';
 import Button from '../../../components/Button';
 import { useAuth } from '../../../hooks/useAuth';
@@ -24,7 +25,6 @@ import { useAvatarPicker } from '../hooks/useAvatarPicker';
 import { useMyFollowCounts } from '../hooks/useMyFollowCounts';
 import { SPACING, LAYOUT, FONTS, RADIUS } from '../../../theme';
 import ProfileHeaderBar from '../components/ProfileHeaderBar';
-import ProfileCard from '../components/ProfileCard';
 import AgencyDashboard from '../../agency/components/AgencyDashboard';
 import { useMyAgency } from '../../agency/hooks/useMyAgency';
 import ProfileHero, { HeroButton } from '../components/ProfileHero';
@@ -101,12 +101,24 @@ export default function ProfileScreen({ navigation }) {
         <Animated.ScrollView
           {...scrollProps}
           contentContainerStyle={[styles.agencyContent, { paddingTop: headerH + SPACING.sm }]}
+          refreshControl={
+            <RefreshControl
+              refreshing={myAgency.refreshing}
+              onRefresh={myAgency.refresh}
+              tintColor={colors.textMuted}
+              progressViewOffset={headerH}
+            />
+          }
         >
-          <ProfileCard user={user} />
           <AgencyDashboard
             navigation={navigation}
+            user={user}
             agency={myAgency.agency}
             stats={myAgency.stats}
+            kinds={myAgency.kinds}
+            stays={myAgency.stays}
+            payout={myAgency.payout}
+            avatar={avatar}
             loading={myAgency.loading}
             error={myAgency.error}
             onRetry={myAgency.reload}
@@ -148,6 +160,13 @@ export default function ProfileScreen({ navigation }) {
       sub: 'Bookings & invoices',
       badge: tripsCount,
       onPress: go('ProfileTrips', { kind: 'booked' }),
+    },
+    {
+      id: 'stays',
+      Icon: BedDouble,
+      title: 'My stays',
+      sub: 'Hostel & stay bookings',
+      onPress: go('MyStays'),
     },
     {
       id: 'plans',
@@ -289,11 +308,10 @@ function getStyles(colors) {
     },
     agencyContent: {
       paddingHorizontal: SPACING.lg,
-      paddingBottom: SPACING.lg,
+      paddingBottom: SPACING.xxl,
       width: '100%',
       maxWidth: LAYOUT.contentMaxWidth,
       alignSelf: 'center',
-      gap: SPACING.lg,
     },
     // Same card shape as the groups above; centred red label, as in iOS Settings.
     logout: {

@@ -25,6 +25,7 @@ export default function Input({
   textContentType,
   maxLength,
   autoFocus,
+  inputRef, // optional: the TextInput, e.g. to focus it later
   style,
 }) {
   const { colors } = useTheme();
@@ -38,6 +39,7 @@ export default function Input({
       <View style={styles.inputWrap}>
         {leftIcon && <View style={styles.leftIcon}>{leftIcon}</View>}
         <TextInput
+          ref={inputRef}
           style={[
             styles.input,
             { backgroundColor: colors.surfaceMuted, color: colors.text },

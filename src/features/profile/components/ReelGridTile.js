@@ -7,7 +7,14 @@ import { useTheme } from '../../../hooks/useTheme';
 import { FONTS } from '../../../theme';
 
 /** One square-ish tile in the My Posts grid: a frame from the video, a play badge and the like count. */
-export default function ReelGridTile({ reel, width, aspect = 4 / 3, onPress, children }) {
+export default function ReelGridTile({
+  reel,
+  width,
+  aspect = 4 / 3,
+  onPress,
+  onLongPress,
+  children,
+}) {
   const { colors } = useTheme();
   const [uri, setUri] = useState(reel.thumbnailUrl || null);
 
@@ -30,6 +37,8 @@ export default function ReelGridTile({ reel, width, aspect = 4 / 3, onPress, chi
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={350}
       style={[styles.tile, { width, height: width * aspect, backgroundColor: colors.surfaceMuted }]}
       accessibilityRole="button"
       accessibilityLabel={reel.caption || 'Open tape'}

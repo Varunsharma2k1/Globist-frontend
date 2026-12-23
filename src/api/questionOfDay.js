@@ -7,7 +7,7 @@ import { photoFor } from './placeFacts';
 /**
  * Question of the day.
  *
- * Backend (globist-backend src/modules/daily), new question every day at 6 AM IST:
+ * Backend (server src/modules/daily), new question every day at 6 AM IST:
  *   GET  /questions/today          -> Question
  *   POST /questions/:id/vote       { optionId } -> Question   (signed in; one vote per account)
  *   Question = { id, day, question, totalVotes, myVote, streak, options: [{ id, name,

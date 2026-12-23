@@ -38,6 +38,10 @@ export default function FollowListScreen({ navigation, route }) {
         <ActivityIndicator color={colors.ink} style={{ marginTop: SPACING.xl }} />
       ) : (
         <FlatList
+          // Render ~3 screens of rows, not the default 21: less work per
+          // scroll frame, which is what keeps Android smooth.
+          initialNumToRender={6}
+          windowSize={7}
           data={people || []}
           keyExtractor={(p) => p._id}
           contentContainerStyle={styles.content}

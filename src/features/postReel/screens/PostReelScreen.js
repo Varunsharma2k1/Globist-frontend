@@ -41,8 +41,8 @@ function AgencyCantPost({ navigation }) {
       <View style={{ padding: SPACING.xl, gap: SPACING.sm }}>
         <Text style={typography.h3}>Tapes come from your travellers</Text>
         <Text style={[typography.body, { color: colors.textMuted }]}>
-          Agency accounts can’t post tapes. When travellers finish a trip with you and post a tape,
-          it shows on your page.
+          Business partner accounts can’t post tapes. When travellers finish a trip with you and
+          post a tape, it shows on your page.
         </Text>
       </View>
     </View>
@@ -54,7 +54,7 @@ function PostReelForm({ navigation, route }) {
   const styles = getStyles(colors, typography);
   const insets = useSafeAreaInsets();
   const [previewVisible, setPreviewVisible] = useState(false);
-  const form = usePostReelForm(navigation, route.params?.bookingId);
+  const form = usePostReelForm(navigation, route.params?.bookingId, route.params?.stay);
 
   // Both boxes show suggestions UNDER themselves. While one is focused, keep
   // that much extra room between it and the keyboard so the suggestions
@@ -80,10 +80,13 @@ function PostReelForm({ navigation, route }) {
         <Text style={styles.subtitle}>
           {form.linkedBooking
             ? 'Share a tape from your trip. It will appear on the agency’s profile too.'
-            : 'Post short travel videos and inspire fellow explorers.'}
+            : form.linkedStay
+              ? 'Share a tape from your stay. It will appear on the stay’s page and the host’s profile too.'
+              : 'Post short travel videos and inspire fellow explorers.'}
         </Text>
 
         {form.linkedBooking ? <TaggedTripCard booking={form.linkedBooking} /> : null}
+        {form.linkedStay ? <TaggedTripCard stay={form.linkedStay} /> : null}
 
         <MediaUploadCard
           media={form.media}

@@ -3,7 +3,7 @@
 An offline, interactive vector map of India. It uses no Mapbox, Google Maps, tiles or map APIs:
 the borders are bundled in the app, and only the pin data will come from your backend.
 
-- **Home:** the `IndiaMapTeaserCard` sits below the carousel and opens the full map.
+- **Home:** the live map card (`HomeMapCard`, in Home's actions section) opens the full map.
 - **Full screen:** `IndiaMapScreen`, registered as the `IndiaMap` stack route.
 
 ## Run it

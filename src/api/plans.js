@@ -19,14 +19,10 @@ export const getPlan = async (id) => shapePlan((await client.get(`/plans/${id}`)
 /** @param {{title, region?, prefs?, tripId?}} body */
 export const createPlan = async (body, idemKey) =>
   shapePlan((await client.post('/plans', body, idem(idemKey))).data);
-export const renamePlan = async (id, title) =>
-  shapePlan((await client.patch(`/plans/${id}`, { title })).data);
 export const archivePlan = (id) => client.delete(`/plans/${id}`);
 export const leavePlan = (id) => client.post(`/plans/${id}/leave`);
 export const removePlanMember = (id, userId) => client.delete(`/plans/${id}/members/${userId}`);
 
-export const addPlanItem = async (id, tripId, idemKey) =>
-  (await client.post(`/plans/${id}/items`, { tripId }, idem(idemKey))).data;
 export const removePlanItem = (id, itemId) => client.delete(`/plans/${id}/items/${itemId}`);
 export const votePlanItem = async (id, itemId, up) =>
   (await client[up ? 'put' : 'delete'](`/plans/${id}/items/${itemId}/vote`)).data;

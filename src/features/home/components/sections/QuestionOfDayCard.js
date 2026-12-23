@@ -22,10 +22,13 @@ export default function QuestionOfDayCard({
   failed,
   onVote,
   onOpenDiscussion,
+  inset = PAD, // side padding: Home's PAD; 0 inside a screen that pads itself (Explore)
+  compact = false, // Explore: small label, smaller question and pills
 }) {
   const { colors } = useTheme();
   const h = colors.home;
-  if (loading && !question) return <QuestionSkeleton />;
+  if (loading && !question) return <QuestionSkeleton inset={inset} compact={compact} />;
+  const pad = { paddingHorizontal: inset };
   if (!question?.options?.length) return null;
 
   const voted = Boolean(question.myVote);
@@ -45,20 +48,41 @@ export default function QuestionOfDayCard({
 
   return (
     <View>
-      <SectionTitle
-        title="Question of the day"
-        meta={n > 0 ? `🔥 ${n} day${n === 1 ? '' : 's'}` : null}
-        metaLabel={n > 0 ? `${n} day voting streak` : undefined}
-        style={styles.title}
-      />
+      {compact ? (
+        <View style={[styles.eyebrowRow, pad]}>
+          <Text
+            style={[styles.eyebrow, { color: h.faint }]}
+            accessibilityRole="header"
+            maxFontSizeMultiplier={TITLE_SCALE}
+          >
+            QUESTION OF THE DAY
+          </Text>
+          {n > 0 ? (
+            <Text
+              style={[T.tileSub, { color: h.faint }]}
+              accessibilityLabel={`${n} day voting streak`}
+              maxFontSizeMultiplier={TITLE_SCALE}
+            >
+              {`🔥 ${n} day${n === 1 ? '' : 's'}`}
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <SectionTitle
+          title="Question of the day"
+          meta={n > 0 ? `🔥 ${n} day${n === 1 ? '' : 's'}` : null}
+          metaLabel={n > 0 ? `${n} day voting streak` : undefined}
+          style={[styles.title, pad]}
+        />
+      )}
       <Text
-        style={[T.eventTitle, styles.pad, { color: h.question }]}
+        style={[T.eventTitle, compact && styles.questionSm, pad, { color: h.question }]}
         numberOfLines={2}
         maxFontSizeMultiplier={TITLE_SCALE}
       >
         {question.question}
       </Text>
-      <View style={[styles.chips, styles.pad]}>
+      <View style={[styles.chips, compact && styles.chipsSm, pad]}>
         {opts.map((o, i) => (
           <VoteChip
             key={o.id}
@@ -68,10 +92,11 @@ export default function QuestionOfDayCard({
             pct={pcts[i]}
             onPress={() => (!voted ? onVote(o.id) : canDiscuss ? open() : undefined)}
             style={opts.length > 2 ? styles.half : styles.fill}
+            compact={compact}
           />
         ))}
       </View>
-      <View style={styles.hintRow}>
+      <View style={[styles.hintRow, compact && styles.hintRowSm, pad]}>
         <Text
           style={[T.tileSub, { color: failed ? colors.textMuted : h.faintest }]}
           maxFontSizeMultiplier={TITLE_SCALE}
@@ -105,14 +130,15 @@ export default function QuestionOfDayCard({
 }
 
 /** Same shapes as the loaded section, so nothing jumps. */
-function QuestionSkeleton() {
+function QuestionSkeleton({ inset, compact }) {
+  const chipH = compact ? 46 : 54;
   return (
-    <View style={styles.pad}>
-      <Skeleton width={230} height={30} />
-      <Skeleton width="80%" height={18} style={styles.skLine} />
-      <View style={styles.chips}>
-        <Skeleton width="48%" height={54} radius={27} />
-        <Skeleton width="48%" height={54} radius={27} />
+    <View style={{ paddingHorizontal: inset }}>
+      <Skeleton width={compact ? 140 : 230} height={compact ? 12 : 30} />
+      <Skeleton width="80%" height={compact ? 15 : 18} style={styles.skLine} />
+      <View style={[styles.chips, compact && styles.chipsSm]}>
+        <Skeleton width="48%" height={chipH} radius={chipH / 2} />
+        <Skeleton width="48%" height={chipH} radius={chipH / 2} />
       </View>
     </View>
   );
@@ -120,7 +146,6 @@ function QuestionSkeleton() {
 
 const styles = StyleSheet.create({
   title: { marginBottom: 6 },
-  pad: { paddingHorizontal: PAD },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -129,6 +154,16 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   fill: { flex: 1 },
+  eyebrowRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  eyebrow: { ...FONTS.display, fontSize: 12, lineHeight: 16, letterSpacing: 1.2 },
+  questionSm: { fontSize: 15, lineHeight: 20 },
+  chipsSm: { marginTop: 12, gap: 9 },
+  hintRowSm: { marginTop: 10 },
   half: { flexBasis: '45%', flexGrow: 1 },
   hintRow: {
     flexDirection: 'row',
@@ -137,7 +172,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
     marginTop: GAP,
-    paddingHorizontal: PAD,
   },
   link: { ...FONTS.semibold },
   skLine: { marginTop: 10 },

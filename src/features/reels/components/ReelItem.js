@@ -10,6 +10,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VideoView } from 'expo-video';
 import { useOpenProfile } from '../../../hooks/useOpenProfile';
+import { useAuth } from '../../../hooks/useAuth';
+import { useDeleteTape } from '../hooks/useDeleteTape';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING } from '../../../theme';
 import { useReelPlayback } from '../hooks/useReelPlayback';
@@ -65,6 +67,7 @@ function ReelItem({
   onAgencyPress,
   onBookPress,
   bookingPending,
+  onDeleted, // after deleting your own tape from its menu (e.g. the viewer goes back)
 }) {
   const { colors } = useTheme();
   // Posted with "Sound off" (reel.muted): always plays silent, whatever the
@@ -216,6 +219,13 @@ function ReelItem({
   const handleReport = () =>
     Alert.alert('Report submitted', 'Thanks — our team will review this tape.');
 
+  // Your own tape (and a saved one, not an unsaved preview): delete instead of report.
+  const { user: me } = useAuth();
+  const confirmDelete = useDeleteTape();
+  const ownerId = reel.user?._id || reel.user;
+  const isMine = Boolean(me?._id && reel._id && String(ownerId) === String(me._id));
+  const handleDelete = isMine ? () => confirmDelete(reel, onDeleted) : undefined;
+
   const tone = colors.reelTone[categoryKey(reel.imageType)] || colors.reelTone.default;
   const sizeStyle = height ? { height } : styles.fill;
 
@@ -311,6 +321,7 @@ function ReelItem({
         visible={moreVisible}
         onClose={() => setMoreVisible(false)}
         onReport={handleReport}
+        onDelete={handleDelete}
       />
 
       {/* "Send to" sheet: friends and chats, plus WhatsApp, Instagram, Copy link… */}

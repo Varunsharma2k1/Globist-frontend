@@ -71,6 +71,9 @@ export default function InvoiceScreen({ navigation, route }) {
 
           <Row label="Invoice no." value={booking.invoiceNo} styles={styles} />
           <Row label="Booking ID" value={booking._id} styles={styles} />
+          {booking.agencyCode ? (
+            <Row label="Partner ID" value={booking.agencyCode} styles={styles} />
+          ) : null}
           <Row label="Booked on" value={formatDate(booking.bookedOn)} styles={styles} />
 
           <Divider styles={styles} />

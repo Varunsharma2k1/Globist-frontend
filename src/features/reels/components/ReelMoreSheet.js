@@ -8,20 +8,22 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Flag } from 'lucide-react-native';
+import { Flag, Trash2 } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 
 /**
- * "More" menu for a reel (the three dots). Just one action for now:
- * reporting the reel.
+ * "More" menu for a reel (the three dots): your own tape can be deleted
+ * (`onDelete`); anyone else's can be reported.
  */
-export default function ReelMoreSheet({ visible, onClose, onReport }) {
+export default function ReelMoreSheet({ visible, onClose, onReport, onDelete }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
 
-  const items = [{ icon: Flag, label: 'Report this tape', onPress: onReport, danger: true }];
+  const items = onDelete
+    ? [{ icon: Trash2, label: 'Delete this tape', onPress: onDelete, danger: true }]
+    : [{ icon: Flag, label: 'Report this tape', onPress: onReport, danger: true }];
 
   // Close first so the follow-up alert isn't fighting a dismissing modal.
   const choose = (action) => () => {

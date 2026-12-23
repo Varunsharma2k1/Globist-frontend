@@ -138,6 +138,8 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
             }
           : null,
         backendId: backendBooking?._id || null,
+        // Which business partner this booking belongs to (its partner ID).
+        agencyCode: backendBooking?.agencyCode || null,
         // Rupee amounts from the server (the rates never reach the app).
         rewards: backendBooking?.rewards || null,
       });

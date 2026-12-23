@@ -22,7 +22,9 @@ export default function ReelPreviewModal({ visible, onClose, reel, muted, onTogg
   const topInset = useTopInset();
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    // Fades in like the app's other full-screen media (see AppNavigator's
+    // MEDIA); the stock slide was abrupt on Android.
+    <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: colors.reelTone.default }}>
         {reel && (
           // No fixed height: fill the modal, whose real size can differ from

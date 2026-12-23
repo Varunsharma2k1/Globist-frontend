@@ -9,11 +9,18 @@ import { SPACING, RADIUS, FONTS } from '../../../theme';
 export default function AgencyAbout({ agency, tapesCount = 0 }) {
   const { colors, typography } = useTheme();
   const styles = getStyles(colors);
+  const kinds = agency.kinds?.length ? agency.kinds : ['trips'];
+  const trips = kinds.includes('trips');
+  const stays = kinds.includes('stays');
   const note =
     agency.about ||
     (agency.isVerified
-      ? 'Verified by TripTape. This agency has been checked and approved to run trips on the app.'
-      : 'This agency hasn’t added a description yet.');
+      ? `Verified by TripTape. This ${
+          stays && !trips
+            ? 'host has been checked and approved to list their stay'
+            : 'business has been checked and approved to run trips'
+        } on the app.`
+      : 'This business hasn’t added a description yet.');
 
   return (
     <View style={styles.section}>

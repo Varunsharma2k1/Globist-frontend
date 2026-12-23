@@ -30,10 +30,11 @@ export default function NotificationList({
             <NotificationRow
               key={n.id}
               notification={n}
-              onPress={rowPress(n)}
-              onPressAvatar={avatarPress(n)}
-              onPressThumb={thumbPress(n)}
-              onPressPerson={onPressPerson}
+              // Info-only rows (e.g. "Riya cancelled…") ignore every tap.
+              onPress={n.inert ? undefined : rowPress(n)}
+              onPressAvatar={n.inert ? undefined : avatarPress(n)}
+              onPressThumb={n.inert ? undefined : thumbPress(n)}
+              onPressPerson={n.inert ? undefined : onPressPerson}
             />
           ))}
         </View>

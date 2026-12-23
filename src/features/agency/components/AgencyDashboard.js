@@ -1,29 +1,33 @@
 import React from 'react';
-import { View, Text, ActivityIndicator, Alert, StyleSheet } from 'react-native';
-import {
-  Mountain,
-  CalendarCheck,
-  PlusCircle,
-  Building2,
-  Eye,
-  LogOut,
-  Clock,
-  BadgeCheck,
-} from 'lucide-react-native';
+import { View, Text, Alert, StyleSheet } from 'react-native';
+import { Building2, Eye, LogOut } from 'lucide-react-native';
 import Button from '../../../components/Button';
-import ProfileMenuList from '../../profile/components/ProfileMenuList';
 import { useTheme } from '../../../hooks/useTheme';
-import { SPACING, RADIUS, FONTS } from '../../../theme';
-import { inr } from '../utils/portal';
+import { absoluteMediaUrl } from '../../../utils/mediaUrl';
+import { SPACING, FONTS, TYPE } from '../../../theme';
+import { SectionTitle, RowGroup } from '../../profile/components/ProfileSections';
+import { HeroButton } from '../../profile/components/ProfileHero';
+import PartnerPassCard from './partner/PartnerPassCard';
+import SetupChecklist from './partner/SetupChecklist';
+import Ledger from './partner/Ledger';
+import PartnerSkeleton from './partner/PartnerSkeleton';
+import { partnerCard } from './partner/partnerCard';
+import { passInfo, ledgerRows, setupSteps, actionPills } from '../utils/partnerItems';
 
 /**
- * The agency's home in the Profile tab: set-up prompt until the business
- * profile exists, then real numbers from the server and its tools.
+ * The business partner's home in the Profile tab: partner pass, set-up
+ * checklist, numbers, actions and links, in the Profile tab's own style.
+ * Same data (/agency/me) and the same screens as before.
  */
 export default function AgencyDashboard({
   navigation,
+  user,
   agency,
   stats,
+  kinds: agencyKinds,
+  stays,
+  payout,
+  avatar,
   loading,
   error,
   onRetry,
@@ -31,8 +35,9 @@ export default function AgencyDashboard({
 }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
+  const go = (name, params) => () => navigation.navigate(name, params);
 
-  if (loading) return <ActivityIndicator style={{ marginTop: SPACING.xl }} color={colors.ink} />;
+  if (loading) return <PartnerSkeleton />;
   if (error) {
     return (
       <View style={styles.card}>
@@ -52,149 +57,85 @@ export default function AgencyDashboard({
       { text: 'Cancel', style: 'cancel' },
       { text: 'Log out', style: 'destructive', onPress: logout },
     ]);
+  const logoutRow = { id: 'logout', Icon: LogOut, title: 'Log out', onPress: confirmLogout };
 
   if (!agency) {
     return (
       <>
         <View style={styles.card}>
-          <Building2 size={28} color={colors.ink} />
-          <Text style={styles.title}>Set up your agency</Text>
+          <Building2 size={26} color={colors.ink} />
+          <Text style={styles.title}>Set up your business</Text>
           <Text style={styles.body}>
-            Add your business details to start listing trips. We verify every agency before its
-            trips go live to travellers.
+            Travel agency, hostel or both: add your details to start listing. We verify every
+            business before its listings go live to travellers.
           </Text>
           <Button
-            title="Set up agency"
-            onPress={() => navigation.navigate('AgencySetup')}
+            title="Set up business"
+            onPress={go('AgencySetup')}
             style={{ marginTop: SPACING.md }}
           />
         </View>
-        <ProfileMenuList
-          items={[{ id: 'logout', label: 'Log Out', icon: LogOut, onPress: confirmLogout }]}
-        />
+        <SectionTitle>Account</SectionTitle>
+        <RowGroup rows={[logoutRow]} />
       </>
     );
   }
 
-  const s = stats || {};
-  const tiles = [
-    { label: 'Upcoming bookings', value: String(s.upcomingBookings || 0) },
-    { label: 'Travellers coming', value: String(s.upcomingTravellers || 0) },
-    { label: 'Total earned', value: inr(s.totalRevenue) },
-    { label: 'Live trips', value: String(s.liveTrips || 0) },
-    { label: 'Drafts & paused', value: String(s.draftTrips || 0) },
-    { label: 'Rating', value: s.reviewCount ? `${Number(s.rating).toFixed(1)} ★` : '—' },
-  ];
-
-  const items = [
-    {
-      id: 'trips',
-      label: 'My trips',
-      icon: Mountain,
-      onPress: () => navigation.navigate('AgencyPackages'),
-    },
-    {
-      id: 'bookings',
-      label: 'Bookings',
-      icon: CalendarCheck,
-      count: s.upcomingBookings || undefined,
-      onPress: () => navigation.navigate('AgencyBookings'),
-    },
-    {
-      id: 'new',
-      label: 'Add a trip',
-      icon: PlusCircle,
-      onPress: () => navigation.navigate('AgencyTripEditor'),
-    },
+  const kinds = agencyKinds?.length ? agencyKinds : ['trips'];
+  const setup = setupSteps(kinds, { agency, stats, stays, payout }, go);
+  const more = [
     {
       id: 'profile',
-      label: 'Business profile',
-      icon: Building2,
-      onPress: () => navigation.navigate('AgencySetup'),
+      Icon: Building2,
+      title: 'Business profile',
+      sub: 'Name, city, phone, GSTIN',
+      onPress: go('AgencySetup'),
     },
     {
       id: 'page',
-      label: 'See my public page',
-      icon: Eye,
-      onPress: () => navigation.navigate('AgencyProfile', { agency }),
+      Icon: Eye,
+      title: 'See my public page',
+      sub: 'What travellers see',
+      onPress: go('AgencyProfile', { agency }),
     },
-    { id: 'logout', label: 'Log Out', icon: LogOut, onPress: confirmLogout },
+    logoutRow,
   ];
 
   return (
     <>
-      <View style={styles.nameRow}>
-        <Text style={styles.name} numberOfLines={1}>
-          {agency.name}
-        </Text>
-        {agency.isVerified ? <BadgeCheck size={20} color={colors.verified} /> : null}
-      </View>
-      {!agency.isVerified && (
-        <View style={styles.banner}>
-          <Clock size={18} color={colors.accent} />
-          <Text style={styles.bannerText}>
-            We’re verifying your agency. You can build trips as drafts now; they go live once you’re
-            verified.
-          </Text>
-        </View>
-      )}
-      <View style={styles.grid}>
-        {tiles.map((t) => (
-          <View key={t.label} style={styles.tile}>
-            <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
-              {t.value}
-            </Text>
-            <Text style={styles.tileLabel}>{t.label}</Text>
+      <PartnerPassCard
+        pass={passInfo(agency, payout)}
+        logo={absoluteMediaUrl(user?.avatar)}
+        onPress={go('AgencyProfile', { agency })}
+        onPickPhoto={avatar?.pick}
+        uploading={avatar?.uploading}
+      />
+      <SetupChecklist steps={setup.steps} done={setup.done} />
+
+      <SectionTitle>Overview</SectionTitle>
+      <Ledger rows={ledgerRows(kinds, stats, stays, go)} />
+
+      <SectionTitle>Manage</SectionTitle>
+      <View style={styles.actions}>
+        {actionPills(kinds, go, stays).map((a) => (
+          <View key={a.id} style={styles.action}>
+            <HeroButton label={a.label} filled={a.filled} onPress={a.onPress} />
           </View>
         ))}
       </View>
-      <ProfileMenuList items={items} />
+
+      <SectionTitle>Business</SectionTitle>
+      <RowGroup rows={more} />
     </>
   );
 }
 
 function getStyles(colors) {
   return StyleSheet.create({
-    card: {
-      backgroundColor: colors.surfaceMuted,
-      borderRadius: RADIUS.lg,
-      padding: SPACING.lg,
-      marginBottom: SPACING.lg,
-      alignItems: 'flex-start',
-    },
-    title: { ...FONTS.display, fontSize: 20, color: colors.text, marginTop: SPACING.sm },
-    body: {
-      ...FONTS.body,
-      fontSize: 14,
-      lineHeight: 20,
-      color: colors.textMuted,
-      marginTop: SPACING.xs,
-    },
-    nameRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: SPACING.xs,
-      marginBottom: SPACING.sm,
-    },
-    name: { ...FONTS.display, fontSize: 22, color: colors.text, flexShrink: 1 },
-    banner: {
-      flexDirection: 'row',
-      gap: SPACING.sm,
-      backgroundColor: colors.accentSoft,
-      borderRadius: RADIUS.md,
-      padding: SPACING.md,
-      marginBottom: SPACING.md,
-    },
-    bannerText: { ...FONTS.body, flex: 1, fontSize: 13, lineHeight: 18, color: colors.text },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.lg },
-    tile: {
-      width: '31.5%',
-      backgroundColor: colors.surfaceMuted,
-      borderRadius: RADIUS.md,
-      paddingVertical: SPACING.md,
-      paddingHorizontal: SPACING.sm,
-    },
-    tileValue: { ...FONTS.heading, fontSize: 18, color: colors.text },
-    tileLabel: { ...FONTS.body, fontSize: 11, color: colors.textMuted, marginTop: 2 },
+    card: { ...partnerCard(colors), padding: SPACING.lg, alignItems: 'flex-start' },
+    title: { ...FONTS.heading, ...TYPE.headline, color: colors.ink, marginTop: SPACING.sm },
+    body: { ...FONTS.body, ...TYPE.subhead, color: colors.textMuted, marginTop: SPACING.xs },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+    action: { width: '48%', flexGrow: 1 },
   });
 }

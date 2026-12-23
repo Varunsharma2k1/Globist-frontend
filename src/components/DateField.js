@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, Modal, Platform, StyleSheet } from 'react-native';
+import { View, Text, Pressable, Platform, StyleSheet } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { CalendarDays, X } from 'lucide-react-native';
 import { useTheme } from '../hooks/useTheme';
+import BottomSheet from './BottomSheet';
 import { SPACING, RADIUS, FONTS } from '../theme';
 
 const show = (d) =>
@@ -67,14 +68,14 @@ export default function DateField({
       </Pressable>
 
       {Platform.OS === 'ios' && (
-        <Modal
+        // Shared sheet (fading backdrop, glide, pull the handle to close).
+        // Only the handle drags, so swiping the calendar's months still works.
+        <BottomSheet
           visible={iosOpen}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setIosOpen(false)}
+          onClose={() => setIosOpen(false)}
+          style={{ backgroundColor: colors.surface }}
         >
-          <Pressable style={styles.backdrop} onPress={() => setIosOpen(false)} />
-          <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+          <View style={styles.sheet}>
             <View style={styles.sheetBar}>
               <Pressable onPress={() => setIosOpen(false)} hitSlop={10}>
                 <Text style={[styles.action, { color: colors.textMuted }]}>Cancel</Text>
@@ -97,7 +98,7 @@ export default function DateField({
               onChange={(_, d) => d && setDraft(d)}
             />
           </View>
-        </Modal>
+        </BottomSheet>
       )}
     </View>
   );
@@ -115,12 +116,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   value: { ...FONTS.body, fontSize: 15, flex: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
-  sheet: {
-    borderTopLeftRadius: RADIUS.lg,
-    borderTopRightRadius: RADIUS.lg,
-    paddingBottom: SPACING.xl,
-  },
+  sheet: { paddingBottom: SPACING.xl },
   sheetBar: { flexDirection: 'row', justifyContent: 'space-between', padding: SPACING.md },
   action: { ...FONTS.semibold, fontSize: 16 },
 });

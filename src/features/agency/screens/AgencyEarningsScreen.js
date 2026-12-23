@@ -75,6 +75,9 @@ export default function AgencyEarningsScreen({ navigation }) {
         </View>
       ) : (
         <FlatList
+          // Render a few screens of rows, not the default 21 (smoother on Android).
+          initialNumToRender={8}
+          windowSize={7}
           data={data?.byTrip || []}
           keyExtractor={(r) => String(r.tripId)}
           ListHeaderComponent={top}

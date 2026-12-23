@@ -3,6 +3,7 @@ import { Keyboard, LayoutAnimation, Platform, Dimensions } from 'react-native';
 
 // Android's navigation bar is at most this tall (sanity check, see below).
 const MAX_NAV_BAR = 80;
+const ANDROID_EASE_MS = 180;
 
 /**
  * How much of the bottom of the screen the keyboard covers right now (0 when
@@ -13,7 +14,7 @@ const MAX_NAV_BAR = 80;
  * Android doesn't resize the window, and KAV's offset depends on headers.
  * On Android the reported `height` leaves out the navigation bar, so it's
  * measured from the screen's bottom to the keyboard's top edge (`screenY`).
- * iOS animates the change with the keyboard's own timing.
+ * iOS animates the change with the keyboard's own timing; Android eases it.
  */
 export function useKeyboardInset() {
   const [inset, setInset] = useState(0);
@@ -24,6 +25,13 @@ export function useKeyboardInset() {
         LayoutAnimation.configureNext({
           duration: e.duration,
           update: { type: LayoutAnimation.Types.keyboard },
+        });
+      } else if (!ios) {
+        // Android only says so once the keyboard is fully up: ease the
+        // composer onto it instead of jumping in a single frame.
+        LayoutAnimation.configureNext({
+          duration: ANDROID_EASE_MS,
+          update: { type: LayoutAnimation.Types.easeOut },
         });
       }
     };

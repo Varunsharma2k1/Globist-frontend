@@ -105,11 +105,13 @@ export default function ActivityScreen() {
                   ? () => navigation.navigate('Plan', { planId: n.planId })
                   : n.questionId
                     ? () => navigation.navigate('QuestionDiscussion', { questionId: n.questionId })
-                    : n.reelId
-                      ? () => openReel(n)
-                      : n.actor?._id
-                        ? () => openProfile(n.actor)
-                        : undefined
+                    : n.stays
+                      ? () => navigation.navigate('MyStays')
+                      : n.reelId
+                        ? () => openReel(n)
+                        : n.actor?._id
+                          ? () => openProfile(n.actor)
+                          : undefined
             }
             // Tap the face: that person's profile.
             avatarPress={(n) => {

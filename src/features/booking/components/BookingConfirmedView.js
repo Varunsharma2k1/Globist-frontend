@@ -23,6 +23,7 @@ export default function BookingConfirmedView({ booking, onViewTrips, onGoHome })
 
   const rows = [
     ['Booking ID', booking._id],
+    ...(booking.agencyCode ? [['Partner ID', booking.agencyCode]] : []),
     ['Departs', formatDay(booking.startDate)],
     ['Returns', formatDay(booking.endDate)],
     ['Travellers', String(booking.travelersCount)],

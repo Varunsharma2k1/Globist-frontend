@@ -119,6 +119,10 @@ export default function CommunityDetailScreen({ navigation, route }) {
   return (
     <View style={styles.container}>
       <FlatList
+        // Render ~3 screens of rows, not the default 21: less work per
+        // scroll frame, which is what keeps Android smooth.
+        initialNumToRender={6}
+        windowSize={7}
         ref={listRef}
         data={posts}
         keyExtractor={(p) => p.id}

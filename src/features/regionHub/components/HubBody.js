@@ -8,13 +8,15 @@ import TapesRail from './TapesRail';
 import PackageRow from './PackageRow';
 import HubCommunities from './HubCommunities';
 import HubNotice from './HubNotice';
+import HubStays from '../../stays/components/HubStays';
 import { isLiveHub } from '../utils/hubStyle';
 
 /**
  * The hub's sections in reading order. Empty sections are left out entirely
  * (no empty headers), so a young region still looks finished.
  *
- * Every state: happening now, don't miss, trending spots, tapes, communities.
+ * Every state: happening now, don't miss, trending spots, hostels & stays
+ * (when any are listed), tapes, communities.
  * Live regions add trending packages; elsewhere a "stay tuned" card closes
  * the page instead. Happening / don't miss come
  * from the seasonal guide until live news for the state is in.
@@ -73,6 +75,8 @@ export default function HubBody({ hub, actions, onOpenItem }) {
           <TrendingSpots spots={trendingSpots} onOpen={(s) => actions.openSpot(s.key)} />
         </HubSection>
       ) : null}
+
+      <HubStays regionKey={hub.region.key} regionName={name} />
 
       {tapes.length ? (
         <HubSection

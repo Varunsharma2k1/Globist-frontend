@@ -48,6 +48,7 @@ export default function LocationInput({
   onPick,
   label = 'Destination / Location',
   placeholder = 'Search a place, e.g. Manali',
+  showTapes = true,
 }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -161,7 +162,7 @@ export default function LocationInput({
                   </Text>
                 ) : null}
               </View>
-              {place.tapes > 0 ? (
+              {showTapes && place.tapes > 0 ? (
                 <Text style={styles.count}>
                   {place.tapes} {place.tapes === 1 ? 'tape' : 'tapes'}
                 </Text>

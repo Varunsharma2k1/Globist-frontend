@@ -34,16 +34,24 @@ async function hasRealSession() {
  * wallet for now; uploading the video and mirroring the reel to the backend
  * are best-effort, so posting works offline or with a mock session too.
  *
+ * - "Post tape & earn" on a past hostel/stay (My stays): `stayLink` (see
+ *   api/stays stayTapeParams). Same rules; the server takes the host and the
+ *   stay from that stay booking.
+ *
  * @param {Object} navigation
  * @param {string} [initialBookingId] - the booked trip this tape is for (fixed, not changeable)
+ * @param {Object} [stayLink] - or the stay booking it's for: { bookingId, name, hostName, location, reward, posted }
  */
-export function usePostReelForm(navigation, initialBookingId) {
+export function usePostReelForm(navigation, initialBookingId, stayLink) {
   const { user } = useAuth();
   const { myBookings, postReel } = useTripLedger();
   const initialBooking = myBookings.find((b) => b._id === initialBookingId);
+  const linkedStay = !initialBooking && stayLink?.bookingId ? stayLink : null;
 
   const [caption, setCaption] = useState('');
-  const [location, setLocation] = useState(initialBooking?.trip?.location || '');
+  const [location, setLocation] = useState(
+    initialBooking?.trip?.location || linkedStay?.location || ''
+  );
   const [media, setMedia] = useState(null); // { uri, type, name }
   // "Sound off" = the tape is posted without its audio. The same switch
   // drives the preview card, the full Preview and the posted tape, so what
@@ -93,7 +101,7 @@ export function usePostReelForm(navigation, initialBookingId) {
     creatorHandle: `@${(user?.name || 'explorer').toLowerCase().replace(/\s+/g, '_')}`,
     creatorTier: `${user?.explorerTier || 'Gold'} Creator`,
     user,
-    agency: linkedBooking?.agency,
+    agency: linkedBooking?.agency || (linkedStay?.hostName ? { name: linkedStay.hostName } : null),
   };
 
   const handleSubmit = async () => {
@@ -106,8 +114,11 @@ export function usePostReelForm(navigation, initialBookingId) {
       return;
     }
 
-    if (linkedBooking?.reelId) {
-      Alert.alert('Already posted', 'You have already posted a tape for this trip.');
+    if (linkedBooking?.reelId || linkedStay?.posted) {
+      Alert.alert(
+        'Already posted',
+        `You have already posted a tape for this ${linkedStay ? 'stay' : 'trip'}.`
+      );
       return;
     }
 
@@ -136,6 +147,7 @@ export function usePostReelForm(navigation, initialBookingId) {
       imageType,
       muted: !soundOn, // the server strips the audio track when this is true
       bookingId: linkedBooking?.backendId || undefined,
+      stayBookingId: linkedStay?.bookingId || undefined,
     };
     const tripBooking = linkedBooking;
 
@@ -152,6 +164,7 @@ export function usePostReelForm(navigation, initialBookingId) {
         const { reward } = postReel({
           user,
           bookingId: tripBooking?._id,
+          stayTag: linkedStay || undefined,
           caption,
           location,
           mediaUrl: backendReel.mediaUrl || media.uri,
@@ -165,6 +178,9 @@ export function usePostReelForm(navigation, initialBookingId) {
           ? 'Uploaded! It shows in the feed in a minute.'
           : 'Your tape is posted!';
 
+        if (linkedStay && reward) {
+          return `${posted} ₹${reward.toLocaleString('en-IN')} added to your wallet.`;
+        }
         if (tripBooking?.backendId) {
           // A tape from a trip: rating that trip (stars + comment) is required
           // before carrying on. RatingGate shows the sheet over Home.
@@ -188,6 +204,7 @@ export function usePostReelForm(navigation, initialBookingId) {
     soundOn,
     toggleSound,
     linkedBooking,
+    linkedStay,
     loading,
     loadingLabel: null,
     previewReel,

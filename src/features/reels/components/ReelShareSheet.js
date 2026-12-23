@@ -35,7 +35,7 @@ import { getStyles } from './shareSheetStyles';
 import { Portal } from '../../../components/Portal';
 import { WRITING_INPUT } from '../../../components/writingInput';
 import { GestureDetector } from 'react-native-gesture-handler';
-import { useSheetDrag } from '../hooks/useSheetDrag';
+import { useSheetDrag } from '../../../hooks/useSheetDrag';
 
 const MAX_PICKS = 15; // the server's limit per share
 const SEARCH_DELAY_MS = 250; // wait for the user to stop typing before searching
@@ -298,9 +298,9 @@ export default function ReelShareSheet({ visible, reel, onClose, onSent, onApp }
   // takes part while it's scrolled to the top; further down, a downward
   // pull scrolls the grid instead.
   const pullDown = useSheetDrag({ slide, travel: sheetHeight + keyboard, onClose });
-  const topPull = pullDown(true); // grabber + search bar
-  const gridPull = pullDown(gridAtTop || !targets.length);
-  const bottomPull = pullDown(true); // apps row / message + Send
+  const topPull = pullDown('top'); // grabber + search bar
+  const gridPull = pullDown('grid', gridAtTop || !targets.length);
+  const bottomPull = pullDown('bottom'); // apps row / message + Send
 
   if (!mounted) return null;
 

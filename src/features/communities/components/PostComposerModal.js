@@ -1,17 +1,8 @@
-import React, { useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { X } from 'lucide-react-native';
 import Button from '../../../components/Button';
+import BottomSheet, { SHEET_CLOSE_MS } from '../../../components/BottomSheet';
 import JoinTripFields, { EMPTY_JOIN, joinIsComplete } from './JoinTripFields';
 import ReportProofPicker from './ReportProofPicker';
 import PostPhotosPicker, { photosReady, photoUrls } from './PostPhotosPicker';
@@ -74,10 +65,14 @@ export default function PostComposerModal({ visible, community, onClose, onSubmi
     setProof(null);
     setPhotos([]);
   };
-  const close = () => {
-    clear();
-    onClose();
-  };
+  const close = () => onClose();
+  // Cleared once the sheet has glided away, so the form doesn't blank out
+  // while it's still on screen.
+  useEffect(() => {
+    if (visible) return undefined;
+    const t = setTimeout(clear, SHEET_CLOSE_MS);
+    return () => clearTimeout(t);
+  }, [visible]);
 
   const submit = async () => {
     if (!ready || sending) return;
@@ -92,133 +87,126 @@ export default function PostComposerModal({ visible, community, onClose, onSubmi
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView
-        style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <Pressable style={styles.backdrop} onPress={close} />
-        <View style={styles.sheet}>
-          <View style={styles.headRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.heading}>New post</Text>
-              <Text style={styles.sub}>in c/{community.handle}</Text>
-            </View>
-            <Pressable onPress={close} hitSlop={10} accessibilityLabel="Close">
-              <X size={22} color={colors.ink} />
-            </Pressable>
+    <BottomSheet
+      visible={visible}
+      onClose={close}
+      avoidKeyboard
+      style={{ backgroundColor: colors.surface }}
+    >
+      <View style={styles.sheet}>
+        <View style={styles.headRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.heading}>New post</Text>
+            <Text style={styles.sub}>in c/{community.handle}</Text>
           </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {/* 1. What kind of post */}
-            <View style={styles.typeRow}>
-              {NEW_POST_TYPES.map((t) => {
-                const active = t.id === type;
-                return (
-                  <Pressable
-                    key={t.id}
-                    onPress={() => setType(t.id)}
-                    style={[
-                      styles.chip,
-                      { backgroundColor: active ? colors.ink : colors.surfaceMuted },
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        { color: active ? colors.inkContrast : colors.text },
-                      ]}
-                    >
-                      {t.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text style={styles.hint}>{kind.hint}</Text>
-
-            {/* 2. Title (a trip report's title is its trip, picked below) */}
-            {isReport ? null : (
-              <TextInput
-                {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
-                style={styles.titleInput}
-                value={title}
-                onChangeText={setTitle}
-                placeholder={
-                  isJoin ? 'Say hi (optional), e.g. Looking for 2 riders' : kind.titlePlaceholder
-                }
-                placeholderTextColor={colors.textMuted}
-                maxLength={120}
-              />
-            )}
-
-            {/* 3. What this kind needs */}
-            {isJoin ? (
-              <>
-                <JoinTripFields slug={community.id} value={join} onChange={setJoin} />
-                <TextInput
-                  {...WRITING_INPUT}
-                  style={styles.bodyInput}
-                  value={body}
-                  onChangeText={setBody}
-                  placeholder="About you (optional): your pace, plans, what you like"
-                  placeholderTextColor={colors.textMuted}
-                  multiline
-                />
-              </>
-            ) : null}
-            {isReport ? (
-              <>
-                <ReportProofPicker slug={community.id} value={proof} onChange={setProof} />
-                {/* How it went: right under the trip it is about. */}
-                <Text style={styles.label}>How did the trip go?</Text>
-                <TextInput
-                  {...WRITING_INPUT}
-                  style={[styles.bodyInput, styles.reportInput]}
-                  value={body}
-                  onChangeText={setBody}
-                  placeholder="Route, costs, the stay, what you'd do differently…"
-                  placeholderTextColor={colors.textMuted}
-                  multiline
-                />
-              </>
-            ) : null}
-            {/* A question is just its title (and photos): no details box. */}
-
-            {/* 4. Photos, for every kind */}
-            <PostPhotosPicker photos={photos} onChange={setPhotos} />
-
-            <Button
-              title={
-                sending
-                  ? 'Posting…'
-                  : photos.some((p) => p.status === 'uploading')
-                    ? 'Uploading photos…'
-                    : 'Post'
-              }
-              onPress={submit}
-              style={[{ marginTop: SPACING.lg }, (!ready || sending) && { opacity: 0.4 }]}
-            />
-            {missing && !sending ? <Text style={styles.missing}>{missing}</Text> : null}
-          </ScrollView>
+          <Pressable onPress={close} hitSlop={10} accessibilityLabel="Close">
+            <X size={22} color={colors.ink} />
+          </Pressable>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {/* 1. What kind of post */}
+          <View style={styles.typeRow}>
+            {NEW_POST_TYPES.map((t) => {
+              const active = t.id === type;
+              return (
+                <Pressable
+                  key={t.id}
+                  onPress={() => setType(t.id)}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: active ? colors.ink : colors.surfaceMuted },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text
+                    style={[styles.chipText, { color: active ? colors.inkContrast : colors.text }]}
+                  >
+                    {t.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.hint}>{kind.hint}</Text>
+
+          {/* 2. Title (a trip report's title is its trip, picked below) */}
+          {isReport ? null : (
+            <TextInput
+              {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
+              style={styles.titleInput}
+              value={title}
+              onChangeText={setTitle}
+              placeholder={
+                isJoin ? 'Say hi (optional), e.g. Looking for 2 riders' : kind.titlePlaceholder
+              }
+              placeholderTextColor={colors.textMuted}
+              maxLength={120}
+            />
+          )}
+
+          {/* 3. What this kind needs */}
+          {isJoin ? (
+            <>
+              <JoinTripFields slug={community.id} value={join} onChange={setJoin} />
+              <TextInput
+                {...WRITING_INPUT}
+                style={styles.bodyInput}
+                value={body}
+                onChangeText={setBody}
+                placeholder="About you (optional): your pace, plans, what you like"
+                placeholderTextColor={colors.textMuted}
+                multiline
+              />
+            </>
+          ) : null}
+          {isReport ? (
+            <>
+              <ReportProofPicker slug={community.id} value={proof} onChange={setProof} />
+              {/* How it went: right under the trip it is about. */}
+              <Text style={styles.label}>How did the trip go?</Text>
+              <TextInput
+                {...WRITING_INPUT}
+                style={[styles.bodyInput, styles.reportInput]}
+                value={body}
+                onChangeText={setBody}
+                placeholder="Route, costs, the stay, what you'd do differently…"
+                placeholderTextColor={colors.textMuted}
+                multiline
+              />
+            </>
+          ) : null}
+          {/* A question is just its title (and photos): no details box. */}
+
+          {/* 4. Photos, for every kind */}
+          <PostPhotosPicker photos={photos} onChange={setPhotos} />
+
+          <Button
+            title={
+              sending
+                ? 'Posting…'
+                : photos.some((p) => p.status === 'uploading')
+                  ? 'Uploading photos…'
+                  : 'Post'
+            }
+            onPress={submit}
+            style={[{ marginTop: SPACING.lg }, (!ready || sending) && { opacity: 0.4 }]}
+          />
+          {missing && !sending ? <Text style={styles.missing}>{missing}</Text> : null}
+        </ScrollView>
+      </View>
+    </BottomSheet>
   );
 }
 
 function getStyles(colors) {
   return StyleSheet.create({
-    root: { flex: 1, justifyContent: 'flex-end' },
-    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)' },
+    // Shrinks to the shared sheet's max height so the form scrolls inside it.
     sheet: {
-      maxHeight: '90%',
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: RADIUS.lg,
-      borderTopRightRadius: RADIUS.lg,
-      padding: SPACING.lg,
+      flexShrink: 1,
+      paddingHorizontal: SPACING.lg,
+      paddingTop: SPACING.xs,
       paddingBottom: SPACING.xl,
     },
     headRow: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.md },

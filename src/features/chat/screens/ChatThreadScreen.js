@@ -25,6 +25,7 @@ import { getStyles } from '../styles';
 import MessageBubble from '../components/MessageBubble';
 import { getMessages, messageCursor, startConversation } from '../../../api/chat';
 import { getPlan } from '../../../api/plans';
+import { partnerLine } from '../../../utils/businessKind';
 import { WRITING_INPUT } from '../../../components/writingInput';
 
 const PAGE = 30;
@@ -366,6 +367,8 @@ export default function ChatThreadScreen({ route, navigation }) {
       : undefined;
 
   const isOnline = other?._id && online[String(other._id)];
+  // A business on the other side: "TripTape partner · Hostel & stays".
+  const agencyLine = !isGroup ? partnerLine(live?.agency || conversation?.agency) : '';
   let subtitle = null;
   if (typing[conversationId]) subtitle = 'typing…';
   else if (isGroup && memberCount) {
@@ -373,6 +376,7 @@ export default function ChatThreadScreen({ route, navigation }) {
   } else if (isGroup && openGroupInfo) subtitle = 'Tap for group info';
   else if (isOnline) subtitle = 'online';
   else if (!connected) subtitle = 'connecting…';
+  else if (agencyLine) subtitle = agencyLine;
 
   // Tap the name -> their profile (agency page for agency chats), or
   // Group info for a group chat.
@@ -428,6 +432,10 @@ export default function ChatThreadScreen({ route, navigation }) {
             </View>
           ) : (
             <FlatList
+              // Enough to fill a tall screen of short messages, without building the
+              // whole history (default 21 screens) on Android.
+              initialNumToRender={15}
+              windowSize={11}
               inverted
               data={messages}
               keyExtractor={(m) => String(m._id)}
