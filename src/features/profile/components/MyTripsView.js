@@ -23,11 +23,10 @@ export default function MyTripsView({ navigation }) {
   const { colors, typography } = useTheme();
   const trips = useMyTrips();
   const demoComplete = useDemoComplete();
-  const act = useTicketActions(navigation);
-
   // Back from an invoice or a join (maybe after a change): quietly reload.
   const reload = useRef(trips.retry);
   reload.current = trips.retry;
+  const act = useTicketActions(navigation, { onChanged: () => reload.current() });
   const seen = useRef(false);
   useEffect(
     () =>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { createBooking } from '../../../api';
+import { useTripPayment, apiError } from './useTripPayment';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { defaultOccupancy, priceForOccupancy } from '../../../data/occupancy';
@@ -15,13 +16,16 @@ const MIN_TRAVELERS = 1;
 const MAX_TRAVELERS = 8;
 // How long the simulated payment "processes" before succeeding.
 const PAYMENT_DELAY_MS = 1200;
-// Trips from our server have Mongo ids; app-only demo packages use "local-…".
-const isServerTrip = (t) => /^[a-f0-9]{24}$/.test(String(t?._id || ''));
-
 /**
  * Owns the booking checkout form's state, derived pricing, and submission.
  *
- * Payment is skipped for now: "Book now" shows a short processing state,
+ * Paid online (the server's /payments/config says trips.online): the server
+ * quotes what's due (in full, or a minimum now and the balance later), the
+ * booking holds the seats, Razorpay Checkout takes the money, and only a
+ * server-confirmed payment makes it "booked". If the traveller backs out of
+ * the payment, the seats stay held until the hold ends and "Pay" tries again.
+ *
+ * Not paid online (today's default): "Book now" shows a short processing state,
  * then the booking is created on the server (real trips) and saved to the
  * on-device ledger (so it appears in My Trips) and treated as paid. If the
  * server refuses a real trip's booking, the user sees why — no fake
@@ -52,6 +56,10 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
   const [confirmedBooking, setConfirmedBooking] = useState(null);
   const [useWallet, setUseWallet] = useState(false);
 
+  // Paid online: the server's terms and the Razorpay checkout (useTripPayment).
+  const pay = useTripPayment(trip, { date, travelers, occupancy });
+  const { payOnline, serverTrip } = pay; // serverTrip: from our server (demo packages are app-only)
+
   const pricePerPerson = priceForOccupancy(trip, occupancy) || 18000;
   const subtotal = pricePerPerson * travelers;
   // TripTape's fee, as the server charges it (sent with the trip; 0% at launch).
@@ -61,8 +69,9 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
   const gst = Math.round((subtotal * gstPercent) / 100);
   const totalPrice = subtotal + gst + serviceFee;
   const walletBalance = Math.max(0, wallet.balance);
-  const walletUsed = useWallet ? Math.min(walletBalance, totalPrice) : 0;
-  const amountToPay = totalPrice - walletUsed;
+  // Paid online, the server's numbers are what's charged (the on-device wallet isn't used).
+  const walletUsed = useWallet && !payOnline ? Math.min(walletBalance, totalPrice) : 0;
+  const amountToPay = pay.dueNowPaise !== null ? pay.dueNowPaise / 100 : totalPrice - walletUsed;
   const endDate = date ? tripEndDate(trip, date) : null;
 
   const adjustTravelers = (delta) => {
@@ -74,6 +83,39 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
     setError(null);
   };
 
+  /** Adds a server-confirmed booking to My Trips and shows the confirmation. */
+  const finish = (backendBooking, { walletPart = 0 } = {}) => {
+    const booking = bookTrip({
+      user,
+      trip,
+      startDate: date,
+      endDate,
+      travelersCount: travelers,
+      occupancy: occupancy || null,
+      pricePerPerson,
+      // The server's numbers are what's charged; local ones only for device-only trips.
+      subtotal,
+      serviceFee: backendBooking?.platformFee ?? serviceFee,
+      gst: backendBooking?.taxAmount ?? gst,
+      totalPrice: backendBooking?.totalPrice ?? backendBooking?.totalAmount ?? totalPrice,
+      walletUsed: Math.min(walletPart, backendBooking?.totalPrice ?? totalPrice),
+      phone,
+      referral: referral
+        ? {
+            referredBy: referral.referredBy,
+            creatorHandle: referral.creatorHandle,
+            reelId: referral.reelId,
+          }
+        : null,
+      backendId: backendBooking?._id || null,
+      // Which business partner this booking belongs to (its partner ID).
+      agencyCode: backendBooking?.agencyCode || null,
+      // Rupee amounts from the server (the rates never reach the app).
+      rewards: backendBooking?.rewards || null,
+    });
+    setConfirmedBooking(booking);
+  };
+
   const handleConfirmBooking = async () => {
     if (!date) {
       setError('Pick a departure date from the calendar.');
@@ -81,10 +123,19 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
     }
     setError(null);
     setLoading(true);
+    if (payOnline) {
+      try {
+        const out = await pay.bookAndPay({ referral });
+        if (out.booking) finish(out.booking);
+        else setError(out.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     try {
       // Mirror to the backend when it can take it (backend trips, real
       // sessions); the on-device ledger stays the source of truth for now.
-      const serverTrip = isServerTrip(trip);
       let serverError = null;
       const [backendBooking] = await Promise.all([
         serverTrip
@@ -106,44 +157,10 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
         new Promise((resolve) => setTimeout(resolve, PAYMENT_DELAY_MS)),
       ]);
       if (serverTrip && !backendBooking) {
-        setError(
-          serverError?.response?.data?.message ||
-            (serverError?.response
-              ? 'Booking failed. Please try again.'
-              : 'Could not reach TripTape. Check your connection.')
-        );
+        setError(apiError(serverError, 'Booking failed. Please try again.'));
         return;
       }
-
-      const booking = bookTrip({
-        user,
-        trip,
-        startDate: date,
-        endDate,
-        travelersCount: travelers,
-        occupancy: occupancy || null,
-        pricePerPerson,
-        // The server's numbers are what's charged; local ones only for device-only trips.
-        subtotal,
-        serviceFee: backendBooking?.platformFee ?? serviceFee,
-        gst: backendBooking?.taxAmount ?? gst,
-        totalPrice: backendBooking?.totalPrice ?? totalPrice,
-        walletUsed: Math.min(walletUsed, backendBooking?.totalPrice ?? totalPrice),
-        phone,
-        referral: referral
-          ? {
-              referredBy: referral.referredBy,
-              creatorHandle: referral.creatorHandle,
-              reelId: referral.reelId,
-            }
-          : null,
-        backendId: backendBooking?._id || null,
-        // Which business partner this booking belongs to (its partner ID).
-        agencyCode: backendBooking?.agencyCode || null,
-        // Rupee amounts from the server (the rates never reach the app).
-        rewards: backendBooking?.rewards || null,
-      });
-      setConfirmedBooking(booking);
+      finish(backendBooking, { walletPart: walletUsed });
     } finally {
       setLoading(false);
     }
@@ -181,6 +198,13 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
     setUseWallet,
     walletUsed,
     amountToPay,
+    // Online payment
+    payOnline,
+    terms: pay.terms,
+    canPayPart: pay.canPayPart,
+    payOption: pay.payOption,
+    setPayOption: pay.setPayOption,
+    held: pay.held,
     handleConfirmBooking,
     minTravelers: MIN_TRAVELERS,
     maxTravelers: MAX_TRAVELERS,

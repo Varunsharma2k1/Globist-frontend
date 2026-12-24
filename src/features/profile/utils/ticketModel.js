@@ -104,7 +104,8 @@ export function toTicket(
     durationLabel: sb?.durationLabel || daysLabel(trip.duration),
     travellers,
     boardsIn: boardsIn(start, now),
-    paymentDue: sb?.paymentStatus === 'due',
+    paymentDue: sb?.paymentStatus === 'due', // held, not paid yet
+    balanceDue: sb?.paymentStatus === 'partially_paid', // part paid online, the rest to pay
     refundStatus: kind === 'cancelled' ? sb?.refundStatus || (lb ? 'refunded' : null) : null,
     tapePosted: Boolean(lb?.reelId),
     rating: serverId && sb?.role !== 'companion' ? ratings[serverId] || null : null,

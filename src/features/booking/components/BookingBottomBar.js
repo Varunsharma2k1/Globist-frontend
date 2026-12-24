@@ -5,7 +5,7 @@ import Button from '../../../components/Button';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS, LAYOUT } from '../../../theme';
 
-export default function BookingBottomBar({ totalPrice, loading, disabled, onConfirm }) {
+export default function BookingBottomBar({ totalPrice, loading, disabled, onConfirm, title = 'Book now' }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();
@@ -18,7 +18,7 @@ export default function BookingBottomBar({ totalPrice, loading, disabled, onConf
           <Text style={styles.priceVal}>₹{totalPrice.toLocaleString()}</Text>
         </View>
         <Button
-          title={loading ? 'Processing…' : 'Book now'}
+          title={loading ? 'Processing…' : title}
           onPress={onConfirm}
           loading={loading}
           style={{ width: 170, opacity: disabled ? 0.5 : 1 }}

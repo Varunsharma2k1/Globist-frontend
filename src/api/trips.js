@@ -49,17 +49,49 @@ export const getTripById = async (tripId) => {
  */
 export const createBooking = async (bookingData) => {
   // The server computes the return date from the trip's length.
-  const response = await client.post('/bookings', {
-    tripId: bookingData.tripId,
-    checkIn: bookingData.startDate,
-    adults: bookingData.travelersCount,
-    occupancy: bookingData.occupancy,
-    paymentMethod: bookingData.paymentMethod,
-    referredBy: bookingData.referredBy,
-    communityPostId: bookingData.communityPostId,
-  });
+  const response = await client.post(
+    '/bookings',
+    {
+      tripId: bookingData.tripId,
+      checkIn: bookingData.startDate,
+      adults: bookingData.travelersCount,
+      occupancy: bookingData.occupancy,
+      paymentMethod: bookingData.paymentMethod,
+      // 'full' | 'minimum' (part now, the balance later). Used when trips are paid online.
+      paymentOption: bookingData.paymentOption,
+      referredBy: bookingData.referredBy,
+      communityPostId: bookingData.communityPostId,
+    },
+    // A retried tap (or a flaky network) returns the same booking instead of a second one.
+    bookingData.idempotencyKey ? { headers: { 'Idempotency-Key': bookingData.idempotencyKey } } : undefined
+  );
   return normalizeBooking(response.data);
 };
+
+/**
+ * What booking would cost and how it can be paid (server: tripPaymentPolicy).
+ * Amounts in paise: { full, minimum, options: ['minimum','full'] | ['full'], balanceDueAt, upfrontPercent }
+ */
+export const quoteTripBooking = async ({ tripId, startDate, travelersCount, occupancy }) =>
+  (
+    await client.post('/bookings/quote', {
+      tripId,
+      checkIn: startDate,
+      adults: travelersCount,
+      occupancy,
+    })
+  ).data;
+
+/**
+ * Pay what's due on a booking: the first payment of a held booking, or
+ * (part of) the balance of a confirmed one. Returns { booking, checkout, summary }.
+ */
+export const payTripBooking = async (bookingId, amountPaise) =>
+  (await client.post(`/bookings/${bookingId}/checkout`, amountPaise ? { amountPaise } : {})).data;
+
+/** What cancelling now refunds: { online, refundPaise, refundPercent, feePaise, refundDays }. */
+export const getTripCancelQuote = async (bookingId) =>
+  (await client.get(`/bookings/${bookingId}/cancel-quote`)).data;
 
 /**
  * Fetches all bookings made by the current authenticated user.
@@ -94,5 +126,13 @@ export const demoCompleteBooking = async (bookingId) =>
   (await client.post(`/bookings/${bookingId}/demo-complete`)).data;
 
 /** Cancel one of my upcoming bookings (server id). Seats go back to the agency. */
-export const cancelMyBooking = async (bookingId) =>
-  normalizeBooking((await client.patch(`/bookings/${bookingId}/cancel`)).data.booking);
+/** `expectRefundPaise` (from getTripCancelQuote): the server refuses if the refund changed meanwhile. */
+export const cancelMyBooking = async (bookingId, expectRefundPaise) =>
+  normalizeBooking(
+    (
+      await client.patch(
+        `/bookings/${bookingId}/cancel`,
+        expectRefundPaise === undefined ? undefined : { expectRefundPaise }
+      )
+    ).data.booking
+  );

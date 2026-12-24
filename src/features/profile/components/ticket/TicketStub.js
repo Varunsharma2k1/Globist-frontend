@@ -35,15 +35,17 @@ export default function TicketStub({ ticket, pal, onPay, onPostTape, onGroup }) 
             </Text>
           </View>
         </View>
-        {ticket.paymentDue && onPay ? (
+        {(ticket.paymentDue || ticket.balanceDue) && onPay ? (
           <Pressable
             onPress={onPay}
             hitSlop={SPACING.sm}
             accessibilityRole="button"
-            accessibilityLabel={`Complete payment for ${ticket.title}`}
+            accessibilityLabel={`${ticket.paymentDue ? 'Complete payment' : 'Pay the balance'} for ${ticket.title}`}
             style={[styles.payBtn, { backgroundColor: t.pill }]}
           >
-            <Text style={[T.link, { color: t.pillWarning }]}>Complete payment</Text>
+            <Text style={[T.link, { color: ticket.paymentDue ? t.pillWarning : t.pillText }]}>
+              {ticket.paymentDue ? 'Complete payment' : 'Pay balance'}
+            </Text>
           </Pressable>
         ) : (
           <Barcode color={pal.text} />

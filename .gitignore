@@ -1,6 +1,8 @@
 # Dependencies
 /node_modules
-package-lock.json
+# package-lock.json is NOT ignored: EAS Build installs from it, so the cloud
+# build gets the exact versions you have locally. Without it EAS picks newer
+# versions and the build fails with "Runtime version mismatch".
 
 # Environment variables — never commit real machine-specific values.
 # .env.example is intentionally NOT ignored — it documents the shape.

@@ -22,6 +22,8 @@ export default function StayPaymentCard({ b, onChange }) {
   const { colors } = useTheme();
   const [busy, setBusy] = useState(null); // 'pay' | 'cancel'
   if (b.status !== 'pending') return null;
+  // A deposit stay pays only part online now; full-online stays pay it all.
+  const dueNow = b.paymentPlan?.dueNowPaise ? b.paymentPlan.dueNowPaise / 100 : b.totalAmount;
 
   const pay = async () => {
     setBusy('pay');
@@ -69,7 +71,7 @@ export default function StayPaymentCard({ b, onChange }) {
         <CreditCard size={20} color={colors.ink} />
         <View style={styles.copy}>
           <Text style={[styles.title, { color: colors.ink }]}>
-            {`Pay ${inr(b.totalAmount)} to confirm`}
+            {`Pay ${inr(dueNow)} to confirm`}
           </Text>
           <Text style={[styles.sub, { color: colors.textMuted }]}>
             {b.holdExpiresAt
@@ -79,7 +81,7 @@ export default function StayPaymentCard({ b, onChange }) {
         </View>
       </View>
       <Button
-        title={`Pay ${inr(b.totalAmount)}`}
+        title={`Pay ${inr(dueNow)}`}
         onPress={pay}
         loading={busy === 'pay'}
         style={{ marginTop: SPACING.sm + 2 }}
