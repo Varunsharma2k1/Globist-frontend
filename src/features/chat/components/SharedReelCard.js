@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { Play, VideoOff } from 'lucide-react-native';
 import Avatar from '../../../components/Avatar';
@@ -24,16 +24,16 @@ const THUMB_HEIGHT = 270; // portrait, like the tape itself
  * Tap → opens the tape. `card` is null when the tape was deleted since it
  * was shared: then a small "Tape unavailable" box shows instead.
  */
-export default function SharedReelCard({ card, onOpen }) {
+export default function SharedReelCard({ card, onOpen, onLongPress }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
 
   if (!card) {
     return (
-      <View style={[styles.card, styles.gone]}>
+      <Pressable onLongPress={onLongPress} delayLongPress={350} style={[styles.card, styles.gone]}>
         <VideoOff size={20} color={colors.textMuted} />
         <Text style={styles.goneText}>Tape unavailable</Text>
-      </View>
+      </Pressable>
     );
   }
 
@@ -47,6 +47,8 @@ export default function SharedReelCard({ card, onOpen }) {
       // completes). Does nothing if it's already prefetched.
       onPressIn={() => prefetchReel(card)}
       onPress={() => onOpen(card)}
+      onLongPress={onLongPress}
+      delayLongPress={350}
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={`Open tape${card.location ? ` from ${card.location}` : ''}`}

@@ -125,7 +125,7 @@ async function shrinkImage({ uri, mimeType }, width) {
   const { ImageManipulator, SaveFormat } = require('expo-image-manipulator');
   const rendered = await ImageManipulator.manipulate(uri).resize({ width }).renderAsync();
   const small = await rendered.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
-  return { uri: small.uri, contentType: 'image/jpeg' };
+  return { uri: small.uri, contentType: 'image/jpeg', width: small.width, height: small.height };
 }
 
 /**
@@ -181,3 +181,34 @@ export const uploadTripPhoto = (asset) => uploadPhoto(asset, '/media/trip-photo-
 
 /** A photo for a community post (up to 4). Returns the URL to send with the post. */
 export const uploadPostPhoto = (asset) => uploadPhoto(asset, '/media/post-photo-upload-url');
+
+const CHAT_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * A photo for a chat: shrunk on the phone (never upscaled), then uploaded
+ * straight to the PRIVATE bucket with a size-locked presigned URL. Returns
+ * { key, width, height } to send with the message; the server hands everyone
+ * in the chat an expiring link (photos are never on the public CDN).
+ */
+export async function uploadChatPhoto(asset) {
+  const file = await shrinkImage(asset, Math.min(PHOTO_WIDTH, asset.width || PHOTO_WIDTH));
+  const { size } = await getInfoAsync(file.uri);
+  if (!AVATAR_TYPES.includes(file.contentType) || !size || size > CHAT_PHOTO_MAX_BYTES) {
+    throw new Error('Pick JPEG or PNG photos under 10 MB.');
+  }
+  const { data: target } = await client.post('/media/chat-photo-upload-url', {
+    contentType: file.contentType,
+    size,
+  });
+  const res = await uploadAsync(absoluteMediaUrl(target.uploadUrl), file.uri, {
+    httpMethod: 'PUT',
+    uploadType: FileSystemUploadType.BINARY_CONTENT,
+    headers: target.headers,
+  });
+  if (res.status < 200 || res.status >= 300) throw new Error(`Upload failed (${res.status})`);
+  return {
+    key: target.key,
+    width: file.width || asset.width || undefined,
+    height: file.height || asset.height || undefined,
+  };
+}

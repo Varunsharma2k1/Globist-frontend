@@ -67,6 +67,9 @@ const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(3
  *   │ [          Send           ]  │
  *   └──────────────────────────────┘
  *
+ * Also used for trips and stays: pass `send(payload)` instead of `reel`
+ * (see useListingShare). Group plan chats are in the grid like any chat.
+ *
  * Tap a face to pick it (blue tick), tap again to unpick. Picks are kept
  * while you search. Send posts the tape into every picked chat at once,
  * closes the sheet, and `onSent(count)` shows the "Sent" toast.
@@ -83,7 +86,7 @@ const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(3
  * (useKeyboardHeight, same maths as the comments sheet) and set the
  * sheet's height and lift exactly.
  */
-export default function ReelShareSheet({ visible, reel, onClose, onSent, onApp }) {
+export default function ReelShareSheet({ visible, reel, send: sendItem, onClose, onSent, onApp }) {
   const { colors } = useTheme();
   const styles = useMemo(() => getStyles(colors), [colors]); // same object each render: cells stay memoised
   const insets = useSafeAreaInsets();
@@ -244,12 +247,14 @@ export default function ReelShareSheet({ visible, reel, onClose, onSent, onApp }
     setSending(true);
     try {
       // Existing chats go by conversation id; people we haven't chatted with yet by user id.
-      const res = await shareReel(reel._id, {
+      const payload = {
         conversationIds: pickedList.filter((t) => t.conversationId).map((t) => t.conversationId),
         userIds: pickedList.filter((t) => !t.conversationId).map((t) => t.userId),
         text: note.trim() || undefined,
         clientId: clientIdRef.current,
-      });
+      };
+      // A trip or a stay brings its own `send`; a tape uses the tape share.
+      const res = sendItem ? await sendItem(payload) : await shareReel(reel._id, payload);
       setSending(false);
       if (res.failed.length) {
         Alert.alert(
@@ -280,7 +285,7 @@ export default function ReelShareSheet({ visible, reel, onClose, onSent, onApp }
 
   const emptyText = query
     ? `No one called “${trimmed}”`
-    : 'No one to send to yet.\nFollow people to share tapes with them.';
+    : 'No one to send to yet.\nFollow people to share with them.';
 
   // The sheet's exact height: 72% of the screen normally; with the keyboard
   // up, all the room between the status bar and the keyboard.
