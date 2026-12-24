@@ -25,9 +25,17 @@ export const getMessages = (conversationId, { before, limit = 30 } = {}) =>
     .get(`/chat/conversations/${conversationId}/messages`, { params: { before, limit } })
     .then((r) => r.data);
 
-export const postMessage = (conversationId, { text, clientId }) =>
+/** Delete a message: scope 'everyone' (your own only) or 'me'. */
+export const deleteMessage = (conversationId, messageId, scope) =>
   client
-    .post(`/chat/conversations/${conversationId}/messages`, { text, clientId })
+    .delete(`/chat/conversations/${conversationId}/messages/${messageId}`, {
+      params: { for: scope },
+    })
+    .then((r) => r.data);
+
+export const postMessage = (conversationId, { text, clientId, image }) =>
+  client
+    .post(`/chat/conversations/${conversationId}/messages`, { text, clientId, image })
     .then((r) => r.data.message);
 
 export const markConversationRead = (conversationId) =>
@@ -48,6 +56,12 @@ export const getShareTargets = (q) =>
  *   clientId        → makes a retry safe (no double posts).
  * Resolves to { sent, failed, shares }.
  */
+/** Sends a trip or a stay into chats: kind 'trip' | 'stay'. → { sent, failed } */
+export const shareItem = (kind, id, { conversationIds, userIds, text, clientId }) =>
+  client
+    .post('/chat/share', { kind, id, conversationIds, userIds, text, clientId })
+    .then((r) => r.data);
+
 export const shareReel = (reelId, { conversationIds, userIds, text, clientId }) =>
   client
     .post(`/reels/${reelId}/share`, { conversationIds, userIds, text, clientId })

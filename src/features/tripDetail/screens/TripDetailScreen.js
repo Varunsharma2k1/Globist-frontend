@@ -19,6 +19,9 @@ import TripBottomBar from '../components/TripBottomBar';
 import TripDepartures from '../components/TripDepartures';
 import TripPolicies from '../components/TripPolicies';
 import TripRail from '../../../components/TripRail';
+import { useListingShare } from '../../../hooks/useListingShare';
+import ReelShareSheet from '../../reels/components/ReelShareSheet';
+import ShareToast from '../../reels/components/ShareToast';
 import * as catalog from '../../../cache/catalog';
 
 /** Trips to suggest at the end: the server's related trips, else same region / landscape. */
@@ -52,6 +55,7 @@ export default function TripDetailScreen({ route, navigation }) {
   const [pickedOccupancy, setPickedOccupancy] = useState(null);
   const { requireAuth } = useRequireAuth(navigation);
   const { saved, canSave, toggle: toggleSave } = useSavedTrip(tripId);
+  const share = useListingShare('trip', item);
 
   if (loading) {
     return (
@@ -111,6 +115,7 @@ export default function TripDetailScreen({ route, navigation }) {
           trip={item}
           onBack={() => navigation.goBack()}
           saved={saved}
+          onShare={item?._id && !['draft', 'paused'].includes(item.status) ? share.open : undefined}
           onToggleSave={
             canSave
               ? () => requireAuth({ name: 'TripDetail', params: route.params }) && toggleSave()
@@ -152,6 +157,16 @@ export default function TripDetailScreen({ route, navigation }) {
         priceNote={occupancy ? OCCUPANCY_LABELS[occupancy] : null}
         onBookPress={handleBook}
       />
+
+      {/* "Send to": chats, group plan chats, people you follow, plus apps. */}
+      <ReelShareSheet
+        visible={share.visible}
+        send={share.send}
+        onClose={share.close}
+        onSent={share.onSent}
+        onApp={share.openApp}
+      />
+      <ShareToast toast={share.toast} />
     </View>
   );
 }

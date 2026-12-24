@@ -10,6 +10,8 @@ import { navigationRef } from './navigationRef';
  *   triptape://plans/<planId>       -> Plan
  *   triptape://regions/<regionKey>  -> RegionHub
  *   triptape://reels/<reelId>       -> ReelViewer (a shared tape)
+ *   triptape://trips/<tripId>       -> TripDetail (a shared trip)
+ *   triptape://stays/<stayId>       -> Stay (a shared stay)
  *   triptape://facts/<factId>       -> FactDetail (a shared "Did you know?")
  *   triptape://happening/<slug>     -> HappeningDetail (a shared "Happening now" item)
  *
@@ -24,6 +26,8 @@ const ROUTES = [
   { re: /^plans\/([a-f0-9]{24})$/, to: (m) => ['Plan', { planId: m[1] }] },
   { re: /^regions\/([a-z0-9-]{1,60})$/, to: (m) => ['RegionHub', { regionKey: m[1] }] },
   { re: /^reels\/([a-f0-9]{24})$/, to: (m) => ['ReelViewer', { reelId: m[1] }] },
+  { re: /^trips\/([a-f0-9]{24})$/, to: (m) => ['TripDetail', { tripId: m[1] }] },
+  { re: /^stays\/([a-f0-9]{24})$/, to: (m) => ['Stay', { stayId: m[1] }] },
   { re: /^facts\/([A-Za-z0-9][A-Za-z0-9_-]{0,99})$/, to: (m) => ['FactDetail', { factId: m[1] }] },
   { re: /^happening\/([a-z0-9-]{1,80})$/, to: (m) => ['HappeningDetail', { slug: m[1] }] },
 ];
