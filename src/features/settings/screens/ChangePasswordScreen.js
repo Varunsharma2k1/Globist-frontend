@@ -105,7 +105,10 @@ export default function ChangePasswordScreen({ navigation }) {
         {!googleOnly ? (
           <Pressable
             onPress={() =>
-              navigation.navigate('ForgotPassword', { email: user?.email || '', fromSettings: true })
+              navigation.navigate('ForgotPassword', {
+                email: user?.email || '',
+                fromSettings: true,
+              })
             }
             hitSlop={8}
             accessibilityRole="link"

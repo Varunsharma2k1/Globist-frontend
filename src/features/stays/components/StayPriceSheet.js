@@ -9,7 +9,6 @@ import { prettyDay } from '../../../api/stays';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 import { inr } from '../utils/stayForm';
 
-
 /**
  * Price breakup for the current pick, from the bottom bar: price per
  * bed/room per night × how many × nights, GST at the host's rate, total.
@@ -59,51 +58,51 @@ function PriceBreakup({
     <BottomSheet visible={visible} onClose={onClose} dragBody>
       <View style={[styles.body, { paddingBottom: insets.bottom + SPACING.md }]}>
         <View style={styles.header}>
-            <Text style={[styles.heading, ink]}>Price breakup</Text>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
-              <X size={20} color={colors.text} />
-            </Pressable>
-          </View>
+          <Text style={[styles.heading, ink]}>Price breakup</Text>
+          <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
+            <X size={20} color={colors.text} />
+          </Pressable>
+        </View>
 
-          <View style={[styles.pick, { backgroundColor: colors.surfaceMuted }]}>
-            <Text style={[styles.pickName, ink]}>{room.name}</Text>
-            <Text style={[styles.small, muted]}>
-              {`${prettyDay(checkIn)} → ${prettyDay(checkOut)} · ${nights_} · ${units_}`}
-            </Text>
-          </View>
-
-          <Row
-            label={`${inr(price.perNight)} × ${units_} × ${nights_}`}
-            value={inr(price.base)}
-            colors={colors}
-          />
-          <Text style={[styles.small, styles.note, muted]}>
-            {`${inr(price.perNight)} per ${unit} per night`}
+        <View style={[styles.pick, { backgroundColor: colors.surfaceMuted }]}>
+          <Text style={[styles.pickName, ink]}>{room.name}</Text>
+          <Text style={[styles.small, muted]}>
+            {`${prettyDay(checkIn)} → ${prettyDay(checkOut)} · ${nights_} · ${units_}`}
           </Text>
-          <Row
-            label={gstPercent ? `GST (${gstPercent}%)` : 'GST'}
-            value={gstPercent ? inr(price.tax) : 'Not charged'}
-            colors={colors}
-          />
-          <View style={[styles.total, { borderTopColor: colors.divider }]}>
-            <Text style={[styles.totalText, ink]}>Total</Text>
-            <Text style={[styles.totalText, ink]}>{inr(price.total)}</Text>
-          </View>
-          <Text style={[styles.small, styles.foot, muted]}>
-            {gstPercent
-              ? `GST is charged by the property at ${gstPercent}%. This is the full amount, no extra fees.`
-              : 'This is the full amount, no extra fees.'}
-          </Text>
+        </View>
 
-          <Button
-            title={`Book for ${inr(price.total)}`}
-            loading={loading}
-            onPress={() => {
-              onClose();
-              // Let the sheet slide away first: iOS drops an alert opened while a modal closes.
-              setTimeout(onBook, SHEET_CLOSE_MS);
-            }}
-          />
+        <Row
+          label={`${inr(price.perNight)} × ${units_} × ${nights_}`}
+          value={inr(price.base)}
+          colors={colors}
+        />
+        <Text style={[styles.small, styles.note, muted]}>
+          {`${inr(price.perNight)} per ${unit} per night`}
+        </Text>
+        <Row
+          label={gstPercent ? `GST (${gstPercent}%)` : 'GST'}
+          value={gstPercent ? inr(price.tax) : 'Not charged'}
+          colors={colors}
+        />
+        <View style={[styles.total, { borderTopColor: colors.divider }]}>
+          <Text style={[styles.totalText, ink]}>Total</Text>
+          <Text style={[styles.totalText, ink]}>{inr(price.total)}</Text>
+        </View>
+        <Text style={[styles.small, styles.foot, muted]}>
+          {gstPercent
+            ? `GST is charged by the property at ${gstPercent}%. This is the full amount, no extra fees.`
+            : 'This is the full amount, no extra fees.'}
+        </Text>
+
+        <Button
+          title={`Book for ${inr(price.total)}`}
+          loading={loading}
+          onPress={() => {
+            onClose();
+            // Let the sheet slide away first: iOS drops an alert opened while a modal closes.
+            setTimeout(onBook, SHEET_CLOSE_MS);
+          }}
+        />
       </View>
     </BottomSheet>
   );

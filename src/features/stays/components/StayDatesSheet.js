@@ -61,71 +61,69 @@ export default function StayDatesSheet({ visible, stayId, checkIn, checkOut, onC
   return (
     <BottomSheet visible={visible} onClose={onClose} maxHeight={0.88}>
       <View style={styles.header}>
-            <Text style={[styles.heading, { color: colors.heading }]}>Your dates</Text>
-            {loading ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
-            <View style={styles.flex} />
-            <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
-              <X size={20} color={colors.text} />
-            </Pressable>
-          </View>
+        <Text style={[styles.heading, { color: colors.heading }]}>Your dates</Text>
+        {loading ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
+        <View style={styles.flex} />
+        <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Close">
+          <X size={20} color={colors.text} />
+        </Pressable>
+      </View>
 
-          <View style={[styles.summary, { borderColor: colors.divider }]}>
-            <Ends label="CHECK-IN" day={draft.checkIn} colors={colors} />
-            <View style={[styles.sep, { backgroundColor: colors.divider }]} />
-            <Ends label="CHECK-OUT" day={draft.checkOut} colors={colors} />
-          </View>
+      <View style={[styles.summary, { borderColor: colors.divider }]}>
+        <Ends label="CHECK-IN" day={draft.checkIn} colors={colors} />
+        <View style={[styles.sep, { backgroundColor: colors.divider }]} />
+        <Ends label="CHECK-OUT" day={draft.checkOut} colors={colors} />
+      </View>
 
-          <View style={[styles.week, { paddingHorizontal: PAD }]}>
-            {WEEK.map((d, i) => (
-              <Text key={i} style={[styles.weekDay, { width: cell, color: colors.textMuted }]}>
-                {d}
-              </Text>
-            ))}
-          </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: SPACING.sm }}>
-            {months.map((m) => (
-              <StayCalendarMonth
-                key={`${m.year}-${m.month}`}
-                month={m}
-                cell={cell}
-                nights={nights}
-                checkIn={draft.checkIn}
-                checkOut={draft.checkOut}
-                window={win}
-                onPick={onPick}
-              />
-            ))}
-          </ScrollView>
+      <View style={[styles.week, { paddingHorizontal: PAD }]}>
+        {WEEK.map((d, i) => (
+          <Text key={i} style={[styles.weekDay, { width: cell, color: colors.textMuted }]}>
+            {d}
+          </Text>
+        ))}
+      </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: SPACING.sm }}>
+        {months.map((m) => (
+          <StayCalendarMonth
+            key={`${m.year}-${m.month}`}
+            month={m}
+            cell={cell}
+            nights={nights}
+            checkIn={draft.checkIn}
+            checkOut={draft.checkOut}
+            window={win}
+            onPick={onPick}
+          />
+        ))}
+      </ScrollView>
 
-          <View
-            style={[
-              styles.footer,
-              { borderTopColor: colors.divider, paddingBottom: SPACING.md + insets.bottom },
-            ]}
-          >
-            <View style={styles.legend}>
-              <Text style={[styles.legendText, styles.struck, { color: colors.textMuted }]}>
-                12
-              </Text>
-              <Text style={[styles.legendText, { color: colors.textMuted }]}>Sold out</Text>
-              <View style={[styles.fewDot, { backgroundColor: colors.accent }]} />
-              <Text style={[styles.legendText, { color: colors.textMuted }]}>Few left</Text>
-            </View>
-            <Text
-              style={[styles.hint, { color: error ? colors.error : colors.text }]}
-              accessibilityLiveRegion="polite"
-            >
-              {hint}
-            </Text>
-            <Button
-              title="Apply dates"
-              // Button has no disabled state: dim it and ignore taps until check-out is picked.
-              style={!draft.checkOut && styles.off}
-              onPress={() =>
-                draft.checkOut && onApply({ checkIn: draft.checkIn, checkOut: draft.checkOut })
-              }
-            />
-          </View>
+      <View
+        style={[
+          styles.footer,
+          { borderTopColor: colors.divider, paddingBottom: SPACING.md + insets.bottom },
+        ]}
+      >
+        <View style={styles.legend}>
+          <Text style={[styles.legendText, styles.struck, { color: colors.textMuted }]}>12</Text>
+          <Text style={[styles.legendText, { color: colors.textMuted }]}>Sold out</Text>
+          <View style={[styles.fewDot, { backgroundColor: colors.accent }]} />
+          <Text style={[styles.legendText, { color: colors.textMuted }]}>Few left</Text>
+        </View>
+        <Text
+          style={[styles.hint, { color: error ? colors.error : colors.text }]}
+          accessibilityLiveRegion="polite"
+        >
+          {hint}
+        </Text>
+        <Button
+          title="Apply dates"
+          // Button has no disabled state: dim it and ignore taps until check-out is picked.
+          style={!draft.checkOut && styles.off}
+          onPress={() =>
+            draft.checkOut && onApply({ checkIn: draft.checkIn, checkOut: draft.checkOut })
+          }
+        />
+      </View>
     </BottomSheet>
   );
 }

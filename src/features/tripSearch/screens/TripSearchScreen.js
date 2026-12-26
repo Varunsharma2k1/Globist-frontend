@@ -137,7 +137,6 @@ export default function TripSearchScreen({ navigation, route }) {
       </View>
 
       <FlatList
-
         // Render ~3 screens of rows, not the default 21: less work per
 
         // scroll frame, which is what keeps Android smooth.
