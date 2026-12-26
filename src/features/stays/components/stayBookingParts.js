@@ -115,4 +115,3 @@ export function getStyles(colors) {
     totalLabel: { ...FONTS.heading, fontSize: 18, lineHeight: 23, color: colors.ink },
   });
 }
-

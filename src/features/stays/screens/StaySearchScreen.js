@@ -49,7 +49,10 @@ export default function StaySearchScreen({ navigation, route }) {
       .catch(() => {}); // chips are optional
   }, []);
 
-  const open = useCallback((stay) => navigation.navigate('Stay', { stayId: stay.id }), [navigation]);
+  const open = useCallback(
+    (stay) => navigation.navigate('Stay', { stayId: stay.id }),
+    [navigation]
+  );
 
   const header = (
     <View>
@@ -135,10 +138,16 @@ export default function StaySearchScreen({ navigation, route }) {
             onEndReached={s.loadMore}
             onEndReachedThreshold={0.6}
             refreshControl={
-              <RefreshControl refreshing={s.refreshing} onRefresh={s.refresh} tintColor={colors.ink} />
+              <RefreshControl
+                refreshing={s.refreshing}
+                onRefresh={s.refresh}
+                tintColor={colors.ink}
+              />
             }
             ListFooterComponent={
-              s.loadingMore ? <ActivityIndicator style={styles.more} color={colors.textMuted} /> : null
+              s.loadingMore ? (
+                <ActivityIndicator style={styles.more} color={colors.textMuted} />
+              ) : null
             }
             ListEmptyComponent={
               <EmptyNote
