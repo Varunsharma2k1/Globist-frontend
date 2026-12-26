@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '../../../components/Button';
 import Skeleton from '../../../components/Skeleton';
 import { useTheme } from '../../../hooks/useTheme';
+import { appLink } from '../../../config';
 import { FONTS } from '../../../theme';
 import { PAD, T } from '../../home/components/sections/layout';
 import { itemImageFor } from '../../regionHub/utils/hubImages';
@@ -64,7 +65,7 @@ export default function HappeningDetailScreen({ navigation, route }) {
   const share = () => {
     const lines = [`${top.title}${where ? ` · ${where}` : ''}`];
     if (item?.meta) lines.push(item.meta);
-    lines.push(`triptape://happening/${slug}`);
+    lines.push(appLink(`happening/${slug}`));
     Share.share({ message: lines.join('\n') }).catch(() => {});
   };
 

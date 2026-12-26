@@ -15,6 +15,9 @@ import { navigationRef } from './navigationRef';
  *   triptape://facts/<factId>       -> FactDetail (a shared "Did you know?")
  *   triptape://happening/<slug>     -> HappeningDetail (a shared "Happening now" item)
  *
+ * The TripTape Test app answers to triptape-staging:// instead (see
+ * app.config.js); links are built with appLink() from src/config.
+ *
  * Handled here instead of React Navigation's `linking` because the app shows
  * a splash-only navigator first: a link that arrives at launch is queued and
  * opened once the main screens exist. Inputs are pattern-checked; anything
@@ -33,9 +36,10 @@ const ROUTES = [
 ];
 
 export function parseLink(url) {
-  const match = /^(?:triptape|com\.triptape\.app):\/\/+(.+?)\/?(?:[?#].*)?$/.exec(
-    String(url || '')
-  );
+  const match =
+    /^(?:triptape(?:-staging)?|com\.triptape\.app(?:\.staging)?):\/\/+(.+?)\/?(?:[?#].*)?$/.exec(
+      String(url || '')
+    );
   if (!match) return null;
   for (const r of ROUTES) {
     const m = r.re.exec(match[1]);

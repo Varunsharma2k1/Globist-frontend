@@ -143,7 +143,7 @@ All environment variables are documented in [`.env.example`](./.env.example) and
 | `EXPO_PUBLIC_API_PORT`             | No                 | `5001`                                  | Local backend port (used only when `EXPO_PUBLIC_API_URL` is unset)           |
 | `EXPO_PUBLIC_API_PATH`             | No                 | `/api`                                  | Local backend path (same)                                                    |
 | `EXPO_PUBLIC_API_TIMEOUT_MS`       | No                 | `10000`                                 | HTTP request timeout                                                         |
-| `EXPO_PUBLIC_APP_ENV`              | No                 | Inferred from `__DEV__`                 | `'development'` \| `'production'`                                            |
+| `EXPO_PUBLIC_APP_ENV`              | No                 | Inferred from `__DEV__`                 | `'development'` \| `'staging'` \| `'production'`                             |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | For Google sign-in | empty                                   | Google OAuth web client ID                                                   |
 
 Expo loads `.env`, `.env.local`, `.env.development` and `.env.production` and inlines any `EXPO_PUBLIC_*` variable at bundle time. Put your own values in `.env.local` (git-ignored). `EXPO_PUBLIC_*` values end up inside the app, so never put secrets in them.
@@ -235,10 +235,24 @@ ESLint enforces (see `.eslintrc.js`):
 | -------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [CI/CD](.github/workflows/ci-cd.yml)                     | Every push and PR                 | Lint, `format:check`, `expo-doctor`, and an Android + iOS bundle. Run `npm run format` before pushing.      |
 |                                                          | Push to `main`, checks pass       | Publishes the JS over the air (EAS Update) to production builds with the same native code.                  |
+|                                                          | Push to `staging`, checks pass    | The same, to TripTape Test builds (EAS Update branch `preview`).                                            |
 | [Release build](.github/workflows/release.yml)           | By hand (Actions tab)             | Store build on EAS, optionally sent to Play internal testing / TestFlight. Needed when native code changes. |
 | [Expo Go preview](.github/workflows/expo-go-preview.yml) | Push to `claude/**`, `preview/**` | Opens the branch on a phone in Expo Go.                                                                     |
 
 One-time setup (secrets, expo.dev environment variables, signing) is listed at the top of each workflow file.
+
+### Two apps: TripTape and TripTape Test
+
+|                    | TripTape (real)             | TripTape Test                                          |
+| ------------------ | --------------------------- | ------------------------------------------------------ |
+| Branch             | `main`                      | `staging`                                              |
+| Server             | `triptape-api` (production) | `triptape-api-staging` (test data, Razorpay test keys) |
+| App ID             | `com.triptape.app`          | `com.triptape.app.staging`                             |
+| Links              | `triptape://…`              | `triptape-staging://…`                                 |
+| expo.dev variables | `production`                | `preview`                                              |
+| New build          | Release build workflow      | `eas build --profile preview --platform android`       |
+
+Both install side by side on one phone; the Test app shows a small "TEST" label on every screen. Work flows feature branch → PR into `staging` → test in TripTape Test → merge `staging` into `main`. The switch is `APP_VARIANT=staging` (set by eas.json's `preview` profile; see app.config.js).
 
 ---
 

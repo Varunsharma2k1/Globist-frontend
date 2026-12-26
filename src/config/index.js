@@ -12,8 +12,15 @@ export const CONFIG = {
   API_BASE_URL: ENV.API_BASE_URL,
   API_TIMEOUT: ENV.API_TIMEOUT,
   APP_NAME: 'TripTape',
-  APP_ENV: ENV.APP_ENV, // 'development' | 'production'
+  APP_ENV: ENV.APP_ENV, // 'development' | 'staging' (the TripTape Test app) | 'production'
 };
+
+/**
+ * A link that opens this app: appLink('regions/goa') -> 'triptape://regions/goa'.
+ * In the TripTape Test app it's 'triptape-staging://…', so links shared from
+ * it open the Test app too.
+ */
+export const appLink = (path = '') => `${ENV.APP_SCHEME}://${path}`;
 
 /**
  * Centralized AsyncStorage Keys

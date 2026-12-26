@@ -4,23 +4,31 @@
 #   dependency check, and a full Android + iOS bundle, which catches broken
 #   imports and syntax errors that lint can miss.
 #
-# CD ("deploy"): on `main` only, and only after the checks pass. Publishes the
-#   JS as an EAS Update (over the air) to the `production` branch. Phones with
-#   a production build of the same native code download it in the background
-#   and use it from their next launch. If the push changed native code (a new
-#   native package, a plugin, app.json native settings), no installed build
-#   matches the update yet: run the "Release build" workflow for a new store
-#   build. See runtimeVersion in app.config.js.
+# CD ("deploy"): only after the checks pass, on two branches:
+#   main     -> the real app ("TripTape"): EAS Update branch `production`.
+#   staging  -> the test app ("TripTape Test", talks to the staging server):
+#               EAS Update branch `preview`.
+#   Publishes the JS as an EAS Update (over the air). Phones with a build of
+#   that app with the same native code download it in the background and use
+#   it from their next launch. If the push changed native code (a new native
+#   package, a plugin, app.json native settings), no installed build matches
+#   the update yet: make a new build first (real app: the "Release build"
+#   workflow; Test app: `eas build --profile preview`). See runtimeVersion in
+#   app.config.js.
 #
 # One-time setup:
 #   - GitHub secret EXPO_TOKEN (already used by expo-go-preview.yml).
-#   - On expo.dev, project TripTape > Environment variables, environment
-#     "production", visibility "Plain text":
-#       EXPO_PUBLIC_API_URL               https://triptape-api.onrender.com/api
-#       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID  the web OAuth client ID
-#       EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID  the iOS OAuth client ID
-#     Store builds (eas.json "environment": "production") and these updates
-#     both read them from there, so the two always match.
+#   - On expo.dev, project TripTape > Environment variables, visibility
+#     "Plain text", in BOTH environments with their own values:
+#                                         "production"        "preview" (Test app)
+#       EXPO_PUBLIC_API_URL               the production API  the staging API
+#                                         https://triptape-api.onrender.com/api
+#                                                             https://triptape-api-staging.onrender.com/api
+#       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID  the web OAuth client ID (same in both)
+#       EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID  the iOS OAuth client ID for that app's
+#                                         bundle ID (com.triptape.app / com.triptape.app.staging)
+#     Builds (eas.json "environment") and these updates both read them from
+#     there, so the two always match.
 name: CI/CD
 
 on:
@@ -67,13 +75,21 @@ jobs:
       - run: npx expo export --platform android --platform ios --output-dir dist
 
   deploy:
-    name: Publish update to production
+    name: Publish update to ${{ github.ref == 'refs/heads/main' && 'production' || 'the Test app' }}
     needs: checks
     if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging') &&
       github.repository_owner == 'Varunsharma2k1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # main -> expo.dev environment and update branch "production".
+      # staging -> "preview", the TripTape Test app's.
+      EAS_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      # Makes app.config.js describe the Test app, so the update's runtime
+      # version matches Test app builds (eas.json sets the same for builds).
+      APP_VARIANT: ${{ github.ref == 'refs/heads/staging' && 'staging' || '' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -110,21 +126,21 @@ jobs:
 
       # The app refuses to start without an API URL, so never ship an update
       # that lacks one.
-      - name: Check production settings
+      - name: Check ${{ env.EAS_ENV }} settings
         run: |
-          eas env:pull --environment production --path "$RUNNER_TEMP/production.env" --non-interactive
-          if ! grep -qE '^EXPO_PUBLIC_API_URL="?[^"[:space:]]' "$RUNNER_TEMP/production.env"; then
-            echo "::error::Set EXPO_PUBLIC_API_URL for the production environment on expo.dev (see the top of this file)."
+          eas env:pull --environment "$EAS_ENV" --path "$RUNNER_TEMP/app.env" --non-interactive
+          if ! grep -qE '^EXPO_PUBLIC_API_URL="?[^"[:space:]]' "$RUNNER_TEMP/app.env"; then
+            echo "::error::Set EXPO_PUBLIC_API_URL for the $EAS_ENV environment on expo.dev (see the top of this file)."
             exit 1
           fi
-          if ! grep -qE '^EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="?[^"[:space:]]' "$RUNNER_TEMP/production.env"; then
-            echo "::warning::EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is not set for production: Google sign-in will be off in this update."
+          if ! grep -qE '^EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="?[^"[:space:]]' "$RUNNER_TEMP/app.env"; then
+            echo "::warning::EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is not set for $EAS_ENV: Google sign-in will be off in this update."
           fi
-          rm "$RUNNER_TEMP/production.env"
+          rm "$RUNNER_TEMP/app.env"
 
       - name: Publish update
         run: |
-          eas update --branch production --environment production \
+          eas update --branch "$EAS_ENV" --environment "$EAS_ENV" \
             --message "$(git log -1 --pretty=%s)" \
             --non-interactive --json > update.json
           cat update.json
@@ -134,11 +150,16 @@ jobs:
           GROUP=$(node -e "console.log(require('./update.json')[0].group)")
           RUNTIME=$(node -e "console.log(require('./update.json')[0].runtimeVersion)")
           PROJECT=$(node -e "console.log(require('./app.json').expo.extra.eas.projectId)")
+          if [ "$EAS_ENV" = production ]; then
+            APP="production builds"; NEW_BUILD="run the Release build workflow"
+          else
+            APP="TripTape Test builds"; NEW_BUILD="build the Test app again: eas build --profile preview"
+          fi
           {
-            echo "### Published to production"
+            echo "### Published to ${EAS_ENV}"
             echo ""
             echo "Update: https://expo.dev/projects/${PROJECT}/updates/${GROUP}"
             echo ""
-            echo "Runtime version \`${RUNTIME}\`. Only production builds with this runtime version get it."
-            echo "If no build has it yet (native code changed), run the Release build workflow."
+            echo "Runtime version \`${RUNTIME}\`. Only ${APP} with this runtime version get it."
+            echo "If no build has it yet (native code changed), ${NEW_BUILD}."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -12,6 +12,32 @@
 const GOOGLE_PLUGIN = '@react-native-google-signin/google-signin';
 
 /**
+ * Two apps from one codebase:
+ *   "TripTape"       com.triptape.app          the real app, production server
+ *   "TripTape Test"  com.triptape.app.staging  the test app, staging server
+ *
+ * eas.json's `preview` profile sets APP_VARIANT=staging (and ci-cd.yml does
+ * the same for over-the-air updates from the `staging` branch). Its own app
+ * ID lets both apps sit on one phone. Its own link scheme
+ * (triptape-staging://) means links from the staging server open the Test
+ * app, never the real one; the server picks the scheme the same way
+ * (APP_ENV=staging). src/config/env.js reads extra.appVariant to know it's
+ * the Test app, which shows a small "TEST" label on every screen.
+ */
+const TEST_APP_ID = 'com.triptape.app.staging';
+
+function variantConfig(config) {
+  if (process.env.APP_VARIANT !== 'staging') return {};
+  return {
+    name: 'TripTape Test',
+    scheme: ['triptape-staging', TEST_APP_ID],
+    ios: { ...config.ios, bundleIdentifier: TEST_APP_ID },
+    android: { ...config.android, package: TEST_APP_ID },
+    extra: { ...config.extra, appVariant: 'staging' },
+  };
+}
+
+/**
  * "1234-abcd.apps.googleusercontent.com" -> "com.googleusercontent.apps.1234-abcd".
  * Accepts the ID with the suffix once, repeated or missing, or already in
  * scheme form; must match how src/config/env.js reads it.
@@ -59,7 +85,8 @@ function expoGoPreviewConfig(config) {
   };
 }
 
-module.exports = ({ config }) => {
+module.exports = ({ config: baseConfig }) => {
+  const config = { ...baseConfig, ...variantConfig(baseConfig) };
   const iosUrlScheme = googleIosUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
   const plugins = (config.plugins || []).map((p) => {
     const name = Array.isArray(p) ? p[0] : p;
