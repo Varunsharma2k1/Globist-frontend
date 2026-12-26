@@ -43,7 +43,9 @@ export default function TicketTop({ ticket, pal, onRate }) {
                 ? `UPCOMING · WITH ${ticket.ownerName.toUpperCase()}`
                 : ticket.paymentDue
                   ? 'UPCOMING · PAYMENT DUE'
-                  : 'UPCOMING · PAID'}
+                  : ticket.balanceDue
+                    ? 'UPCOMING · BALANCE DUE'
+                    : 'UPCOMING · PAID'}
             </Text>
           </View>
         ) : onRate || ticket.rating ? (

@@ -13,6 +13,7 @@ import WalletRedeemCard from '../components/WalletRedeemCard';
 import PriceBreakdownCard from '../components/PriceBreakdownCard';
 import BookingBottomBar from '../components/BookingBottomBar';
 import BookingConfirmedView from '../components/BookingConfirmedView';
+import PaymentOptionPicker from '../components/PaymentOptionPicker';
 import TripOccupancyPicker from '../../tripDetail/components/TripOccupancyPicker';
 import { OCCUPANCY_LABELS } from '../../../data/occupancy';
 import { formatDay, formatDaysNights } from '../utils/departures';
@@ -22,7 +23,9 @@ import { formatDay, formatDaysNights } from '../utils/departures';
  *
  * Checkout interface for reserving travel packages: pick one of the
  * agency's fixed departures on a calendar, travellers and room sharing,
- * then "Book now" (payment is simulated for now). Form state, pricing,
+ * then "Book now". When trips are paid online (a server setting), the
+ * traveller picks full or part payment and pays in Razorpay Checkout;
+ * otherwise payment is simulated. Form state, pricing,
  * and submission live in useBookingForm; each visual section is its own
  * component (see ../components) — this file is just the layout + the
  * confirmed/unconfirmed branch.
@@ -115,12 +118,20 @@ export default function BookingScreen({ route, navigation }) {
           />
         </View>
 
-        <WalletRedeemCard
-          balance={form.walletBalance}
-          enabled={form.useWallet}
-          onToggle={form.setUseWallet}
-          applied={form.walletUsed}
-        />
+        {form.payOnline ? (
+          <PaymentOptionPicker
+            terms={form.terms}
+            value={form.payOption}
+            onChange={form.setPayOption}
+          />
+        ) : (
+          <WalletRedeemCard
+            balance={form.walletBalance}
+            enabled={form.useWallet}
+            onToggle={form.setUseWallet}
+            applied={form.walletUsed}
+          />
+        )}
 
         <PriceBreakdownCard
           travelers={form.travelers}
@@ -133,7 +144,8 @@ export default function BookingScreen({ route, navigation }) {
           gstPercent={form.gstPercent}
           totalPrice={form.totalPrice}
           walletUsed={form.walletUsed}
-          amountToPay={form.amountToPay}
+          // Paid online: the server's full price here; the bar below shows what's paid now.
+          amountToPay={form.payOnline && form.terms ? form.terms.full / 100 : form.amountToPay}
         />
       </ScrollView>
 
@@ -142,6 +154,7 @@ export default function BookingScreen({ route, navigation }) {
         loading={form.loading}
         disabled={!form.date}
         onConfirm={form.handleConfirmBooking}
+        title={form.held ? 'Pay' : form.payOnline ? 'Book & pay' : 'Book now'}
       />
     </View>
   );

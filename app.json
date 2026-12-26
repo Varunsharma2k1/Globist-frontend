@@ -8,7 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.triptape.app"
+      "bundleIdentifier": "com.triptape.app",
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": ["tez", "phonepe", "paytmmp"]
+      }
     },
     "android": {
       "package": "com.triptape.app",
@@ -32,6 +35,7 @@
       "@react-native-google-signin/google-signin",
       "expo-secure-store",
       "./plugins/withLargeHeap",
+      "./plugins/withLeanAndroidBuild",
       [
         "expo-navigation-bar",
         {
@@ -44,6 +48,11 @@
     "icon": "./assets/images/icon.png",
     "web": {
       "favicon": "./assets/images/favicon.png"
+    },
+    "extra": {
+      "expo-navigation-bar": {
+        "hidden": false
+      }
     }
   }
 }
