@@ -186,6 +186,19 @@ export function ChatProvider({ children }) {
           setTyping((t) => ({ ...t, [conversation._id]: false }));
         }
       });
+      // Deleted for everyone (any phone in the chat) or for me (my other devices).
+      socket.on('message:deleted', (evt) => {
+        if (evt.lastMessageText) {
+          setConversations((prev) =>
+            prev.map((c) =>
+              String(c._id) === evt.conversationId && c.lastMessage
+                ? { ...c, lastMessage: { ...c.lastMessage, text: evt.lastMessageText } }
+                : c
+            )
+          );
+        }
+        emit({ type: 'deleted', ...evt });
+      });
       socket.on('conversation:read', (evt) => {
         if (evt.userId === userId) {
           setConversations((prev) =>
@@ -279,19 +292,28 @@ export function ChatProvider({ children }) {
     return () => sub.remove();
   }, []);
 
-  const sendMessage = useCallback(async (conversationId, text, clientId = newClientId()) => {
-    const socket = socketRef.current;
-    let message;
-    try {
-      ({ message } = await emitWithAck(socket, 'message:send', { conversationId, text, clientId }));
-    } catch (e) {
-      if (e.message !== 'offline' && e.message !== 'timeout') throw e;
-      // Socket unavailable: same clientId over REST, so no duplicate if the
-      // socket attempt actually landed.
-      message = await postMessage(conversationId, { text, clientId });
-    }
-    return message;
-  }, []);
+  // `extra`: { image: { key, width, height } } for a photo (text = its caption).
+  const sendMessage = useCallback(
+    async (conversationId, text, clientId = newClientId(), extra = {}) => {
+      const socket = socketRef.current;
+      let message;
+      try {
+        ({ message } = await emitWithAck(socket, 'message:send', {
+          conversationId,
+          text,
+          clientId,
+          ...extra,
+        }));
+      } catch (e) {
+        if (e.message !== 'offline' && e.message !== 'timeout') throw e;
+        // Socket unavailable: same clientId over REST, so no duplicate if the
+        // socket attempt actually landed.
+        message = await postMessage(conversationId, { text, clientId, ...extra });
+      }
+      return message;
+    },
+    []
+  );
 
   const markRead = useCallback(async (conversationId) => {
     setConversations((prev) =>

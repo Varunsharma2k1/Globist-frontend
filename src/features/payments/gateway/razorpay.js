@@ -43,7 +43,9 @@ export const buildOptions = (checkout) => ({
 /** True when this build has the SDK's native module (new architecture, or the old bridge). */
 function hasNativeCheckout() {
   try {
-    return Boolean(TurboModuleRegistry.get('RNRazorpayCheckout') || NativeModules.RNRazorpayCheckout);
+    return Boolean(
+      TurboModuleRegistry.get('RNRazorpayCheckout') || NativeModules.RNRazorpayCheckout
+    );
   } catch {
     return false;
   }
@@ -73,7 +75,11 @@ export async function openRazorpay(options) {
   if (!sdk) throw fail(UNAVAILABLE, 'Online payment needs the latest version of the app.');
   try {
     const r = await sdk.open(options);
-    return { paymentId: r.razorpay_payment_id, orderId: r.razorpay_order_id, signature: r.razorpay_signature };
+    return {
+      paymentId: r.razorpay_payment_id,
+      orderId: r.razorpay_order_id,
+      signature: r.razorpay_signature,
+    };
   } catch (e) {
     const closed = e?.code === SHEET_CLOSED || /cancel/i.test(String(e?.description || ''));
     if (closed) throw fail(CANCELLED, 'Payment cancelled');

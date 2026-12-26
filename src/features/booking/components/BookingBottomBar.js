@@ -5,7 +5,13 @@ import Button from '../../../components/Button';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS, LAYOUT } from '../../../theme';
 
-export default function BookingBottomBar({ totalPrice, loading, disabled, onConfirm, title = 'Book now' }) {
+export default function BookingBottomBar({
+  totalPrice,
+  loading,
+  disabled,
+  onConfirm,
+  title = 'Book now',
+}) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const insets = useSafeAreaInsets();

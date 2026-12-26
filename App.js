@@ -24,6 +24,7 @@ import RatingGate from './src/features/ratings/components/RatingGate';
 import UploadProgressBanner from './src/features/postReel/components/UploadProgressBanner';
 import { PortalHost } from './src/components/Portal';
 import { ConfirmDialogHost } from './src/components/ConfirmDialog';
+import EnvironmentBadge from './src/components/EnvironmentBadge';
 import { useAndroidNavBar } from './src/hooks/useAndroidNavBar';
 import { useRootBackground } from './src/hooks/useRootBackground';
 import { prepareHome } from './src/launch/prepareHome';
@@ -72,6 +73,8 @@ function AppContent() {
         <PortalHost />
         {/* "Are you sure?" dialogs in the app's own look (components/ConfirmDialog). */}
         <ConfirmDialogHost />
+        {/* "TEST" label in the TripTape Test app only (components/EnvironmentBadge). */}
+        <EnvironmentBadge />
         {/* Posting a tape? Its upload progress, on top of every screen. */}
         <UploadProgressBanner />
       </NavigationContainer>

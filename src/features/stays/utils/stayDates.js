@@ -12,7 +12,8 @@ const utc = (iso) => {
 };
 
 /** Nights between two YYYY-MM-DD days (check-out minus check-in). */
-export const nightsBetween = (checkIn, checkOut) => Math.round((utc(checkOut) - utc(checkIn)) / DAY);
+export const nightsBetween = (checkIn, checkOut) =>
+  Math.round((utc(checkOut) - utc(checkIn)) / DAY);
 
 /** The calendar's months, from this month to the one `days` ahead: [{ year, month }] (month 0-11). */
 export function monthsAhead(days = CALENDAR_DAYS) {

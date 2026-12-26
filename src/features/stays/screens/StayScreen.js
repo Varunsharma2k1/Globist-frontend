@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, Alert, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BedDouble, ChevronRight } from 'lucide-react-native';
+import { BedDouble, ChevronRight, Send } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import Skeleton from '../../../components/Skeleton';
 import PressableScale from '../../../components/PressableScale';
@@ -20,6 +20,9 @@ import { showBookOutcome } from '../utils/bookOutcome';
 import { useStay } from '../hooks/useStay';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 import { cap, inr } from '../utils/stayForm';
+import { useListingShare } from '../../../hooks/useListingShare';
+import ReelShareSheet from '../../reels/components/ReelShareSheet';
+import ShareToast from '../../reels/components/ShareToast';
 
 /**
  * A hostel / stay: photos, about, amenities, rules; pick dates, a room type
@@ -34,6 +37,7 @@ export default function StayScreen({ navigation, route }) {
   const { requireAuth } = useRequireAuth(navigation);
   const s = useStay(stayId);
   const stay = s.stay;
+  const share = useListingShare('stay', stay);
 
   const onBook = () => {
     if (!s.room || !requireAuth({ name: 'Stay', params: { stayId } })) return;
@@ -73,7 +77,23 @@ export default function StayScreen({ navigation, route }) {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Header title={stay?.name || ''} onBack={navigation.goBack} />
+      <Header
+        title={stay?.name || ''}
+        onBack={navigation.goBack}
+        rightElement={
+          stay?._id ? (
+            <PressableScale
+              onPress={share.open}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Share stay"
+              style={styles.shareBtn}
+            >
+              <Send size={20} color={colors.ink} />
+            </PressableScale>
+          ) : null
+        }
+      />
       {!stay ? (
         <View style={styles.pad}>
           <Skeleton width="100%" height={220} />
@@ -203,6 +223,16 @@ export default function StayScreen({ navigation, route }) {
           />
         </>
       )}
+
+      {/* "Send to": chats, group plan chats, people you follow, plus apps. */}
+      <ReelShareSheet
+        visible={share.visible}
+        send={share.send}
+        onClose={share.close}
+        onSent={share.onSent}
+        onApp={share.openApp}
+      />
+      <ShareToast toast={share.toast} />
     </View>
   );
 }
@@ -211,6 +241,7 @@ const PAD = SPACING.md + 4;
 const PHOTO_H = 260;
 
 const styles = StyleSheet.create({
+  shareBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   hostRow: {
     flexDirection: 'row',
     alignItems: 'center',

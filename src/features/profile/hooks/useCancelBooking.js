@@ -28,7 +28,8 @@ export function useCancelBooking() {
     setBusy(b.ledgerId || b.serverId);
     try {
       // With the quoted refund: the server refuses if it changed since (it says so).
-      if (b.serverId) await cancelMyBooking(b.serverId, quote?.online ? quote.refundPaise : undefined);
+      if (b.serverId)
+        await cancelMyBooking(b.serverId, quote?.online ? quote.refundPaise : undefined);
       if (b.ledgerId) cancelTrip(b.ledgerId);
       else setCancelledIds((s) => new Set(s).add(b.serverId));
       Alert.alert(

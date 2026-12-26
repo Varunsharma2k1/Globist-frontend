@@ -11,10 +11,18 @@ async function payOnTicket(t) {
   try {
     const { checkout } = await payTripBooking(t.serverId);
     const out = await runCheckout(checkout, { bookingId: t.serverId, kind: 'trip' });
-    if (out.confirming) Alert.alert('Payment received', 'We’re confirming it with the bank. Your ticket updates in a minute.');
-    else if (!out.paid && out.reason !== 'cancelled') Alert.alert('Payment didn’t go through', out.message || 'Try again.');
+    if (out.confirming)
+      Alert.alert(
+        'Payment received',
+        'We’re confirming it with the bank. Your ticket updates in a minute.'
+      );
+    else if (!out.paid && out.reason !== 'cancelled')
+      Alert.alert('Payment didn’t go through', out.message || 'Try again.');
   } catch (e) {
-    Alert.alert('Can’t pay for this booking', e?.response?.data?.message || 'Check your connection.');
+    Alert.alert(
+      'Can’t pay for this booking',
+      e?.response?.data?.message || 'Check your connection.'
+    );
   }
 }
 

@@ -16,9 +16,7 @@ export default function PaymentOptionPicker({ terms, value, onChange }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   if (!terms) return null;
-  const options = [
-    { key: 'full', title: 'Pay in full', sub: `${inr(terms.full)} now` },
-  ];
+  const options = [{ key: 'full', title: 'Pay in full', sub: `${inr(terms.full)} now` }];
   if (terms.options?.includes('minimum')) {
     options.push({
       key: 'minimum',
@@ -41,7 +39,9 @@ export default function PaymentOptionPicker({ terms, value, onChange }) {
             accessibilityLabel={`${o.title}, ${o.sub}`}
             style={[styles.row, on && styles.rowOn]}
           >
-            <View style={[styles.dot, on && styles.dotOn]}>{on ? <View style={styles.dotInner} /> : null}</View>
+            <View style={[styles.dot, on && styles.dotOn]}>
+              {on ? <View style={styles.dotInner} /> : null}
+            </View>
             <View style={styles.copy}>
               <Text style={styles.title}>{o.title}</Text>
               <Text style={styles.sub}>{o.sub}</Text>
@@ -59,7 +59,13 @@ export default function PaymentOptionPicker({ terms, value, onChange }) {
 function getStyles(colors) {
   return StyleSheet.create({
     wrap: { marginBottom: SPACING.md },
-    heading: { ...FONTS.bold, fontSize: 14, lineHeight: 19, color: colors.ink, marginBottom: SPACING.xs },
+    heading: {
+      ...FONTS.bold,
+      fontSize: 14,
+      lineHeight: 19,
+      color: colors.ink,
+      marginBottom: SPACING.xs,
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -85,6 +91,12 @@ function getStyles(colors) {
     copy: { flex: 1 },
     title: { ...FONTS.semibold, fontSize: 14, lineHeight: 19, color: colors.ink },
     sub: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: 2 },
-    note: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted, marginTop: SPACING.xs },
+    note: {
+      ...FONTS.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.textMuted,
+      marginTop: SPACING.xs,
+    },
   });
 }

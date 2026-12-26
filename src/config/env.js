@@ -28,7 +28,8 @@ import Constants from 'expo-constants';
  * @property {string} API_BASE_URL   Base URL for all backend HTTP requests.
  * @property {'env'|'metro'} API_BASE_URL_SOURCE  Where API_BASE_URL came from.
  * @property {number} API_TIMEOUT    Request timeout in milliseconds.
- * @property {string} APP_ENV        'development' | 'production'.
+ * @property {string} APP_ENV        'development' | 'staging' | 'production'.
+ * @property {string} APP_SCHEME     Link scheme: 'triptape', or 'triptape-staging' in the Test app.
  * @property {string} GOOGLE_WEB_CLIENT_ID  Web OAuth client ID for Google sign-in.
  * @property {string} GOOGLE_IOS_CLIENT_ID  iOS OAuth client ID (iPhone sign-in only).
  * @property {string} PLATFORM       'ios' | 'android' | 'web'.
@@ -126,9 +127,26 @@ function resolveApiBaseUrl() {
  * failure later.
  * @returns {Env}
  */
+/**
+ * Which copy of the app this is. The TripTape Test app is always 'staging'
+ * (app.config.js sets extra.appVariant when APP_VARIANT=staging), whatever a
+ * .env file says. Otherwise EXPO_PUBLIC_APP_ENV if set, else 'development'
+ * while running from Metro and 'production' in a release build.
+ */
+function resolveAppEnv() {
+  if (Constants.expoConfig?.extra?.appVariant === 'staging') return 'staging';
+  return process.env.EXPO_PUBLIC_APP_ENV || (__DEV__ ? 'development' : 'production');
+}
+
+/** The app's own link scheme (the first `scheme` in app.config.js). */
+function resolveAppScheme() {
+  const scheme = Constants.expoConfig?.scheme;
+  return (Array.isArray(scheme) ? scheme[0] : scheme) || 'triptape';
+}
+
 function buildEnv() {
   const api = resolveApiBaseUrl();
-  const appEnv = process.env.EXPO_PUBLIC_APP_ENV || (__DEV__ ? 'development' : 'production');
+  const appEnv = resolveAppEnv();
 
   if (__DEV__) {
     // eslint-disable-next-line no-console
@@ -146,6 +164,7 @@ function buildEnv() {
       DEFAULTS.API_TIMEOUT_MS
     ),
     APP_ENV: appEnv,
+    APP_SCHEME: resolveAppScheme(),
     // Web OAuth client ID from Google Cloud; the server checks tokens against it.
     GOOGLE_WEB_CLIENT_ID: normalizeGoogleClientId(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
     // iOS OAuth client ID: the iPhone sign-in sheet runs as this app. Tokens

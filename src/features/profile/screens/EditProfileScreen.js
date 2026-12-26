@@ -11,6 +11,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, LAYOUT, FONTS } from '../../../theme';
 import BioEditor from '../components/BioEditor';
+import UsernameSuggestions from '../components/UsernameSuggestions';
 import { useUsernameCheck } from '../hooks/useUsernameCheck';
 
 /** Name, username, bio and home city — saved to MongoDB (PUT /users/profile). Only the name is required. */
@@ -97,6 +98,9 @@ export default function EditProfileScreen({ navigation }) {
               ? `triptape.app/@${username}`
               : '3–30 letters, numbers, "." or "_"'}
         </Text>
+        {check.status === 'bad' ? (
+          <UsernameSuggestions suggestions={check.suggestions} onPick={setUsername} />
+        ) : null}
         <BioEditor value={bio} onChange={setBio} />
         <Input
           label={

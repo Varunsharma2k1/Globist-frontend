@@ -18,6 +18,6 @@ export const getPaymentConfig = async () => (await client.get('/payments/config'
 export const verifyPayment = async ({ orderId, paymentId, signature }) =>
   (await client.post('/payments/verify', { orderId, paymentId, signature })).data;
 
-/** Dev only (server has no Razorpay keys): stands in for a successful payment. */
+/** Server has no Razorpay keys (your computer, or staging): stands in for a successful payment. Refused by the real production server. */
 export const mockConfirmPayment = async ({ paymentId, bookingId, kind }) =>
   (await client.post('/payments/mock/confirm', { paymentId, bookingId, kind })).data;

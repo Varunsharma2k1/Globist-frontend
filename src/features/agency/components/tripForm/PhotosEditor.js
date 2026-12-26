@@ -40,10 +40,7 @@ export default function PhotosEditor({ photos, onChange, onBusy, hint }) {
     if (room <= 0) return;
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert(
-        'Allow photo access',
-        'TripTape needs access to your photos to add pictures.'
-      );
+      Alert.alert('Allow photo access', 'TripTape needs access to your photos to add pictures.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({

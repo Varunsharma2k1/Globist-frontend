@@ -52,9 +52,6 @@
     "extra": {
       "expo-navigation-bar": {
         "hidden": false
-      },
-      "eas": {
-        "projectId": "d5bc2f57-a7b6-4a0b-a75d-fa22e325d012"
       }
     }
   }

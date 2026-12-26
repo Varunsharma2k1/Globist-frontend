@@ -6,7 +6,8 @@ import { runCheckout } from '../../payments/checkout';
 // Trips from our server have Mongo ids; app-only demo packages use "local-…".
 const isServerTrip = (t) => /^[a-f0-9]{24}$/.test(String(t?._id || ''));
 // One key per booking attempt: a repeated tap returns the same booking from the server.
-const newAttemptKey = () => `trip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const newAttemptKey = () =>
+  `trip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const clock = (iso) =>
   iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 
@@ -53,7 +54,12 @@ export function useTripPayment(trip, { date, travelers, occupancy }) {
       return undefined;
     }
     let live = true;
-    quoteTripBooking({ tripId: trip._id, startDate: date, travelersCount: travelers, occupancy: occupancy || undefined })
+    quoteTripBooking({
+      tripId: trip._id,
+      startDate: date,
+      travelersCount: travelers,
+      occupancy: occupancy || undefined,
+    })
       .then((q) => live && setTerms(q))
       .catch(() => live && setTerms(null));
     return () => {
@@ -70,7 +76,11 @@ export function useTripPayment(trip, { date, travelers, occupancy }) {
     attemptKey.current = null;
   }, [date, travelers, occupancy, payOption]);
 
-  const dueNowPaise = terms ? (payOption === 'minimum' && canPayPart ? terms.minimum : terms.full) : null;
+  const dueNowPaise = terms
+    ? payOption === 'minimum' && canPayPart
+      ? terms.minimum
+      : terms.full
+    : null;
 
   /** Hold (or reuse the hold), then pay. Resolves { booking } when confirmed, else { message }. */
   const bookAndPay = async ({ referral } = {}) => {
@@ -95,7 +105,8 @@ export function useTripPayment(trip, { date, travelers, occupancy }) {
         });
         checkout = booking.checkout || null;
         // The gateway was briefly down while booking: the seats are held, so ask again.
-        if (booking.status === 'pending' && !checkout) checkout = (await payTripBooking(booking._id)).checkout;
+        if (booking.status === 'pending' && !checkout)
+          checkout = (await payTripBooking(booking._id)).checkout;
       }
     } catch (err) {
       const code = err?.response?.data?.code;

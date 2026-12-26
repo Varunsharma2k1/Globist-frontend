@@ -4,7 +4,7 @@ import { buildOptions, openRazorpay, CANCELLED, UNAVAILABLE, FAILED } from './ga
 
 const inr = (paise) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
 
-/** Dev stand-in for the gateway sheet (server has no keys): a plain confirm. */
+/** Stand-in for the gateway sheet when the server has no Razorpay keys (your computer, or the staging server for the Test app): a plain confirm. */
 const askTestPayment = (checkout) =>
   new Promise((resolve) =>
     Alert.alert(
@@ -34,7 +34,11 @@ export async function runCheckout(checkout, { bookingId, kind } = {}) {
   try {
     if (checkout.mock) {
       if (!(await askTestPayment(checkout))) return { paid: false, reason: 'cancelled' };
-      const { booking } = await mockConfirmPayment({ paymentId: checkout.paymentId, bookingId, kind });
+      const { booking } = await mockConfirmPayment({
+        paymentId: checkout.paymentId,
+        bookingId,
+        kind,
+      });
       return { paid: true, booking };
     }
     const result = await openRazorpay(buildOptions(checkout));

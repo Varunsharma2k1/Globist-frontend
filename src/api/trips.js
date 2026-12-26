@@ -63,7 +63,9 @@ export const createBooking = async (bookingData) => {
       communityPostId: bookingData.communityPostId,
     },
     // A retried tap (or a flaky network) returns the same booking instead of a second one.
-    bookingData.idempotencyKey ? { headers: { 'Idempotency-Key': bookingData.idempotencyKey } } : undefined
+    bookingData.idempotencyKey
+      ? { headers: { 'Idempotency-Key': bookingData.idempotencyKey } }
+      : undefined
   );
   return normalizeBooking(response.data);
 };

@@ -56,6 +56,17 @@ export function getStyles(colors) {
       marginHorizontal: 4,
     },
     metaMine: { textAlign: 'right' },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      marginTop: 2,
+      marginHorizontal: 4,
+    },
+    metaRowMine: { justifyContent: 'flex-end' },
+    metaInline: { ...FONTS.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+    deleted: { flexDirection: 'row', alignItems: 'center', gap: 6, opacity: 0.85 },
+    deletedText: { fontStyle: 'italic', color: colors.textMuted },
     sender: { ...FONTS.semibold, marginTop: 8, marginBottom: 2 }, // group chats
     composer: {
       flexDirection: 'row',
@@ -81,6 +92,7 @@ export function getStyles(colors) {
       lineHeight: 19,
       color: colors.text,
     },
+    photoBtn: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
     sendBtn: {
       width: 44,
       height: 44,

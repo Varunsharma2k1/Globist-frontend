@@ -9,15 +9,21 @@ const WAIT_MS = 300; // pause after the last keystroke before asking
  *
  * @param {string} username  what's in the box
  * @param {string} current   your username now (needs no check)
- * @returns {{ status: 'idle'|'checking'|'ok'|'bad', message?: string }}
- *   idle: unchanged or empty · checking: asking · ok: free · bad: taken or not allowed
+ * @returns {{ status: 'idle'|'checking'|'ok'|'bad', message?: string, suggestions?: string[] }}
+ *   idle: unchanged · checking: asking · ok: free · bad: empty, taken or not allowed
+ *   (taken / reserved come with up to 3 free names to tap instead)
  */
 export function useUsernameCheck(username, current) {
   const [result, setResult] = useState({ status: 'idle' });
 
   useEffect(() => {
     const u = username.trim().toLowerCase();
-    if (!u || u === (current || '').toLowerCase()) {
+    // Everyone keeps a username (the server refuses an empty one).
+    if (!u) {
+      setResult({ status: 'bad', message: 'Pick a username' });
+      return undefined;
+    }
+    if (u === (current || '').toLowerCase()) {
       setResult({ status: 'idle' });
       return undefined;
     }
@@ -35,7 +41,11 @@ export function useUsernameCheck(username, current) {
     const timer = setTimeout(() => {
       checkUsername(u, abort.signal)
         .then((r) =>
-          setResult(r.available ? { status: 'ok' } : { status: 'bad', message: r.message })
+          setResult(
+            r.available
+              ? { status: 'ok' }
+              : { status: 'bad', message: r.message, suggestions: r.suggestions || [] }
+          )
         )
         .catch(() => {
           // Offline etc.: don't block saving; the server checks again on Save.

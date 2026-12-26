@@ -119,7 +119,11 @@ export default function BookingScreen({ route, navigation }) {
         </View>
 
         {form.payOnline ? (
-          <PaymentOptionPicker terms={form.terms} value={form.payOption} onChange={form.setPayOption} />
+          <PaymentOptionPicker
+            terms={form.terms}
+            value={form.payOption}
+            onChange={form.setPayOption}
+          />
         ) : (
           <WalletRedeemCard
             balance={form.walletBalance}

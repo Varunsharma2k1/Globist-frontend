@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,9 +9,11 @@ import {
   KeyboardAvoidingView,
   Keyboard,
   Platform,
+  Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SendHorizontal, BadgeCheck } from 'lucide-react-native';
+import { SendHorizontal, BadgeCheck, ImagePlus } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
 import Header from '../../../components/Header';
 import { useTheme } from '../../../hooks/useTheme';
 import { useChat } from '../../../hooks/useChat';
@@ -23,10 +25,34 @@ import { absoluteMediaUrl } from '../../../utils/mediaUrl';
 import { SPACING } from '../../../theme';
 import { getStyles } from '../styles';
 import MessageBubble from '../components/MessageBubble';
-import { getMessages, messageCursor, startConversation } from '../../../api/chat';
+import { getMessages, messageCursor, startConversation, deleteMessage } from '../../../api/chat';
 import { getPlan } from '../../../api/plans';
 import { partnerLine } from '../../../utils/businessKind';
 import { WRITING_INPUT } from '../../../components/writingInput';
+import { uploadChatPhoto } from '../../../api/media';
+import PostPhotoViewer from '../../communities/components/PostPhotoViewer';
+
+const MAX_PHOTOS_AT_ONCE = 5;
+
+/** The list after a delete: wiped in place (for everyone) or removed (for me). */
+function applyDelete(list, messageId, forEveryone) {
+  const id = String(messageId);
+  if (!forEveryone) return list.filter((m) => String(m._id) !== id);
+  return list.map((m) =>
+    String(m._id) === id
+      ? {
+          _id: m._id,
+          sender: m.sender,
+          conversation: m.conversation,
+          createdAt: m.createdAt,
+          clientId: m.clientId,
+          kind: 'text',
+          text: '',
+          deleted: true,
+        }
+      : m
+  );
+}
 
 const PAGE = 30;
 const sameId = (a, b) => String(a) === String(b);
@@ -81,6 +107,10 @@ export default function ChatThreadScreen({ route, navigation }) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMore, setHasMore] = useState(Boolean(cached?.hasMore));
   const [text, setText] = useState('');
+  const [viewerPhoto, setViewerPhoto] = useState(null); // a photo open full screen
+  // clientId → the uploaded photo ({ key, width, height }): a retry after a
+  // failed SEND doesn't upload the file again.
+  const uploadedPhotos = useRef(new Map());
   const typingSent = useRef(false);
   const typingTimer = useRef(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -192,6 +222,10 @@ export default function ChatThreadScreen({ route, navigation }) {
     if (!conversationId) return undefined;
     return subscribe((evt) => {
       if (evt.type === 'reconnect') return loadLatest();
+      if (evt.type === 'deleted' && sameId(evt.conversationId, conversationId)) {
+        setMessages((prev) => applyDelete(prev, evt.messageId, evt.forEveryone));
+        return undefined;
+      }
       if (evt.type !== 'message' || !sameId(evt.message.conversation, conversationId)) return;
       const m = evt.message;
       setMessages((prev) => {
@@ -234,7 +268,21 @@ export default function ChatThreadScreen({ route, navigation }) {
 
   const deliver = async (pending) => {
     try {
-      const saved = await sendMessage(conversationId, pending.text, pending.clientId);
+      let extra;
+      if (pending.kind === 'image') {
+        let photo = uploadedPhotos.current.get(pending.clientId);
+        if (!photo) {
+          photo = await uploadChatPhoto(pending.asset);
+          uploadedPhotos.current.set(pending.clientId, photo);
+        }
+        extra = { image: photo };
+      }
+      const sent = await sendMessage(conversationId, pending.text, pending.clientId, extra);
+      // Keep showing the phone's copy of a photo we just sent (no reload flash).
+      const saved =
+        pending.kind === 'image' && sent?.image
+          ? { ...sent, image: { ...sent.image, localUri: pending.image?.url } }
+          : sent;
       setMessages((prev) => {
         // The socket echo may already have swapped it in.
         if (prev.some((x) => sameId(x._id, saved._id))) {
@@ -269,6 +317,48 @@ export default function ChatThreadScreen({ route, navigation }) {
     deliver(pending);
   };
 
+  // Photos from the library, up to 5 at once: each is its own message,
+  // shown right away from the phone while it uploads in the background.
+  const onPickPhotos = async () => {
+    if (!conversationId) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Allow photo access', 'TripTape needs access to your photos to send them.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PHOTOS_AT_ONCE,
+      quality: 0.8,
+    });
+    if (result.canceled || !result.assets?.length) return;
+    const now = Date.now();
+    const pendings = result.assets.slice(0, MAX_PHOTOS_AT_ONCE).map((asset, i) => {
+      const clientId = chat.newClientId();
+      return {
+        _id: clientId,
+        clientId,
+        kind: 'image',
+        text: '',
+        image: { url: asset.uri, width: asset.width, height: asset.height },
+        asset: {
+          uri: asset.uri,
+          mimeType: asset.mimeType,
+          width: asset.width,
+          height: asset.height,
+        },
+        sender: userId,
+        createdAt: new Date(now + i).toISOString(),
+        status: 'sending',
+      };
+    });
+    // Newest first in the list: the last picked photo ends up at the bottom.
+    setMessages((prev) => [...[...pendings].reverse(), ...prev]);
+    // One after another, so they arrive in the order picked.
+    for (const p of pendings) await deliver(p); // eslint-disable-line no-await-in-loop
+  };
+
   const retry = (m) => {
     setMessages((prev) =>
       prev.map((x) => (x.clientId === m.clientId ? { ...x, status: 'sending' } : x))
@@ -295,15 +385,45 @@ export default function ChatThreadScreen({ route, navigation }) {
 
   useEffect(() => () => stopTyping(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Last of my sent messages the other person has read -> "Seen".
-  const seenId = useMemo(() => {
-    if (!otherLastReadAt) return null;
-    const t = new Date(otherLastReadAt).getTime();
-    const m = messages.find(
-      (x) => !x.status && sameId(x.sender, userId) && new Date(x.createdAt).getTime() <= t
+  // Blue ✓✓ on every message of mine sent before the other person last read
+  // the chat (1:1 only: a group has no single "read").
+  const readUpTo = !isGroup && otherLastReadAt ? new Date(otherLastReadAt).getTime() : 0;
+
+  // Long-press → delete options. Your own message: for everyone or for me;
+  // anyone else's: for me. The bubble changes at once; the server confirms.
+  const onLongPressMessage = (m) => {
+    const mineMsg = sameId(m.sender, userId);
+    const run = async (scope) => {
+      const before = messages;
+      setMessages((prev) => applyDelete(prev, m._id, scope === 'everyone'));
+      try {
+        await deleteMessage(conversationId, m._id, scope);
+      } catch (e) {
+        setMessages(before);
+        Alert.alert(
+          'Not deleted',
+          e?.response?.data?.message || 'Check your connection and try again.'
+        );
+      }
+    };
+    const canEveryone = mineMsg && !m.deleted;
+    Alert.alert(
+      'Delete message?',
+      undefined,
+      [
+        ...(canEveryone
+          ? [{ text: 'Delete for everyone', style: 'destructive', onPress: () => run('everyone') }]
+          : []),
+        {
+          text: 'Delete for me',
+          style: canEveryone ? 'default' : 'destructive',
+          onPress: () => run('me'),
+        },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+      { cancelable: true }
     );
-    return m ? String(m._id) : null;
-  }, [messages, otherLastReadAt, userId]);
+  };
 
   // Prefetch shared tapes as they come on screen. Data Saver on: skip it;
   // a tape then only starts downloading when you tap it.
@@ -323,9 +443,16 @@ export default function ChatThreadScreen({ route, navigation }) {
       message={item}
       older={messages[index + 1]}
       mine={sameId(item.sender, userId)}
-      seen={!isGroup && String(item._id) === seenId}
+      read={Boolean(readUpTo) && !item.status && new Date(item.createdAt).getTime() <= readUpTo}
       onRetry={retry}
+      onLongPress={onLongPressMessage}
       // A shared tape: open it in the full-screen viewer (loads it by id).
+      onOpenPhoto={setViewerPhoto}
+      onOpenListing={(kind, card) =>
+        kind === 'trip'
+          ? navigation.push('TripDetail', { tripId: card._id, title: card.title })
+          : navigation.push('Stay', { stayId: card._id })
+      }
       onOpenReel={(card) => {
         // Start the video now (if it isn't already), then open the viewer:
         // it picks up this player, so the video downloads while the viewer
@@ -467,6 +594,16 @@ export default function ChatThreadScreen({ route, navigation }) {
               },
             ]}
           >
+            <TouchableOpacity
+              onPress={onPickPhotos}
+              disabled={!conversationId}
+              style={[styles.photoBtn, !conversationId && { opacity: 0.4 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Send photos"
+              hitSlop={6}
+            >
+              <ImagePlus size={22} color={colors.ink} />
+            </TouchableOpacity>
             <TextInput
               {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
               style={styles.input}
@@ -488,6 +625,12 @@ export default function ChatThreadScreen({ route, navigation }) {
           </View>
         </KeyboardAvoidingView>
       )}
+      <PostPhotoViewer
+        photos={viewerPhoto ? [viewerPhoto] : []}
+        index={0}
+        visible={Boolean(viewerPhoto)}
+        onClose={() => setViewerPhoto(null)}
+      />
     </View>
   );
 }
