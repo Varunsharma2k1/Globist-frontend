@@ -75,7 +75,9 @@ jobs:
       - run: npx expo export --platform android --platform ios --output-dir dist
 
   deploy:
-    name: Publish update to ${{ github.ref == 'refs/heads/main' && 'production' || 'the Test app' }}
+    # A fixed name: GitHub shows an expression here as raw text when the job
+    # is skipped (every pull request). The run summary says where it went.
+    name: Publish update
     needs: checks
     if: >-
       github.event_name == 'push' &&
