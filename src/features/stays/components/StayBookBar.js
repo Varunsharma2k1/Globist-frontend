@@ -57,7 +57,9 @@ export default function StayBookBar({
         </View>
         <Text style={[styles.meta, { color: colors.textMuted }]}>
           {sub}
-          {room ? <Text style={[styles.link, { color: colors.text }]}> · Price details</Text> : null}
+          {room ? (
+            <Text style={[styles.link, { color: colors.text }]}> · Price details</Text>
+          ) : null}
         </Text>
       </Pressable>
       <Button

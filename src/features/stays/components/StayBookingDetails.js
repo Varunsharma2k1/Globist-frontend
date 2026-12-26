@@ -29,7 +29,11 @@ export default function StayBookingDetails({ b, styles, colors }) {
       </View>
       <Divider styles={styles} />
       <Row label="Room" value={b.roomName || cap(b.roomKind || '')} styles={styles} />
-      <Row label={b.roomKind === 'dorm' ? 'Beds' : 'Rooms'} value={String(b.units)} styles={styles} />
+      <Row
+        label={b.roomKind === 'dorm' ? 'Beds' : 'Rooms'}
+        value={String(b.units)}
+        styles={styles}
+      />
       <Row label="Guests" value={String(b.guests)} styles={styles} />
       <Row label="Nights" value={String(b.nights)} styles={styles} />
       {stay.address || stay.location ? (

@@ -20,7 +20,12 @@ function StayCard({ stay: s, onPress }) {
     >
       <View style={[styles.photo, { backgroundColor: colors.surfaceMuted }]}>
         {s.photo ? (
-          <Image source={s.photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+          <Image
+            source={s.photo}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={200}
+          />
         ) : (
           <BedDouble size={30} color={colors.textMuted} />
         )}

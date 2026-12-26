@@ -14,7 +14,10 @@ export default function StayDatesField({ stayId, checkIn, checkOut, nights, onCh
     <>
       <Pressable
         onPress={() => setOpen(true)}
-        style={[styles.field, { borderColor: colors.divider, backgroundColor: colors.surfaceMuted }]}
+        style={[
+          styles.field,
+          { borderColor: colors.divider, backgroundColor: colors.surfaceMuted },
+        ]}
         accessibilityRole="button"
         accessibilityLabel={`Dates: ${prettyDay(checkIn)} to ${prettyDay(checkOut)}, ${nights} nights. Change dates`}
       >
