@@ -3,12 +3,14 @@ import { Linking, Platform, Share } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from './useAuth';
 import { shareItem } from '../api/chat';
+import { appLink } from '../config';
 
 const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 /** The text for WhatsApp, Messages, Copy link… */
 function shareText(kind, item) {
-  const link = `triptape://${kind === 'trip' ? 'trips' : 'stays'}/${item._id}`;
+  // triptape://… in the real app, triptape-staging://… in the Test app.
+  const link = appLink(`${kind === 'trip' ? 'trips' : 'stays'}/${item._id}`);
   if (kind === 'trip') {
     // `duration` is 7 from the server, "7 Days" once normalised for screens.
     const d = item.duration;

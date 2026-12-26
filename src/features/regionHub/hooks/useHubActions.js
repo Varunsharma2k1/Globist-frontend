@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Share } from 'react-native';
+import { appLink } from '../../../config';
 import { openHappening } from '../../happening/utils/openHappening';
 
 /**
@@ -29,7 +30,7 @@ export function useHubActions(navigation, region) {
       postTape: () => navigation.navigate('PostReel'),
       share: () =>
         Share.share({
-          message: `${name} on TripTape: what's happening, trending spots and trips.\ntriptape://regions/${key}`,
+          message: `${name} on TripTape: what's happening, trending spots and trips.\n${appLink(`regions/${key}`)}`,
         }).catch(() => {}),
     }),
     [navigation, key, name]

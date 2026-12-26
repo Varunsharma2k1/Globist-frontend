@@ -1,5 +1,6 @@
 import client from './client';
 import { ENV } from '../config/env';
+import { appLink } from '../config';
 import { absoluteMediaUrl } from '../utils/mediaUrl';
 import { PLACE_FACTS } from '../features/facts/data/placeFacts';
 import { BUNDLED_PHOTOS } from '../features/home/data/bundledPhotos';
@@ -75,8 +76,8 @@ const PRIVATE_HOST =
  * can't reach, the app link instead.
  */
 export function factShareUrl(id) {
-  const appLink = `triptape://facts/${encodeURIComponent(id)}`;
+  const appUrl = appLink(`facts/${encodeURIComponent(id)}`);
   const m = /^(https?:\/\/([^/:?#]+)(?::\d+)?)/i.exec(ENV.API_BASE_URL || '');
-  if (!m || PRIVATE_HOST.test(m[2])) return appLink;
+  if (!m || PRIVATE_HOST.test(m[2])) return appUrl;
   return `${m[1]}/f/${encodeURIComponent(id)}`;
 }
