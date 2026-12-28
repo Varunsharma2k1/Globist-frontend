@@ -96,6 +96,7 @@ export default function TripDetailScreen({ route, navigation }) {
   // Booking needs an account: guests sign in first, then land on Booking.
   // `date`: a batch tapped on this page, pre-picked in booking.
   const handleBook = (date) => {
+    if (item.bookingsOpen === false) return; // agency can't take bookings yet
     const params = {
       trip: item,
       referral,
@@ -156,6 +157,9 @@ export default function TripDetailScreen({ route, navigation }) {
         gstPercent={item.gstPercent}
         priceNote={occupancy ? OCCUPANCY_LABELS[occupancy] : null}
         onBookPress={handleBook}
+        whatsapp={item.bookingMode === 'whatsapp'}
+        bookingsOpen={item.bookingsOpen !== false}
+        agencyName={item.agency?.name}
       />
 
       {/* "Send to": chats, group plan chats, people you follow, plus apps. */}

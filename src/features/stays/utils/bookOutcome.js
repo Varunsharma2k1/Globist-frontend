@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import { openWhatsapp } from '../../booking/utils/whatsapp';
 
 const time = (iso) =>
   iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null;
@@ -11,7 +12,10 @@ const time = (iso) =>
  * @param {{ booking, paid: boolean, pay?: { reason, message } }} outcome  from useStay().book
  * @param {{ navigation, stayName: string, unit: string }} ctx  unit e.g. "beds are" / "room is"
  */
-export function showBookOutcome({ booking, paid, pay }, { navigation, stayName, unit }) {
+export function showBookOutcome(
+  { booking, paid, pay, requested, whatsappUrl },
+  { navigation, stayName, unit }
+) {
   const view = {
     text: 'View booking',
     onPress: () =>
@@ -19,10 +23,16 @@ export function showBookOutcome({ booking, paid, pay }, { navigation, stayName, 
         ? navigation.navigate('StayBooking', { bookingId: booking._id })
         : navigation.navigate('MyStays'),
   };
+  if (requested) {
+    // Straight to the chat with the host; the booking screen has "I've paid".
+    navigation.navigate('StayBooking', { bookingId: booking._id });
+    if (whatsappUrl) openWhatsapp(whatsappUrl);
+    return;
+  }
   if (paid) {
     Alert.alert(
       'You’re booked! 🎒',
-      `${stayName} is expecting you. Your booking and invoice are in My stays.`,
+      `${stayName} is expecting you. Your booking and invoice are in My bookings.`,
       [{ text: 'OK', style: 'cancel' }, view]
     );
     return;

@@ -15,7 +15,6 @@ import {
   Users,
   ListPlus,
   CheckCircle2,
-  AtSign,
 } from 'lucide-react-native';
 
 // Each type's sentence. Rows with `actor: true` start with the person's
@@ -93,6 +92,12 @@ export const COPY = {
     actor: true,
     text: (n) => ` joined your plan “${n.text}”.`,
   },
+  plan_join_request: {
+    icon: Users,
+    tone: 'verified',
+    actor: true,
+    text: (n) => ` asked to join “${n.text}”.`,
+  },
   plan_item_added: {
     icon: ListPlus,
     tone: 'verified',
@@ -117,12 +122,5 @@ export const COPY = {
     tone: 'success',
     actor: true,
     text: (n) => ` joined your ${n.text} pass 🎒`,
-  },
-  // @mentioned in the Question-of-the-day discussion.
-  qotd_mention: {
-    icon: AtSign,
-    tone: 'verified',
-    actor: true,
-    text: (n) => ` mentioned you: ${n.text}`,
   },
 };

@@ -8,7 +8,7 @@ import { useChat } from '../../../hooks/useChat';
  * up within a moment. Votes are optimistic and roll back on failure.
  */
 export function usePlan(planId) {
-  const { watchPlan, subscribe } = useChat();
+  const { watchPlan, subscribe, userId } = useChat();
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState(null);
   const [gone, setGone] = useState(false);
@@ -57,10 +57,22 @@ export function usePlan(planId) {
   const vote = useCallback(
     async (item) => {
       const up = !item.myVote;
+      // My face joins (or leaves) the voters at once, too.
+      const voters = (ids, mine) => {
+        const rest = (ids || []).filter((id) => String(id) !== String(userId));
+        return mine && userId ? [...rest, String(userId)] : rest;
+      };
       const patch = (mine, delta) => (p) => ({
         ...p,
         items: p.items.map((i) =>
-          i._id === item._id ? { ...i, myVote: mine, voteCount: i.voteCount + delta } : i
+          i._id === item._id
+            ? {
+                ...i,
+                myVote: mine,
+                voteCount: i.voteCount + delta,
+                voterIds: voters(i.voterIds, mine),
+              }
+            : i
         ),
       });
       setPlan(patch(up, up ? 1 : -1));
@@ -74,7 +86,7 @@ export function usePlan(planId) {
         setPlan(patch(!up, up ? -1 : 1));
       }
     },
-    [planId]
+    [planId, userId]
   );
 
   return { plan, error, gone, reload: load, vote };

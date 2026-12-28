@@ -6,19 +6,18 @@ import {
   Briefcase,
   Heart,
   Clapperboard,
-  Wallet,
+  Sparkles,
   UserPen,
   Settings as SettingsIcon,
   LifeBuoy,
   Info,
   LogOut,
   Users,
-  BedDouble,
 } from 'lucide-react-native';
 import Button from '../../../components/Button';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTheme } from '../../../hooks/useTheme';
-import { useTripLedger } from '../../../hooks/useTripLedger';
+import { usePointsBalance } from '../../points/hooks/usePoints';
 import { useBookedTripsCount } from '../hooks/useBookedTripsCount';
 import { useMyReels } from '../hooks/useMyReels';
 import { useAvatarPicker } from '../hooks/useAvatarPicker';
@@ -38,7 +37,7 @@ import { APP_VERSION } from '../../settings/data/settingsGroups';
 /**
  * ProfileScreen — card layout:
  *   "Profile" title · profile card (avatar, name, bio, real
- *   Trips / Tapes counts) · Quick access (My trips, Saved, My tapes, Wallet)
+ *   Trips / Tapes counts) · Quick access (My bookings, Saved, My tapes, Wallet)
  *   · Preferences (Edit profile, Settings) · Support (Help, About) · Log out.
  * Every number is real. Guests see a sign-in prompt; agency accounts get
  * their business dashboard (AgencyDashboard).
@@ -47,7 +46,7 @@ export default function ProfileScreen({ navigation }) {
   const { colors, typography } = useTheme();
   const styles = getStyles(colors);
   const { user, logout } = useAuth();
-  const { wallet } = useTripLedger();
+  const points = usePointsBalance();
   const tripsCount = useBookedTripsCount();
   const { reels } = useMyReels();
   const avatar = useAvatarPicker();
@@ -82,7 +81,7 @@ export default function ProfileScreen({ navigation }) {
             You&apos;re browsing as a guest
           </Text>
           <Text style={[typography.body, styles.guestBody]}>
-            Sign in to book trips, post reels and earn rewards in your wallet.
+            Sign in to book trips, post tapes and earn points.
           </Text>
           <Button
             title="Sign in"
@@ -156,17 +155,10 @@ export default function ProfileScreen({ navigation }) {
     {
       id: 'trips',
       Icon: Briefcase,
-      title: 'My trips',
-      sub: 'Bookings & invoices',
+      title: 'My bookings',
+      sub: 'Trips, stays & invoices',
       badge: tripsCount,
       onPress: go('ProfileTrips', { kind: 'booked' }),
-    },
-    {
-      id: 'stays',
-      Icon: BedDouble,
-      title: 'My stays',
-      sub: 'Hostel & stay bookings',
-      onPress: go('MyStays'),
     },
     {
       id: 'plans',
@@ -191,12 +183,12 @@ export default function ProfileScreen({ navigation }) {
       onPress: go('MyReels'),
     },
     {
-      id: 'wallet',
-      Icon: Wallet,
-      title: 'Wallet',
-      sub: 'Rewards from your tapes',
-      badge: `₹${(wallet.balance || 0).toLocaleString('en-IN')}`,
-      onPress: go('Wallet'),
+      id: 'points',
+      Icon: Sparkles,
+      title: 'Points',
+      sub: 'Earned from your trips and tapes',
+      badge: points === null ? '' : `${points.toLocaleString('en-IN')} pts`,
+      onPress: go('Points'),
     },
   ];
 

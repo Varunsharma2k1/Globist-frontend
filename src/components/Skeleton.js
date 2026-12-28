@@ -33,7 +33,13 @@ export default function Skeleton({ width, height, radius = RADIUS.md, style }) {
   return (
     <Animated.View
       style={[
-        { width, height, borderRadius: radius, backgroundColor: colors.surfaceMuted },
+        {
+          width,
+          height,
+          borderRadius: radius,
+          // Dark: the brighter surface, so placeholders still read on black.
+          backgroundColor: colors.mode === 'dark' ? colors.surface : colors.surfaceMuted,
+        },
         anim,
         style,
       ]}

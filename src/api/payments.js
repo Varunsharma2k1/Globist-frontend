@@ -6,6 +6,24 @@ import client from './client';
  * setting (STAYS_PAY_ONLINE + Razorpay keys), not an app release.
  */
 
+let configCache = null;
+/**
+ * What the server takes: { bookingMode: 'whatsapp'|'razorpay', gateway, stays }.
+ * Cached for the session (it only changes with a server setting).
+ */
+export const getPaymentsConfig = async () => {
+  if (!configCache) {
+    configCache = client
+      .get('/payments/config')
+      .then((r) => r.data || {})
+      .catch((e) => {
+        configCache = null; // try again next time
+        throw e;
+      });
+  }
+  return configCache;
+};
+
 /** After the Razorpay sheet succeeds: the server checks the signature and confirms the booking. */
 export const verifyPayment = async ({ orderId, paymentId, signature }) =>
   (await client.post('/payments/verify', { orderId, paymentId, signature })).data;

@@ -73,7 +73,7 @@ export default function BookingConfirmedView({ booking, onViewTrips, onGoHome })
           </Text>
         </View>
 
-        <Button title="View in My Trips" onPress={onViewTrips} style={styles.btn} />
+        <Button title="View in My bookings" onPress={onViewTrips} style={styles.btn} />
         <Button title="Back to Home" variant="outline" onPress={onGoHome} style={styles.btn} />
       </ScrollView>
     </View>

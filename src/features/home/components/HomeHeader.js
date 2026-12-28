@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, FONTS } from '../../../theme';
-import { TYPE } from '../../../theme/typography';
 import { useTopInset } from '../../../hooks/useTopInset';
 
 export default function HomeHeader() {
@@ -13,7 +12,7 @@ export default function HomeHeader() {
   return (
     <View style={[styles.header, { paddingTop: topInset + SPACING.md }]}>
       <View style={styles.headerTextWrap}>
-        {/* Large title: bold, tight, centred; quiet subtitle. */}
+        {/* Large title: system semibold, centred; quiet subtitle. */}
         <Text style={styles.appName} accessibilityRole="header">
           TripTape
         </Text>
@@ -30,13 +29,14 @@ function getStyles(colors) {
       paddingHorizontal: SPACING.lg,
       paddingTop: SPACING.lg,
       paddingBottom: SPACING.sm,
-      backgroundColor: 'transparent', // Home's ambient glow shows through
     },
     headerTextWrap: {
       alignItems: 'center',
     },
     appName: {
-      ...TYPE.hero,
+      ...FONTS.semibold,
+      fontSize: 34,
+      lineHeight: 40,
       color: colors.heading,
     },
     subHeader: {

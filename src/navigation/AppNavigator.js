@@ -37,14 +37,13 @@ import PostDetailScreen from '../features/communities/screens/PostDetailScreen';
 import ModQueueScreen from '../features/communities/screens/ModQueueScreen';
 import PaymentHistoryScreen from '../features/agency/screens/PaymentHistoryScreen';
 import InvoiceScreen from '../features/agency/screens/InvoiceScreen';
-import WalletScreen from '../features/wallet/screens/WalletScreen';
+import PointsScreen from '../features/points/screens/PointsScreen';
 import ChatThreadScreen from '../features/chat/screens/ChatThreadScreen';
 import GroupInfoScreen from '../features/chat/screens/GroupInfoScreen';
 import ActivityScreen from '../features/inbox/screens/ActivityScreen';
 import IndiaMapScreen from '../features/indiaMap/screens/IndiaMapScreen';
 import RegionHubScreen from '../features/regionHub/screens/RegionHubScreen';
 import FactDetailScreen from '../features/facts/screens/FactDetailScreen';
-import QuestionDiscussionScreen from '../features/home/discussion/QuestionDiscussionScreen';
 import HappeningListScreen from '../features/home/screens/HappeningListScreen';
 import HappeningDetailScreen from '../features/happening/screens/HappeningDetailScreen';
 import RegionSectionListScreen from '../features/regionHub/screens/RegionSectionListScreen';
@@ -130,7 +129,6 @@ export default function AppNavigator() {
             />
             <Stack.Screen name="TripDetail" component={TripDetailScreen} />
             <Stack.Screen name="FactDetail" component={FactDetailScreen} />
-            <Stack.Screen name="QuestionDiscussion" component={QuestionDiscussionScreen} />
             <Stack.Screen name="Booking" component={BookingScreen} />
             <Stack.Screen
               name="PostReel"
@@ -167,7 +165,7 @@ export default function AppNavigator() {
             <Stack.Screen name="AgencyBookings" component={AgencyBookingsScreen} />
             <Stack.Screen name="PaymentHistory" component={PaymentHistoryScreen} />
             <Stack.Screen name="Invoice" component={InvoiceScreen} />
-            <Stack.Screen name="Wallet" component={WalletScreen} />
+            <Stack.Screen name="Points" component={PointsScreen} />
             <Stack.Screen name="IndiaMap" component={IndiaMapScreen} />
             <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
             <Stack.Screen name="GroupInfo" component={GroupInfoScreen} />

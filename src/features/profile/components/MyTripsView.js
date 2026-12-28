@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, RefreshControl, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RotateCw } from 'lucide-react-native';
@@ -9,7 +9,10 @@ import { useTicketActions } from '../hooks/useTicketActions';
 import { useTheme } from '../../../hooks/useTheme';
 import { SPACING, LAYOUT } from '../../../theme';
 import MyTripsTopBar from './MyTripsTopBar';
+import BookingsSwitch from './BookingsSwitch';
+import MyStaysList from '../../stays/components/MyStaysList';
 import GroupSheet from './GroupSheet';
+import MarkPaidSheet from '../../booking/components/MarkPaidSheet';
 import TripTicket from './ticket/TripTicket';
 import TicketSkeleton from './ticket/TicketSkeleton';
 import EmptyTicket from './ticket/EmptyTicket';
@@ -17,13 +20,24 @@ import { TITLE_SCALE } from './ticket/styles';
 
 const GAP = SPACING.md + 2;
 
-/** My Trips: every booking (and pass shared with you) as a boarding pass. */
-export default function MyTripsView({ navigation }) {
+/**
+ * My bookings: a Trips | Stays switch over two lists. Trips: every trip
+ * booking (and pass shared with you) as a boarding pass. Stays: hostel and
+ * stay bookings. The Stays list mounts the first time it's picked, then both
+ * stay mounted so switching back keeps scroll and doesn't reload.
+ */
+export default function MyTripsView({ navigation, initialTab = 'trips' }) {
   const insets = useSafeAreaInsets();
   const { colors, typography } = useTheme();
+  const [tab, setTab] = useState(initialTab);
+  const [staysOpened, setStaysOpened] = useState(initialTab === 'stays');
+  const pick = (key) => {
+    if (key === 'stays') setStaysOpened(true);
+    setTab(key);
+  };
   const trips = useMyTrips();
   const demoComplete = useDemoComplete();
-  const act = useTicketActions(navigation);
+  const act = useTicketActions(navigation, { onChanged: trips.retry });
 
   // Back from an invoice or a join (maybe after a change): quietly reload.
   const reload = useRef(trips.retry);
@@ -40,14 +54,9 @@ export default function MyTripsView({ navigation }) {
 
   const n = trips.tickets.length;
   const header = (
-    <View style={styles.head}>
-      <Text style={typography.h1} maxFontSizeMultiplier={TITLE_SCALE} accessibilityRole="header">
-        My Trips
-      </Text>
-      <Text style={[typography.body, { color: colors.textMuted }]}>
-        Your passes. Tap one for the invoice.
-      </Text>
-    </View>
+    <Text style={[typography.body, styles.hint, { color: colors.textMuted }]}>
+      Your passes. Tap one for the invoice.
+    </Text>
   );
 
   let body = null;
@@ -74,12 +83,27 @@ export default function MyTripsView({ navigation }) {
   return (
     <View style={[styles.flex, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <MyTripsTopBar
-        count={n}
+        count={tab === 'trips' ? n : 0}
         more={trips.hasMore}
         onBack={() => navigation.goBack()}
-        onJoin={() => navigation.navigate('PassJoin')}
+        onJoin={tab === 'trips' ? () => navigation.navigate('PassJoin') : null}
       />
+      <View style={styles.head}>
+        <Text style={typography.h1} maxFontSizeMultiplier={TITLE_SCALE} accessibilityRole="header">
+          My bookings
+        </Text>
+        <BookingsSwitch value={tab} onChange={pick} />
+      </View>
+      {staysOpened ? (
+        <View style={[styles.flex, tab !== 'stays' && styles.hidden]}>
+          <MyStaysList
+            navigation={navigation}
+            contentStyle={[styles.content, { paddingBottom: SPACING.xl + insets.bottom }]}
+          />
+        </View>
+      ) : null}
       <FlatList
+        style={tab === 'trips' ? undefined : styles.hidden}
         data={body ? [] : trips.tickets}
         keyExtractor={(t) => t.key}
         renderItem={({ item }) => (
@@ -90,6 +114,9 @@ export default function MyTripsView({ navigation }) {
             onPay={act.pay}
             onPostTape={act.postTape}
             onGroup={act.group}
+            onWhatsapp={act.whatsapp}
+            onPaid={act.paid}
+            onCheckIn={act.checkIn}
             onLongPress={demoComplete || undefined}
           />
         )}
@@ -116,6 +143,7 @@ export default function MyTripsView({ navigation }) {
       />
       <RateTripSheet target={act.rating} onClose={act.closeRating} onSaved={trips.rememberRating} />
       <GroupSheet ticket={act.groupTicket} onClose={act.closeGroup} onChanged={trips.retry} />
+      <MarkPaidSheet target={act.paying} onClose={act.closePaying} onPaid={trips.retry} />
     </View>
   );
 }
@@ -124,7 +152,16 @@ const Separator = () => <View style={{ height: GAP }} />;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  head: { gap: SPACING.xs, marginBottom: SPACING.lg },
+  head: {
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    paddingBottom: SPACING.sm,
+    width: '100%',
+    maxWidth: LAYOUT.contentMaxWidth,
+    alignSelf: 'center',
+  },
+  hint: { marginTop: SPACING.sm, marginBottom: SPACING.md },
+  hidden: { display: 'none' },
   content: {
     paddingHorizontal: SPACING.md,
     width: '100%',

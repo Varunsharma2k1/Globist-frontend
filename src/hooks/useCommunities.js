@@ -5,7 +5,7 @@ import { useRequireAuth } from './useRequireAuth';
 import { CommunitiesContext, feedKey } from '../context/CommunitiesContext';
 import { getCommunity } from '../data/communities';
 
-/** Raw communities state + actions (join, vote, post, comment, load). */
+/** Raw communities state + actions (join, post, comment, load). */
 export const useCommunities = () => {
   const context = useContext(CommunitiesContext);
   if (!context) throw new Error('useCommunities must be used within a CommunitiesProvider');
@@ -15,7 +15,7 @@ export const useCommunities = () => {
 /**
  * Read helpers: posts from the server (starter posts included: they are
  * seeded there, see globist-backend communities.starter.js), live member
- * counts, and the viewer's votes.
+ * counts.
  */
 export const useCommunityData = () => {
   const { joined, stats, posts, details, reported, pinned, info } = useCommunities();
@@ -32,11 +32,7 @@ export const useCommunityData = () => {
     const notReported = (post) => !reportedPosts.has(post.id);
     const keepComments = (post) => (post.comments || []).filter((c) => !reportedComments.has(c.id));
 
-    const fromServer = (post) => ({
-      ...post,
-      userVote: post.serverVote,
-      comments: keepComments(post),
-    });
+    const fromServer = (post) => ({ ...post, comments: keepComments(post) });
 
     return {
       joinedCommunities: joined.map(getCommunity).filter(Boolean),
@@ -52,10 +48,8 @@ export const useCommunityData = () => {
         return s ? fromServer(s) : null;
       },
       /**
-       * A community's feed in `sort` order ('trending' or 'new'), exactly as
-       * the server ordered it (globist-backend communities.trending.js): no
-       * re-sorting here, so a post doesn't jump while you vote on it.
-       * Pinned posts first, whatever the order.
+       * A community's feed ('new': newest first), exactly as the server
+       * ordered it, no re-sorting here. Pinned posts first.
        */
       getPostsFor: (communityId, sort) => {
         const list = (posts[feedKey(communityId, sort)] || []).filter(notReported).map(fromServer);
@@ -100,7 +94,6 @@ export const useCommunityActions = () => {
       };
     return {
       toggleJoin: guard(ctx.toggleJoin),
-      vote: guard(ctx.vote),
       addPost: guard(ctx.addPost),
       addComment: guard(ctx.addComment),
       deletePost: guard(ctx.deletePost),
@@ -114,7 +107,6 @@ export const useCommunityActions = () => {
     };
   }, [
     ctx.toggleJoin,
-    ctx.vote,
     ctx.addPost,
     ctx.addComment,
     ctx.deletePost,

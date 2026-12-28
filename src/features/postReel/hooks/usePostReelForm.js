@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as tokenStore from '../../../api/tokenStore';
@@ -41,11 +41,30 @@ async function hasRealSession() {
  * @param {Object} navigation
  * @param {string} [initialBookingId] - the booked trip this tape is for (fixed, not changeable)
  * @param {Object} [stayLink] - or the stay booking it's for: { bookingId, name, hostName, location, reward, posted }
+ * @param {Object} [serverBooking] - a server booking from My Trips (WhatsApp flow)
+ * @param {Object} [sharedVideo] - { uri, mimeType, name } shared in from another app
  */
-export function usePostReelForm(navigation, initialBookingId, stayLink) {
+export function usePostReelForm(
+  navigation,
+  initialBookingId,
+  stayLink,
+  serverBooking,
+  sharedVideo
+) {
   const { user } = useAuth();
   const { myBookings, postReel } = useTripLedger();
-  const initialBooking = myBookings.find((b) => b._id === initialBookingId);
+  // From My Trips on a server booking (WhatsApp flow; booker or companion):
+  // shaped like a ledger booking for the tag card. Points are the server's.
+  const fromServer = serverBooking?._id
+    ? {
+        _id: serverBooking._id,
+        backendId: serverBooking._id,
+        serverOnly: true,
+        trip: { title: serverBooking.title, location: serverBooking.location },
+        agency: { name: serverBooking.agencyName },
+      }
+    : null;
+  const initialBooking = fromServer || myBookings.find((b) => b._id === initialBookingId);
   const linkedStay = !initialBooking && stayLink?.bookingId ? stayLink : null;
 
   const [caption, setCaption] = useState('');
@@ -53,6 +72,16 @@ export function usePostReelForm(navigation, initialBookingId, stayLink) {
     initialBooking?.trip?.location || linkedStay?.location || ''
   );
   const [media, setMedia] = useState(null); // { uri, type, name }
+  // Shared into TripTape from another app (navigation/shareIntent): use that video.
+  useEffect(() => {
+    if (!sharedVideo?.uri) return;
+    setMedia({
+      uri: sharedVideo.uri,
+      type: 'video/mp4',
+      mimeType: sharedVideo.mimeType,
+      name: sharedVideo.name || 'shared-tape.mp4',
+    });
+  }, [sharedVideo?.uri, sharedVideo?.mimeType, sharedVideo?.name]);
   // "Sound off" = the tape is posted without its audio. The same switch
   // drives the preview card, the full Preview and the posted tape, so what
   // they hear while posting is what everyone hears in the feed.
@@ -163,7 +192,9 @@ export function usePostReelForm(navigation, initialBookingId, stayLink) {
 
         const { reward } = postReel({
           user,
-          bookingId: tripBooking?._id,
+          // Server bookings aren't on this phone: the tape shows locally untagged,
+          // and the server keeps the tag and the points.
+          bookingId: tripBooking?.serverOnly ? undefined : tripBooking?._id,
           stayTag: linkedStay || undefined,
           caption,
           location,
@@ -184,7 +215,11 @@ export function usePostReelForm(navigation, initialBookingId, stayLink) {
         if (tripBooking?.backendId) {
           // A tape from a trip: rating that trip (stars + comment) is required
           // before carrying on. RatingGate shows the sheet over Home.
-          const earned = reward ? ` ₹${reward.toLocaleString('en-IN')} added to your wallet.` : '';
+          const earned = tripBooking.serverOnly
+            ? ' Your points show in Points once they unlock.'
+            : reward
+              ? ` ₹${reward.toLocaleString('en-IN')} added to your wallet.`
+              : '';
           requestRatingCheck({ intro: `${posted}${earned}` });
         }
         return posted; // shown in the banner

@@ -59,6 +59,10 @@ export function useStay(stayId) {
         clientKey: key.current,
       });
       key.current = newKey();
+      // WhatsApp mode: beds held as a request; the guest pays the host directly.
+      if (res?.status === 'requested') {
+        return { booking: res, requested: true, whatsappUrl: res.whatsappUrl };
+      }
       // Online payment on (server setting): the beds are held until it's paid.
       if (res?.checkout?.required) {
         const pay = await runCheckout(res.checkout, { bookingId: res._id, kind: 'stay' });

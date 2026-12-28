@@ -12,6 +12,9 @@ export default function TripBottomBar({
   gstPercent,
   priceNote,
   onBookPress,
+  whatsapp = false, // WhatsApp booking mode: chat with the agency, pay them directly
+  bookingsOpen = true, // false until the agency's phone is verified
+  agencyName,
 }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -40,8 +43,17 @@ export default function TripBottomBar({
               {[priceNote, gstPercent ? `+${gstPercent}% GST` : null].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
+          {whatsapp && bookingsOpen ? (
+            <Text style={styles.priceLabel} numberOfLines={1}>
+              You&apos;ll chat with {agencyName || 'the agency'} and pay them directly
+            </Text>
+          ) : null}
         </View>
-        <Button title="Book now" onPress={onBookPress} style={{ width: 150 }} />
+        <Button
+          title={!bookingsOpen ? 'Bookings open soon' : whatsapp ? 'Book on WhatsApp' : 'Book now'}
+          onPress={bookingsOpen ? onBookPress : undefined}
+          style={{ width: 170, opacity: bookingsOpen ? 1 : 0.5 }}
+        />
       </View>
     </View>
   );

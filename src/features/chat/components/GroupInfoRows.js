@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Users, UserPlus, MoreHorizontal } from 'lucide-react-native';
+import { Users, UserPlus, Pencil } from 'lucide-react-native';
 import Avatar from '../../../components/Avatar';
 import Skeleton from '../../../components/Skeleton';
 import { useTheme } from '../../../hooks/useTheme';
@@ -15,8 +15,11 @@ const AVATAR = 44;
 
 export const memberWord = (n) => (n === 1 ? 'member' : 'members');
 
-/** Top of Group info: group picture, name and "Group · 5 members". */
-export function GroupHero({ title, count }) {
+/**
+ * Top of Group info: group picture, name, "Group · 5 members" and the
+ * description. `onEdit` (whoever may edit the group info) adds an edit pencil.
+ */
+export function GroupHero({ title, count, description, onEdit }) {
   const { colors } = useTheme();
   return (
     <View style={styles.hero}>
@@ -30,6 +33,29 @@ export function GroupHero({ title, count }) {
         <Text style={[styles.groupMeta, { color: colors.textMuted }]}>
           Group · {count} {memberWord(count)}
         </Text>
+      ) : null}
+      {description ? (
+        <Text style={[styles.desc, { color: colors.ink }]}>{description}</Text>
+      ) : onEdit ? (
+        <Text
+          style={[styles.desc, { color: colors.textMuted }]}
+          onPress={onEdit}
+          suppressHighlighting
+        >
+          Add a group description
+        </Text>
+      ) : null}
+      {onEdit ? (
+        <Pressable
+          onPress={onEdit}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Edit group name and description"
+          style={[styles.edit, { backgroundColor: colors.surfaceMuted }]}
+        >
+          <Pencil size={14} color={colors.ink} />
+          <Text style={[styles.editText, { color: colors.ink }]}>Edit</Text>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -80,19 +106,18 @@ export function InviteRow({ onPress, full, limit }) {
 }
 
 /**
- * One member: face, name ("You" for yourself) and an "Admin" tag for the
- * plan's owner. Tap opens their profile. `onRemove` (admin only) adds a
- * "⋯" button that removes them.
+ * One member: face, name ("You" for yourself) and a "Group admin" tag for
+ * admins (the creator included). Tap opens their options.
  */
-export function MemberRow({ member, isMe, onPress, onRemove }) {
+export function MemberRow({ member, isMe, onPress, busy }) {
   const { colors } = useTheme();
-  const isAdmin = member.role === 'owner';
+  const isAdmin = member.role === 'owner' || member.role === 'admin';
   const name = isMe ? 'You' : member.name || 'Traveler';
   let label = name;
   if (isAdmin) label = `${name}, group admin`;
 
   return (
-    <Row onPress={onPress} accessibilityLabel={label}>
+    <Row onPress={onPress} disabled={busy} accessibilityLabel={label}>
       <Avatar uri={member.avatar} size={AVATAR} />
       <Text style={[styles.name, styles.text, { color: colors.ink }]} numberOfLines={1}>
         {name}
@@ -100,31 +125,24 @@ export function MemberRow({ member, isMe, onPress, onRemove }) {
       {isAdmin ? (
         // Outline only, in the ink colour (no colour fill).
         <View style={[styles.badge, { borderColor: colors.ink }]}>
-          <Text style={[styles.badgeText, { color: colors.ink }]}>Admin</Text>
+          <Text style={[styles.badgeText, { color: colors.ink }]}>Group admin</Text>
         </View>
-      ) : null}
-      {onRemove ? (
-        <Pressable
-          onPress={onRemove}
-          hitSlop={10}
-          style={styles.more}
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${member.name || 'member'}`}
-        >
-          <MoreHorizontal size={20} color={colors.textMuted} />
-        </Pressable>
       ) : null}
     </Row>
   );
 }
 
-/** A plain row: icon and label. */
-export function ActionRow({ icon: Icon, label, onPress }) {
+/** A plain row: icon and label (red for `danger`), with an optional hint. */
+export function ActionRow({ icon: Icon, label, hint, onPress, danger, disabled }) {
   const { colors } = useTheme();
+  const tone = danger ? colors.error : colors.ink;
   return (
-    <Row onPress={onPress}>
-      <Icon size={20} color={colors.ink} strokeWidth={2} />
-      <Text style={[styles.name, styles.text, { color: colors.ink }]}>{label}</Text>
+    <Row onPress={onPress} disabled={disabled}>
+      <Icon size={20} color={tone} strokeWidth={2} />
+      <View style={styles.text}>
+        <Text style={[styles.name, { color: tone }]}>{label}</Text>
+        {hint ? <Text style={[styles.sub, { color: colors.textMuted }]}>{hint}</Text> : null}
+      </View>
     </Row>
   );
 }
@@ -182,5 +200,22 @@ const styles = StyleSheet.create({
   sub: { ...FONTS.body, fontSize: 13, lineHeight: 18, marginTop: 1 },
   badge: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { ...FONTS.semibold, fontSize: 11, lineHeight: 15 },
-  more: { paddingLeft: SPACING.xs },
+  desc: {
+    ...FONTS.body,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginTop: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+  },
+  edit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    marginTop: SPACING.sm + 2,
+  },
+  editText: { ...FONTS.semibold, fontSize: 13 },
 });

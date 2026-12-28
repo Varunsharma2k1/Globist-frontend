@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { BedDouble } from 'lucide-react-native';
 import PressableScale from '../../../components/PressableScale';
 import HubSection from '../../regionHub/components/HubSection';
+import SoonCard from '../../regionHub/components/SoonCard';
 import { useTheme } from '../../../hooks/useTheme';
 import { getRegionStays } from '../../../api/stays';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
@@ -12,23 +13,36 @@ import { cap, inr } from '../utils/stayForm';
 
 const W = 220;
 
-/** "Hostels & stays" on a state's hub: live stays, cheapest first. Hidden when there are none. */
+/** "Hostels & stays" on a state's hub: live stays, cheapest first; "coming soon" when there are none. */
 export default function HubStays({ regionKey, regionName }) {
   const { colors } = useTheme();
   const navigation = useNavigation();
-  const [stays, setStays] = useState([]);
+  const [stays, setStays] = useState(null); // null = still loading
 
   useEffect(() => {
     let alive = true;
     getRegionStays(regionKey)
       .then((s) => alive && setStays(s))
-      .catch(() => {}); // optional section: no stays shown on error
+      .catch(() => alive && setStays([])); // optional section: treat an error as none yet
     return () => {
       alive = false;
     };
   }, [regionKey]);
 
-  if (!stays.length) return null;
+  if (!stays) return null; // loading: nothing yet, so the page doesn't jump
+  if (!stays.length) {
+    return (
+      <HubSection
+        title="Hostels & stays"
+        subtitle={`Beds and rooms in ${regionName}, by the night`}
+      >
+        <SoonCard
+          icon={BedDouble}
+          text={`Hostels and stays in ${regionName} will be live here soon.`}
+        />
+      </HubSection>
+    );
+  }
   return (
     <HubSection
       title="Hostels & stays"

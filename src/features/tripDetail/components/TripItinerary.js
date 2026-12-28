@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { ChevronDown, BedDouble, Utensils, Bus } from 'lucide-react-native';
+import { ChevronDown, BedDouble, Utensils, Bus, Route } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
+import SoonCard from '../../regionHub/components/SoonCard';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 
 /**
@@ -13,7 +14,16 @@ export default function TripItinerary({ itinerary }) {
   const { colors, typography } = useTheme();
   const styles = getStyles(colors);
   const [open, setOpen] = useState(() => new Set([itinerary?.[0]?.day]));
-  if (!itinerary?.length) return null;
+  if (!itinerary?.length) {
+    return (
+      <View style={styles.section}>
+        <Text style={typography.h3}>Itinerary</Text>
+        <View style={styles.soon}>
+          <SoonCard icon={Route} text="The day-by-day plan will be live here soon." />
+        </View>
+      </View>
+    );
+  }
 
   const allOpen = itinerary.every((d) => open.has(d.day));
   const toggle = (day) =>
@@ -106,6 +116,7 @@ export default function TripItinerary({ itinerary }) {
 function getStyles(colors) {
   return StyleSheet.create({
     section: { marginBottom: SPACING.lg },
+    soon: { marginTop: SPACING.sm },
     headerRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

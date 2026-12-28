@@ -26,6 +26,7 @@ import ReelHeartBurst from './ReelHeartBurst';
 import { useReelWatch } from '../hooks/useReelWatch';
 import ReelActionsRail from './ReelActionsRail';
 import ReelInfoOverlay from './ReelInfoOverlay';
+import ReelProgressBar, { PROGRESS_SPACE } from './ReelProgressBar';
 import ReelBookingBar, { BOOKING_BAR_HEIGHT } from './ReelBookingBar';
 import ReelCommentsSheet, { COMMENTS_SHEET_SHARE } from './ReelCommentsSheet';
 import ReelMoreSheet from './ReelMoreSheet';
@@ -39,6 +40,9 @@ const SMALL_VIDEO_RADIUS = 16;
 const TYPING_MS = 220; // video shrinking further when the keyboard opens
 const TYPING_DIM = 0.45; // how dark the video gets while typing (0 = not at all)
 
+// Room under the Book bar: the progress bar's touch strip plus a small gap,
+// so the bar sits evenly between the Book bar and the tape's bottom edge.
+const BOTTOM_ROOM = PROGRESS_SPACE + SPACING.xs;
 /**
  * ReelItem Component
  *
@@ -284,7 +288,7 @@ function ReelItem({
         )}
 
         <View
-          style={[styles.bottomArea, { paddingBottom: SPACING.md + bottomInset }]}
+          style={[styles.bottomArea, { paddingBottom: BOTTOM_ROOM + bottomInset }]}
           pointerEvents="box-none"
         >
           <View style={styles.infoRow} pointerEvents="box-none">
@@ -315,6 +319,11 @@ function ReelItem({
             />
           ) : null}
         </View>
+
+        {/* How much of the tape has played, along the very bottom. */}
+        {hasVideo && isLoaded ? (
+          <ReelProgressBar player={player} active={isActive} bottom={bottomInset} />
+        ) : null}
       </Animated.View>
 
       <ReelMoreSheet

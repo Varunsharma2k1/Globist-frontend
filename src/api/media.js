@@ -184,6 +184,32 @@ export const uploadPostPhoto = (asset) => uploadPhoto(asset, '/media/post-photo-
 
 const CHAT_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
+const PROOF_MAX_BYTES = 8 * 1024 * 1024;
+
+/**
+ * The "I've paid" screenshot: shrunk, then uploaded to the PRIVATE bucket.
+ * Returns the key to send with mark-paid; only the booker and that agency
+ * ever get an expiring link to it.
+ */
+export async function uploadPaymentProof(asset) {
+  const file = await shrinkImage(asset, Math.min(PHOTO_WIDTH, asset.width || PHOTO_WIDTH));
+  const { size } = await getInfoAsync(file.uri);
+  if (!AVATAR_TYPES.includes(file.contentType) || !size || size > PROOF_MAX_BYTES) {
+    throw new Error('Pick a JPEG or PNG screenshot under 8 MB.');
+  }
+  const { data: target } = await client.post('/media/payment-proof-upload-url', {
+    contentType: file.contentType,
+    size,
+  });
+  const res = await uploadAsync(absoluteMediaUrl(target.uploadUrl), file.uri, {
+    httpMethod: 'PUT',
+    uploadType: FileSystemUploadType.BINARY_CONTENT,
+    headers: target.headers,
+  });
+  if (res.status < 200 || res.status >= 300) throw new Error(`Upload failed (${res.status})`);
+  return target.key;
+}
+
 /**
  * A photo for a chat: shrunk on the phone (never upscaled), then uploaded
  * straight to the PRIVATE bucket with a size-locked presigned URL. Returns

@@ -8,7 +8,7 @@ import { T } from './ticket/styles';
 
 const TAP = SPACING.xl + SPACING.md - 4; // 44pt touch target
 
-/** Back · "5 TRIPS" · join a pass someone shared (paste their link). */
+/** Back · "5 TRIPS" · join a pass someone shared (paste their link; hidden without onJoin). */
 export default function MyTripsTopBar({ count, more, onBack, onJoin }) {
   const { colors } = useTheme();
   return (
@@ -29,15 +29,19 @@ export default function MyTripsTopBar({ count, more, onBack, onJoin }) {
             {more ? '+' : ''}
           </Text>
         ) : null}
-        <PressableScale
-          onPress={onJoin}
-          scaleTo={0.9}
-          style={styles.btn}
-          accessibilityRole="button"
-          accessibilityLabel="Join a pass a friend shared"
-        >
-          <TicketPlus size={22} color={colors.ink} />
-        </PressableScale>
+        {onJoin ? (
+          <PressableScale
+            onPress={onJoin}
+            scaleTo={0.9}
+            style={styles.btn}
+            accessibilityRole="button"
+            accessibilityLabel="Join a pass a friend shared"
+          >
+            <TicketPlus size={22} color={colors.ink} />
+          </PressableScale>
+        ) : (
+          <View style={styles.btn} />
+        )}
       </View>
     </View>
   );

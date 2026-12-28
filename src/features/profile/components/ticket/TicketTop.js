@@ -38,12 +38,8 @@ export default function TicketTop({ ticket, pal, onRate }) {
         </Text>
         {ticket.kind === 'upcoming' ? (
           <View style={[styles.pill, { backgroundColor: t.pill }]}>
-            <Text style={[T.pill, { color: ticket.paymentDue ? t.warning : t.pillText }]}>
-              {ticket.companion
-                ? `UPCOMING · WITH ${ticket.ownerName.toUpperCase()}`
-                : ticket.paymentDue
-                  ? 'UPCOMING · PAYMENT DUE'
-                  : 'UPCOMING · PAID'}
+            <Text style={[T.pill, { color: ticket.chipWarn ? t.warning : t.pillText }]}>
+              {ticket.chip}
             </Text>
           </View>
         ) : onRate || ticket.rating ? (

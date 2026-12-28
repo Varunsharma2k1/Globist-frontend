@@ -22,6 +22,12 @@ export const getMyBookings = async (scope = 'upcoming', tripId) =>
     .data || [];
 export const cancelAgencyBooking = async (id) =>
   (await client.patch(`/agency/bookings/${id}/cancel`)).data;
+/** WhatsApp bookings: reason = not_my_customer | not_paid | cancelled. */
+export const disputeAgencyBooking = async (id, reason) =>
+  (await client.post(`/agency/bookings/${id}/dispute`, { reason })).data;
+/** Expiring link to the traveller's payment screenshot. */
+export const getAgencyPaymentProof = async (id) =>
+  (await client.get(`/agency/bookings/${id}/payment-proof`)).data.url;
 
 /** Readable message from an API error. */
 export const apiMessage = (e, fallback = 'Something went wrong. Try again.') =>

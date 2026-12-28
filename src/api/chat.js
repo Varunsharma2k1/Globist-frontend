@@ -33,10 +33,22 @@ export const deleteMessage = (conversationId, messageId, scope) =>
     })
     .then((r) => r.data);
 
-export const postMessage = (conversationId, { text, clientId, image }) =>
+export const postMessage = (conversationId, { text, clientId, image, replyTo }) =>
   client
-    .post(`/chat/conversations/${conversationId}/messages`, { text, clientId, image })
+    .post(`/chat/conversations/${conversationId}/messages`, { text, clientId, image, replyTo })
     .then((r) => r.data.message);
+
+/** React to a message (one per person); `emoji` null takes mine off. → { messageId, reactions } */
+export const reactToMessage = (conversationId, messageId, emoji) =>
+  client
+    .put(`/chat/conversations/${conversationId}/messages/${messageId}/reaction`, { emoji })
+    .then((r) => r.data);
+
+/** Change the words of my own text message (within 15 minutes). → { messageId, text, editedAt } */
+export const editMessage = (conversationId, messageId, text) =>
+  client
+    .patch(`/chat/conversations/${conversationId}/messages/${messageId}`, { text })
+    .then((r) => r.data);
 
 export const markConversationRead = (conversationId) =>
   client.post(`/chat/conversations/${conversationId}/read`).then((r) => r.data);

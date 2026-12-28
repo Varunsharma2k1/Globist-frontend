@@ -39,7 +39,7 @@ export default function CancelledTicket({ ticket, pal }) {
         </Text>
       </View>
       <View style={styles.side}>
-        <Stamp label="CANCELLED" color={t.stampCancel} />
+        <Stamp label={ticket.expired ? 'EXPIRED' : 'CANCELLED'} color={t.stampCancel} />
         {refund ? <Text style={[T.link, { color: refund.color }]}>{refund.text}</Text> : null}
       </View>
     </View>

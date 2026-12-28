@@ -10,11 +10,18 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MoreHorizontal } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import PostCard from '../components/PostCard';
 import CommentRow from '../components/CommentRow';
+import ReportDeleteSheet from '../components/ReportDeleteSheet';
+import { useModActions } from '../useModActions';
 import Avatar from '../../../components/Avatar';
-import { useCommunities, useCommunityData } from '../../../hooks/useCommunities';
+import {
+  useCommunities,
+  useCommunityActions,
+  useCommunityData,
+} from '../../../hooks/useCommunities';
 import { useAuth } from '../../../hooks/useAuth';
 import { useOpenReply } from '../useOpenReply';
 import { useTheme } from '../../../hooks/useTheme';
@@ -22,9 +29,10 @@ import { getCommunity } from '../../../data/communities';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 
 /**
- * A single post with its full text and comment thread. Commenting happens on
- * its own page (PostReply): the "Post your reply" bar at the bottom and the
- * comment icon both open it.
+ * A single post: small line, title, full text, photos, trip details, then
+ * replies and Share, and the reply thread. Replying happens on its own page
+ * (PostReply): the "Post your reply" bar and the replies button open it.
+ * "…" in the header: Delete (yours) or Report, plus moderator actions.
  */
 export default function PostDetailScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -33,6 +41,8 @@ export default function PostDetailScreen({ navigation, route }) {
   const { user } = useAuth();
   const openReply = useOpenReply();
   const { loadPost, loadMoreComments } = useCommunities();
+  const { deletePost, reportPost } = useCommunityActions();
+  const [menuOpen, setMenuOpen] = useState(false);
   const postId = route.params?.postId;
   // The post and its comments load each time this page opens, and on
   // pull-to-refresh (no timer, see CommunityDetailScreen).
@@ -51,11 +61,37 @@ export default function PostDetailScreen({ navigation, route }) {
 
   const post = getPostById(route.params?.postId);
   const community = post && getCommunity(post.communityId);
+  // Pin / Remove / Ban, for moderators (hooks run before any early return).
+  const { forPost } = useModActions(post?.communityId);
   if (!post || !community) return <View style={styles.container} />;
+
+  // Deleted or reported from here: nothing left to show, so go back.
+  const gone = () => navigation.goBack();
+  const remove = async () => {
+    if (await deletePost(post.id)) gone();
+  };
+  const report = async (reason) => {
+    const done = await reportPost(post.id, reason);
+    if (done) gone();
+    return done;
+  };
 
   return (
     <View style={styles.container}>
-      <Header title={`c/${community.handle}`} onBack={() => navigation.goBack()} />
+      <Header
+        title={`c/${community.handle}`}
+        onBack={() => navigation.goBack()}
+        rightElement={
+          <Pressable
+            onPress={() => setMenuOpen(true)}
+            style={styles.menuBtn}
+            accessibilityRole="button"
+            accessibilityLabel={post.isMine ? 'Post options' : 'Report post'}
+          >
+            <MoreHorizontal size={22} color={colors.ink} />
+          </Pressable>
+        }
+      />
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -75,17 +111,10 @@ export default function PostDetailScreen({ navigation, route }) {
         }}
         scrollEventThrottle={100}
       >
-        <PostCard
-          post={post}
-          community={community}
-          full
-          onComment={() => openReply(post)}
-          // Deleted or reported from here: nothing left to show, so go back.
-          onRemoved={() => navigation.goBack()}
-        />
+        <PostCard post={post} community={community} full onComment={() => openReply(post)} />
 
         <Text style={styles.commentsTitle}>
-          Comments <Text style={styles.count}>{post.commentCount}</Text>
+          Replies <Text style={styles.count}>{post.commentCount}</Text>
         </Text>
         {bestFirst(post).map((comment) => (
           <CommentRow
@@ -116,6 +145,16 @@ export default function PostDetailScreen({ navigation, route }) {
           <Text style={styles.fakeInputText}>Post your reply</Text>
         </Pressable>
       </View>
+
+      <ReportDeleteSheet
+        visible={menuOpen}
+        kind="post"
+        isMine={post.isMine}
+        modActions={forPost(post, { onRemoved: gone })}
+        onClose={() => setMenuOpen(false)}
+        onDelete={remove}
+        onReport={report}
+      />
     </View>
   );
 }
@@ -145,6 +184,7 @@ function getStyles(colors) {
       marginBottom: SPACING.sm,
     },
     count: { color: colors.textMuted },
+    menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     more: {
       ...FONTS.semibold,
       fontSize: 14,
@@ -169,6 +209,8 @@ function getStyles(colors) {
       borderRadius: RADIUS.pill,
       paddingHorizontal: SPACING.md,
       paddingVertical: 11,
+      minHeight: 44,
+      justifyContent: 'center',
     },
     fakeInputText: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
   });

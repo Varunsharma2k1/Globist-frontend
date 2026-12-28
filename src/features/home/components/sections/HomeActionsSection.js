@@ -1,18 +1,13 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Clapperboard, Users, ShieldCheck, Compass } from 'lucide-react-native';
-import { STATE_COUNT, UT_COUNT } from '../../../../data/indiaStates';
-import SectionTitle from './SectionTitle';
-import HomeMapCard from './HomeMapCard';
 import ActionTile from './ActionTile';
 import { PAD, GAP } from './layout';
 
-/** "Everything you can do here": the live map, then a 2×2 grid of features. */
-export default function HomeActionsSection({ stats, go }) {
+/** The 2×2 grid of what the app does (no heading; the live map card sits further down Home). */
+export default function HomeActionsSection({ go }) {
   return (
     <View>
-      <SectionTitle title="Everything you can do here" subtitle="Tap any card to try it." />
-      <HomeMapCard stats={stats} onPress={go.map} />
       <View style={styles.grid}>
         <View style={styles.row}>
           <ActionTile
@@ -41,8 +36,8 @@ export default function HomeActionsSection({ stats, go }) {
           <ActionTile
             icon={Compass}
             tint="amber"
-            title={`Explore ${STATE_COUNT} states & ${UT_COUNT} UTs`}
-            subtitle="Guides, events and spots"
+            title="Explore states"
+            subtitle="Guides and events"
             onPress={go.explore}
           />
         </View>
@@ -52,6 +47,6 @@ export default function HomeActionsSection({ stats, go }) {
 }
 
 const styles = StyleSheet.create({
-  grid: { paddingHorizontal: PAD, marginTop: GAP, gap: GAP },
+  grid: { paddingHorizontal: PAD, gap: GAP },
   row: { flexDirection: 'row', gap: GAP },
 });

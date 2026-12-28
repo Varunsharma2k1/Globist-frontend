@@ -92,6 +92,15 @@ export function getStyles(colors) {
       lineHeight: 19,
       color: colors.text,
     },
+    lockedBar: { justifyContent: 'center', paddingTop: SPACING.md },
+    lockedText: {
+      ...FONTS.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.textMuted,
+      textAlign: 'center',
+      flex: 1,
+    },
     photoBtn: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
     sendBtn: {
       width: 44,

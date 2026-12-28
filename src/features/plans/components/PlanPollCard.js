@@ -19,7 +19,7 @@ export default function PlanPollCard({ plan, items, onChanged }) {
   const [busy, setBusy] = useState(false);
   const poll = plan.poll;
   const open = poll?.status === 'open';
-  const canStart = plan.isOwner && plan.status === 'planning' && !open && items.length >= 2;
+  const canStart = plan.isAdmin && plan.status === 'planning' && !open && items.length >= 2;
 
   const start = () => {
     const pick = items.slice(0, 4);

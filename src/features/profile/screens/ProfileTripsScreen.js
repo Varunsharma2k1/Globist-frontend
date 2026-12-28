@@ -12,9 +12,10 @@ const COPY = {
   saved: { title: 'Saved Trips', subtitle: 'Trips you have saved for later' },
 };
 
-/** Full-screen My Trips (boarding passes) / Saved Trips (route param `kind`). */
+/** Full-screen My bookings (trips & stays; `tab: 'stays'` opens Stays) / Saved Trips (`kind: 'saved'`). */
 export default function ProfileTripsScreen({ navigation, route }) {
-  if (route.params?.kind !== 'saved') return <MyTripsView navigation={navigation} />;
+  if (route.params?.kind !== 'saved')
+    return <MyTripsView navigation={navigation} initialTab={route.params?.tab} />;
   return <SavedTrips navigation={navigation} />;
 }
 

@@ -11,13 +11,20 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MessageCircle } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import Card from '../../../components/Card';
 import Tag from '../../../components/Tag';
 import Avatar from '../../../components/Avatar';
 import { useTheme } from '../../../hooks/useTheme';
-import { getMyBookings, cancelAgencyBooking, apiMessage } from '../../../api/agencyPortal';
+import {
+  getMyBookings,
+  cancelAgencyBooking,
+  getAgencyPaymentProof,
+  apiMessage,
+} from '../../../api/agencyPortal';
+import AgencyBookingActions from '../components/AgencyBookingActions';
+import DisputeSheet from '../components/DisputeSheet';
+import PostPhotoViewer from '../../communities/components/PostPhotoViewer';
 import { BOOKING_STATUS, inr, shortDate } from '../utils/portal';
 import { SPACING, LAYOUT, FONTS, RADIUS } from '../../../theme';
 
@@ -41,6 +48,8 @@ export default function AgencyBookingsScreen({ route, navigation }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [disputing, setDisputing] = useState(null);
+  const [proofUrl, setProofUrl] = useState(null);
 
   const load = useCallback(
     async (s = scope) => {
@@ -75,7 +84,7 @@ export default function AgencyBookingsScreen({ route, navigation }) {
   const cancel = (b) =>
     Alert.alert(
       'Cancel this booking?',
-      `${b.user?.name || 'The traveller'} will be told their ${b.trip?.name || 'trip'} booking is cancelled. Refund the payment from your payments dashboard.`,
+      `${b.user?.name || 'The traveller'} will be told their ${b.trip?.name || 'trip'} booking is cancelled. If they already paid you, refund them directly.`,
       [
         { text: 'Keep', style: 'cancel' },
         {
@@ -93,11 +102,19 @@ export default function AgencyBookingsScreen({ route, navigation }) {
       ]
     );
 
+  const showProof = async (b) => {
+    try {
+      setProofUrl(await getAgencyPaymentProof(b._id));
+    } catch (e) {
+      Alert.alert('Screenshot', apiMessage(e));
+    }
+  };
+
   const message = (b) =>
     navigation.navigate('ChatThread', { userId: b.user?._id, title: b.user?.name });
 
   const total = (rows || []).reduce(
-    (s, b) => s + (b.status === 'cancelled' ? 0 : b.totalAmount || 0),
+    (s, b) => s + (['confirmed', 'completed'].includes(b.status) ? b.totalAmount || 0 : 0),
     0
   );
   const people = (rows || []).reduce((s, b) => s + (b.adults || 0) + (b.children || 0), 0);
@@ -105,8 +122,6 @@ export default function AgencyBookingsScreen({ route, navigation }) {
   const renderItem = ({ item: b }) => {
     const tag = BOOKING_STATUS[b.status] || BOOKING_STATUS.confirmed;
     const pax = (b.adults || 0) + (b.children || 0);
-    const canCancel =
-      ['pending', 'confirmed'].includes(b.status) && new Date(b.checkIn) > new Date();
     return (
       <Card>
         <View style={styles.rowTop}>
@@ -123,20 +138,20 @@ export default function AgencyBookingsScreen({ route, navigation }) {
         </View>
         <Text style={styles.detail}>
           {shortDate(b.checkIn)} · {pax} traveller{pax > 1 ? 's' : ''} · {inr(b.totalAmount)}
+          {b.code ? ` · ${b.code}` : ''}
         </Text>
-        <View style={styles.actions}>
-          {b.user?._id ? (
-            <Pressable style={styles.action} onPress={() => message(b)} accessibilityRole="button">
-              <MessageCircle size={15} color={colors.ink} />
-              <Text style={styles.actionText}>Message</Text>
-            </Pressable>
-          ) : null}
-          {canCancel ? (
-            <Pressable style={styles.action} onPress={() => cancel(b)} accessibilityRole="button">
-              <Text style={[styles.actionText, { color: colors.error }]}>Cancel</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        {b.status === 'requested' ? (
+          <Text style={styles.meta}>Seats held. Waiting for them to pay you on WhatsApp.</Text>
+        ) : b.confirmedBy === 'traveller' && b.status === 'confirmed' ? (
+          <Text style={styles.meta}>The traveller says they paid you. Not true? Tap Report.</Text>
+        ) : null}
+        <AgencyBookingActions
+          booking={b}
+          onMessage={message}
+          onProof={showProof}
+          onDispute={setDisputing}
+          onCancel={cancel}
+        />
       </Card>
     );
   };
@@ -194,6 +209,13 @@ export default function AgencyBookingsScreen({ route, navigation }) {
           }
         />
       )}
+      <DisputeSheet booking={disputing} onClose={() => setDisputing(null)} onDone={() => load()} />
+      <PostPhotoViewer
+        photos={proofUrl ? [proofUrl] : []}
+        index={0}
+        visible={Boolean(proofUrl)}
+        onClose={() => setProofUrl(null)}
+      />
     </View>
   );
 }
@@ -225,9 +247,6 @@ function getStyles(colors) {
     name: { ...FONTS.heading, fontSize: 15, color: colors.text },
     meta: { ...FONTS.body, fontSize: 13, color: colors.textMuted },
     detail: { ...FONTS.body, fontSize: 13, color: colors.text, marginTop: SPACING.sm },
-    actions: { flexDirection: 'row', gap: SPACING.md, marginTop: SPACING.sm },
-    action: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
-    actionText: { ...FONTS.semibold, fontSize: 13, color: colors.ink },
     empty: {
       ...FONTS.body,
       fontSize: 14,

@@ -12,21 +12,19 @@ import { absoluteMediaUrl } from '../utils/mediaUrl';
 
 /**
  * Communities, shared through the server (MongoDB): which communities you
- * joined, everyone's posts, comments and votes — so a post from one phone
+ * joined, everyone's posts and comments — so a post from one phone
  * shows on every other phone.
  *
  * The community catalogue (names, covers) and the starter posts still ship
- * in the app (src/data). Votes on those starter posts stay on this device;
- * everything people create goes to the server.
+ * in the app (src/data); everything people create goes to the server.
  *
- * Guests can browse; joining, posting, commenting and voting need an account.
+ * Guests can browse; joining, posting and commenting need an account.
  */
 export const CommunitiesContext = createContext();
 
 /**
- * A community's posts are kept in one list per feed order, because Trending
- * and New are different pages from the server: "kedarkantha-club:trending",
- * "kedarkantha-club:new".
+ * A community's posts are kept in one list per feed order (data/communities
+ * FEED_SORTS; only 'new' now): "kedarkantha-club:new".
  */
 export const feedKey = (communityId, sort) => `${communityId}:${sort}`;
 
@@ -65,9 +63,6 @@ const toPost = (p) => ({
   author: p.user,
   hoursAgo: hoursSince(p.createdAt),
   createdAt: new Date(p.createdAt).getTime(),
-  // Its place in Trending: posting time moved later by votes (server:
-  // communities.trending.js). Older servers don't send it: same as createdAt.
-  trendingAt: new Date(p.trendingAt || p.createdAt).getTime(),
   flair: p.flair,
   // 'question' | 'buddy' | 'conditions' | 'report' (data/communities POST_TYPES)
   type: p.type || 'question',
@@ -84,8 +79,6 @@ const toPost = (p) => ({
   pinned: Boolean(p.pinned), // a moderator pinned it to the top
   title: p.title,
   body: p.body,
-  score: p.score,
-  serverVote: p.userVote || 0,
   commentCount: p.commentCount,
   comments: (p.comments || []).map(toComment),
   // Where the next page of comments starts (null = all loaded).
@@ -119,7 +112,6 @@ export const CommunitiesProvider = ({ children }) => {
   // The latest `details`, readable from callbacks without re-creating them.
   const detailsRef = useRef(details);
   detailsRef.current = details;
-  const [localVotes, setLocalVotes] = useState({}); // starter posts only
   // What you reported on this phone: hidden from YOU straight away (the
   // server only hides it from everyone after several reports).
   const [reported, setReported] = useState({ posts: [], comments: [] });
@@ -127,12 +119,11 @@ export const CommunitiesProvider = ({ children }) => {
   const [info, setInfo] = useState({}); // communityId -> { rules, joined, isModerator, banned }
   const localLoaded = useRef(false);
 
-  // Starter-post votes and your reports (device only).
+  // Your reports (device only).
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEYS.COMMUNITIES)
       .then((raw) => {
         const saved = raw ? JSON.parse(raw) : {};
-        setLocalVotes(saved.votes || {});
         setReported({
           posts: saved.reported?.posts || [],
           comments: saved.reported?.comments || [],
@@ -145,12 +136,9 @@ export const CommunitiesProvider = ({ children }) => {
   }, []);
   useEffect(() => {
     if (localLoaded.current) {
-      AsyncStorage.setItem(
-        STORAGE_KEYS.COMMUNITIES,
-        JSON.stringify({ votes: localVotes, reported })
-      ).catch(() => {});
+      AsyncStorage.setItem(STORAGE_KEYS.COMMUNITIES, JSON.stringify({ reported })).catch(() => {});
     }
-  }, [localVotes, reported]);
+  }, [reported]);
 
   // Save the joined list whenever it changes (server refresh, join, leave),
   // once the server's list is in, so an empty list never overwrites it.
@@ -212,7 +200,7 @@ export const CommunitiesProvider = ({ children }) => {
     return () => sub.remove();
   }, []);
 
-  // ── Posts: one list per community and feed order (Trending, New), paged
+  // ── Posts: one list per community and feed order ('new'), paged
   // with a cursor, 20 at a time. The server decides the order. ──
   // feedKey → { nextCursor, pagesLoaded, loading }
   const postPaging = useRef({});
@@ -222,8 +210,8 @@ export const CommunitiesProvider = ({ children }) => {
     (postPaging.current[key] ??= { nextCursor: null, pagesLoaded: 0, loading: false });
 
   /**
-   * Fetch the first page of a community's feed, in `sort` order ('trending'
-   * or 'new'): on open, when switching order, and on pull-to-refresh.
+   * Fetch the first page of a community's feed, in `sort` order ('new'):
+   * on open and on pull-to-refresh.
    * If you've scrolled into later pages, they stay below (see refreshFirstPage).
    */
   const loadPosts = useCallback(async (communityId, sort) => {
@@ -234,9 +222,8 @@ export const CommunitiesProvider = ({ children }) => {
       if (page.pinned) setPinned((m) => ({ ...m, [communityId]: page.pinned.map(toPost) }));
       const p = pagingFor(key);
       const loadedMore = p.pagesLoaded > 1;
-      // When pages are merged, keep the server's order: by trending time or by posting time.
-      let sortValue = (post) => post.createdAt;
-      if (sort === 'trending') sortValue = (post) => post.trendingAt;
+      // When pages are merged, keep the server's order: newest first.
+      const sortValue = (post) => post.createdAt;
       setPosts((prev) => ({
         ...prev,
         [key]: refreshFirstPage(prev[key] || [], page.posts.map(toPost), { loadedMore, sortValue }),
@@ -393,42 +380,12 @@ export const CommunitiesProvider = ({ children }) => {
     );
   }, []);
 
-  /** direction: 1 (up) or -1 (down); tapping the active one clears it. */
-  const vote = useCallback(
-    async (postId, direction) => {
-      if (!isServerId(postId)) {
-        setLocalVotes((prev) => ({
-          ...prev,
-          [postId]: prev[postId] === direction ? 0 : direction,
-        }));
-        return;
-      }
-      requireSignIn();
-      const current =
-        details[postId]?.serverVote ??
-        Object.values(posts)
-          .flat()
-          .find((p) => p.id === postId)?.serverVote ??
-        0;
-      const value = current === direction ? 0 : direction;
-      patchPost(postId, (p) => ({ serverVote: value, score: p.score + (value - p.serverVote) }));
-      try {
-        const res = await api.voteCommunityPost(postId, value);
-        patchPost(postId, () => ({ serverVote: res.userVote, score: res.score }));
-      } catch {
-        loadPost(postId);
-      }
-    },
-    [details, posts, patchPost, requireSignIn, loadPost]
-  );
-
   const addPost = useCallback(
     // draft: { type, title, body, place?, buddy?, proof?, photos? } from PostComposerModal
     async (communityId, draft) => {
       requireSignIn();
       const post = toPost(await api.createCommunityPost(communityId, draft));
-      // On top of New (the screen switches to it). Trending shows it once
-      // it's reloaded: with no votes yet, it isn't always first there.
+      // On top of the feed straight away (newest first).
       const key = feedKey(communityId, 'new');
       setPosts((prev) => ({ ...prev, [key]: [post, ...(prev[key] || [])] }));
       return post;
@@ -606,10 +563,8 @@ export const CommunitiesProvider = ({ children }) => {
       stats,
       posts,
       details,
-      localVotes,
       reported,
       toggleJoin,
-      vote,
       addPost,
       addComment,
       deletePost,
@@ -637,10 +592,8 @@ export const CommunitiesProvider = ({ children }) => {
       stats,
       posts,
       details,
-      localVotes,
       reported,
       toggleJoin,
-      vote,
       addPost,
       addComment,
       deletePost,

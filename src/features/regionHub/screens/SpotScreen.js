@@ -14,7 +14,8 @@ import HappeningList from '../components/HappeningList';
 import SpotHighlights from '../components/SpotHighlights';
 import TapesRail from '../components/TapesRail';
 import PackageRow from '../components/PackageRow';
-import EmptyNote from '../components/EmptyNote';
+import SoonCard from '../components/SoonCard';
+import { Sparkles, Newspaper, Clapperboard, Rocket } from 'lucide-react-native';
 import { HubError } from '../components/HubSkeleton';
 import { spotTint } from '../utils/hubStyle';
 import { spotImageFor } from '../utils/hubImages';
@@ -56,8 +57,6 @@ export default function SpotScreen({ navigation, route }) {
   // Packages only where trips are live (older servers may still send them).
   const packages = data && LIVE_REGION_KEYS.includes(regionKey) ? data.packages : [];
   const highlights = data?.spot.highlights || [];
-  const empty =
-    data && !highlights.length && !items.length && !data.tapes.length && !packages.length;
 
   // Trips to this spot, searched the way the trip search lists them. A spot
   // has other names ("Bir Billing": bir, billing), so try each of them.
@@ -107,31 +106,50 @@ export default function SpotScreen({ navigation, route }) {
             ) : null}
             <Text style={[styles.region, { color: fg }]}>{data.region.name}</Text>
           </View>
-          {highlights.length ? (
-            <HubSection title="Top things to do">
+          {/* Every spot shows every section; empty ones say "coming soon". */}
+          <HubSection title="Top things to do">
+            {highlights.length ? (
               <SpotHighlights items={highlights} />
-            </HubSection>
-          ) : null}
-          {items.length ? (
-            <HubSection title="Good to know">
+            ) : (
+              <SoonCard
+                icon={Sparkles}
+                text={`The best things to do in ${spotName} will be live here soon.`}
+              />
+            )}
+          </HubSection>
+          <HubSection title="Good to know">
+            {items.length ? (
               <HappeningList items={items} onOpen={actions.openItem} regionKey={regionKey} />
-            </HubSection>
-          ) : null}
-          {data.tapes.length ? (
-            <HubSection title="Tapes from here" bleed>
+            ) : (
+              <SoonCard
+                icon={Newspaper}
+                text={`Weather, roads, events and tips for ${spotName} will be live here soon.`}
+              />
+            )}
+          </HubSection>
+          <HubSection title="Tapes from here" bleed>
+            {data.tapes.length ? (
               <TapesRail tapes={data.tapes} onOpen={(i) => actions.openTapes(data.tapes, i)} />
-            </HubSection>
-          ) : null}
-          {packages.length ? (
-            <HubSection title="Trips that go here">
-              {packages.map((t) => (
-                <PackageRow key={t._id} trip={t} onPress={actions.openTrip} />
-              ))}
-            </HubSection>
-          ) : null}
-          {empty ? (
-            <EmptyNote text="No tapes or trips here yet. Be the first to post one." />
-          ) : null}
+            ) : (
+              <SoonCard
+                inset
+                icon={Clapperboard}
+                text={`Travellers' tapes from ${spotName} will show here soon. Been there? Post the first one.`}
+                cta="Share a tape"
+                onPress={actions.postTape}
+              />
+            )}
+          </HubSection>
+          <HubSection title="Trips that go here">
+            {packages.length ? (
+              packages.map((t) => <PackageRow key={t._id} trip={t} onPress={actions.openTrip} />)
+            ) : (
+              <SoonCard
+                icon={Rocket}
+                text={`Trip packages to ${spotName} will be live here soon.`}
+              />
+            )}
+          </HubSection>
         </ScrollView>
       )}
       {data ? (

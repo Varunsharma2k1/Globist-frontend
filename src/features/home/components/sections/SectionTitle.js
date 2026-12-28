@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../../../../hooks/useTheme';
-import { TYPE } from '../../../../theme/typography';
+import { FONTS } from '../../../../theme';
 import { PAD, T, TITLE_SCALE } from './layout';
 
 /**
- * A Home section title (the header's display face), optional subtitle, and
+ * A Home section title (26px system semibold), optional subtitle, and
  * on the right either "See all" or a quiet `meta` label ("1 of 5", streak).
  */
 export default function SectionTitle({ title, subtitle, onSeeAll, meta, metaLabel, style }) {
@@ -14,7 +14,7 @@ export default function SectionTitle({ title, subtitle, onSeeAll, meta, metaLabe
     <View style={[styles.wrap, style]}>
       <View style={styles.row}>
         <Text
-          style={[TYPE.section, styles.title, { color: colors.heading }]}
+          style={[styles.title, { color: colors.heading }]}
           numberOfLines={1}
           maxFontSizeMultiplier={TITLE_SCALE}
           accessibilityRole="header"
@@ -60,6 +60,6 @@ export default function SectionTitle({ title, subtitle, onSeeAll, meta, metaLabe
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: PAD, marginBottom: 14 },
   row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-  title: { flexShrink: 1 },
+  title: { ...FONTS.semibold, fontSize: 26, lineHeight: 32, flexShrink: 1 },
   sub: { marginTop: 4 },
 });

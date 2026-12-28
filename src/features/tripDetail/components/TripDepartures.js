@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, CalendarDays } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
+import SoonCard from '../../regionHub/components/SoonCard';
 import { formatDay, todayIso } from '../../booking/utils/departures';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
 
@@ -11,7 +12,8 @@ const day = (d) => String(d).slice(0, 10); // server: the agency's picked day at
 /**
  * The agency's upcoming batches: "Fri, 4 Dec – Thu, 10 Dec · Filling fast".
  * Tapping an open one goes to booking with that date picked. Renders
- * nothing for trips without batches (their dates are picked in booking).
+ * nothing for trips without batches (their dates are picked in booking);
+ * "coming soon" when every batch has already left.
  */
 export default function TripDepartures({ departures, onPick }) {
   const { colors, typography } = useTheme();
@@ -19,7 +21,17 @@ export default function TripDepartures({ departures, onPick }) {
   const [all, setAll] = useState(false);
   const today = todayIso();
   const upcoming = (departures || []).filter((b) => day(b.start) > today);
-  if (!upcoming.length) return null;
+  if (!departures?.length) return null;
+  if (!upcoming.length) {
+    return (
+      <View style={styles.section}>
+        <Text style={typography.h3}>Departure dates</Text>
+        <View style={styles.soon}>
+          <SoonCard icon={CalendarDays} text="New departure dates will be live here soon." />
+        </View>
+      </View>
+    );
+  }
   const shown = all ? upcoming : upcoming.slice(0, SHOWN);
 
   return (
@@ -73,6 +85,7 @@ export default function TripDepartures({ departures, onPick }) {
 function getStyles(colors) {
   return StyleSheet.create({
     section: { marginBottom: SPACING.lg },
+    soon: { marginTop: SPACING.sm },
     list: { marginTop: SPACING.sm, gap: SPACING.sm },
     row: {
       flexDirection: 'row',
