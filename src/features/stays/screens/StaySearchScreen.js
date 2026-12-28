@@ -9,7 +9,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { Search, X } from 'lucide-react-native';
+import { Search, X, BedDouble } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import Input from '../../../components/Input';
 import Skeleton from '../../../components/Skeleton';
@@ -17,6 +17,7 @@ import { useTheme } from '../../../hooks/useTheme';
 import { useFocusAfterTransition } from '../../../hooks/useFocusAfterTransition';
 import { getStayPlaces } from '../../../api/stays';
 import EmptyNote from '../../regionHub/components/EmptyNote';
+import SoonCard from '../../regionHub/components/SoonCard';
 import DestinationChips from '../../tripSearch/components/DestinationChips';
 import { SPACING, RADIUS, FONTS, LAYOUT } from '../../../theme';
 import { useStaySearch } from '../hooks/useStaySearch';
@@ -150,11 +151,12 @@ export default function StaySearchScreen({ navigation, route }) {
               ) : null
             }
             ListEmptyComponent={
-              <EmptyNote
+              <SoonCard
+                icon={BedDouble}
                 text={
                   query.trim()
-                    ? `No stays in “${query.trim()}” yet. Try a nearby place.`
-                    : 'No stays listed yet. Check back soon.'
+                    ? `Stays in “${query.trim()}” will be live here soon. Try a nearby place meanwhile.`
+                    : 'Hostels and stays will be live here soon.'
                 }
               />
             }

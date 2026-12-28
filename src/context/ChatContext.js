@@ -199,6 +199,21 @@ export function ChatProvider({ children }) {
         }
         emit({ type: 'deleted', ...evt });
       });
+      // Someone reacted to a message (or took their reaction off).
+      socket.on('message:reaction', (evt) => emit({ type: 'reaction', ...evt }));
+      // A message's words were changed by its sender.
+      socket.on('message:edited', (evt) => {
+        if (evt.lastMessageText) {
+          setConversations((prev) =>
+            prev.map((c) =>
+              String(c._id) === evt.conversationId && c.lastMessage
+                ? { ...c, lastMessage: { ...c.lastMessage, text: evt.lastMessageText } }
+                : c
+            )
+          );
+        }
+        emit({ type: 'edited', ...evt });
+      });
       socket.on('conversation:read', (evt) => {
         if (evt.userId === userId) {
           setConversations((prev) =>
@@ -207,7 +222,14 @@ export function ChatProvider({ children }) {
         } else {
           setConversations((prev) =>
             prev.map((c) =>
-              String(c._id) === evt.conversationId ? { ...c, otherLastReadAt: evt.at } : c
+              String(c._id) === evt.conversationId
+                ? {
+                    ...c,
+                    otherLastReadAt: evt.at,
+                    // Group chats: each member's own read time ("Seen by").
+                    readAt: { ...(c.readAt || {}), [evt.userId]: evt.at },
+                  }
+                : c
             )
           );
         }

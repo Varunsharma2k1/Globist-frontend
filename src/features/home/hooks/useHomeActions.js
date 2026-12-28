@@ -46,16 +46,12 @@ export function useHomeActions(navigation, home) {
       searchStays: () => navigation.navigate('StaySearch', { focus: true }),
       staysIn: (place) => navigation.navigate('StaySearch', { query: place }),
       explore: () => navigation.navigate('ExploreTab'),
+      // "Popular places" circle: that place's existing city page.
+      spot: ({ regionKey, spotKey }) => navigation.navigate('RegionSpot', { regionKey, spotKey }),
+      // "Trips this week" card: the trip's page.
+      trip: (trip) => navigation.navigate('TripDetail', { tripId: trip._id, title: trip.title }),
       // A Happening now card: its own page (dates, trips to book, tips).
       happening: (item) => openHappening(navigation, item),
-      // Question of the day: a place's tapes. No per-place tape list exists
-      // yet, so this opens its state's tapes.
-      regionTapes: (option) =>
-        navigation.navigate('RegionSection', {
-          regionKey: option.regionKey,
-          section: 'tapes',
-          title: `Tapes near ${option.name}`,
-        }),
       happeningAll: () => navigation.navigate('HappeningList'),
       // Tape of the day plays in the Tapes tab, pinned on top of the feed
       // (see usePinnedReel), so swiping on goes through the real reel feed.

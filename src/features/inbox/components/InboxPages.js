@@ -103,9 +103,10 @@ export function ChatsPage({ width, isSignedIn, onSignIn }) {
           }
         />
       )}
-      {chat.conversations.map((c) => (
+      {chat.conversations.map((c, i) => (
         <ChatRow
           key={c._id}
+          divider={i < chat.conversations.length - 1}
           chat={c}
           myId={chat.userId}
           typing={chat.typing[c._id]}
@@ -143,9 +144,10 @@ export function CommunitiesPage({ width, isSignedIn, onSignIn }) {
           body="Join travel clubs to see their posts and chat with people heading where you are."
         />
       )}
-      {joinedCommunities.map((g) => (
+      {joinedCommunities.map((g, i) => (
         <CommunityRow
           key={g.id}
+          divider={i < joinedCommunities.length - 1}
           community={g}
           onPress={() => navigation.navigate('CommunityDetail', { communityId: g.id })}
         />
@@ -154,7 +156,7 @@ export function CommunitiesPage({ width, isSignedIn, onSignIn }) {
         title="Discover Communities"
         variant={joinedCommunities.length ? 'outline' : 'primary'}
         onPress={() => navigation.navigate('Communities')}
-        style={{ marginTop: SPACING.sm }}
+        style={{ marginTop: SPACING.md, marginHorizontal: SPACING.sm }}
       />
     </Page>
   );
@@ -163,13 +165,15 @@ export function CommunitiesPage({ width, isSignedIn, onSignIn }) {
 function getStyles(colors) {
   return StyleSheet.create({
     content: {
-      padding: SPACING.md,
+      paddingHorizontal: SPACING.sm,
+      paddingTop: SPACING.sm,
+      paddingBottom: SPACING.xl,
       width: '100%',
       maxWidth: LAYOUT.contentMaxWidth,
       alignSelf: 'center',
     },
-    // Space between each row card.
-    list: { gap: SPACING.sm + 4 },
+    // Flat rows (chats, communities): each has its own padding and hairline.
+    list: { gap: 0 },
     empty: { alignItems: 'center', paddingVertical: SPACING.xl, paddingHorizontal: SPACING.lg },
     emptyTitle: {
       fontSize: 18,

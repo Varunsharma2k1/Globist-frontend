@@ -56,10 +56,34 @@ export const createBooking = async (bookingData) => {
     occupancy: bookingData.occupancy,
     paymentMethod: bookingData.paymentMethod,
     referredBy: bookingData.referredBy,
+    sourceReel: bookingData.sourceReel,
     communityPostId: bookingData.communityPostId,
   });
-  return normalizeBooking(response.data);
+  // WhatsApp mode: { booking, whatsappUrl, existing }. In-app payment mode: the booking itself.
+  const data = response.data || {};
+  if (data.booking) {
+    return {
+      booking: normalizeBooking(data.booking),
+      whatsappUrl: data.whatsappUrl || null,
+      existing: Boolean(data.existing),
+    };
+  }
+  return { booking: normalizeBooking(data), whatsappUrl: null, existing: false };
 };
+
+/** The WhatsApp link for one of my booking requests (to reopen the chat). */
+export const getBookingWhatsapp = async (bookingId) =>
+  (await client.get(`/bookings/${bookingId}/whatsapp`)).data.whatsappUrl;
+
+/** "I've paid" (optionally with a screenshot key from uploadPaymentProof). */
+export const markBookingPaid = async (bookingId, proofKey) =>
+  normalizeBooking(
+    (await client.post(`/bookings/${bookingId}/mark-paid`, proofKey ? { proofKey } : {})).data.booking
+  );
+
+/** Expiring link to my own payment screenshot. */
+export const getPaymentProofUrl = async (bookingId) =>
+  (await client.get(`/bookings/${bookingId}/payment-proof`)).data.url;
 
 /**
  * Fetches all bookings made by the current authenticated user.
@@ -96,3 +120,7 @@ export const demoCompleteBooking = async (bookingId) =>
 /** Cancel one of my upcoming bookings (server id). Seats go back to the agency. */
 export const cancelMyBooking = async (bookingId) =>
   normalizeBooking((await client.patch(`/bookings/${bookingId}/cancel`)).data.booking);
+
+/** Trip-day check-in with the phone's position (sent once, never tracked). */
+export const checkInBooking = async (bookingId, { lat, lng, mocked }) =>
+  (await client.post(`/bookings/${bookingId}/check-in`, { lat, lng, mocked })).data;

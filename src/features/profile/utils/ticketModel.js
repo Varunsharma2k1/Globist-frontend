@@ -72,8 +72,16 @@ export function toTicket(
   const status = lb?.status || sb?.status;
 
   let kind = 'upcoming';
-  if (status === 'cancelled' || sb?.status === 'cancelled' || cancelledIds.has(serverId)) {
+  const expired = sb?.status === 'expired';
+  if (
+    status === 'cancelled' ||
+    sb?.status === 'cancelled' ||
+    expired ||
+    cancelledIds.has(serverId)
+  ) {
     kind = 'cancelled';
+  } else if (sb?.status === 'requested') {
+    kind = 'upcoming'; // still waiting for "I've paid", even if the date slipped by
   } else if (status === 'completed' || sb?.status === 'completed' || (end && end < now)) {
     kind = 'completed';
   }
@@ -87,6 +95,20 @@ export function toTicket(
   const group = companion
     ? [sb.owner, ...companions].filter(Boolean)
     : [me, ...companions].filter(Boolean);
+  // Trip-day check-in: from the departure day to the last day (India time), confirmed only.
+  const today = dayIndex(now);
+  const onTrip =
+    sb?.status === 'confirmed' && start && end && dayIndex(start) <= today && today <= dayIndex(end);
+  const checkedIn = Boolean(sb?.myCheckin?.passed);
+  const canCheckIn = kind === 'upcoming' && onTrip && !checkedIn;
+  let chip = 'CONFIRMED';
+  let chipWarn = false;
+  if (sb?.status === 'requested') [chip, chipWarn] = ['REQUESTED · WAITING FOR PAYMENT', true];
+  else if (sb?.status === 'disputed') [chip, chipWarn] = ['UNDER REVIEW', true];
+  else if (canCheckIn) chip = 'CHECK IN TODAY';
+  else if (checkedIn) chip = 'CHECKED IN ✓';
+  else if (companion) chip = `UPCOMING · WITH ${String(sb.owner?.name || '').toUpperCase()}`;
+  else if (sb?.paymentStatus === 'due') [chip, chipWarn] = ['UPCOMING · PAYMENT DUE', true];
   const cover = sb?.coverUrl ? absoluteMediaUrl(sb.coverUrl) : getCoverImage(trip);
 
   return {
@@ -104,9 +126,23 @@ export function toTicket(
     durationLabel: sb?.durationLabel || daysLabel(trip.duration),
     travellers,
     boardsIn: boardsIn(start, now),
-    paymentDue: sb?.paymentStatus === 'due',
-    refundStatus: kind === 'cancelled' ? sb?.refundStatus || (lb ? 'refunded' : null) : null,
-    tapePosted: Boolean(lb?.reelId),
+    chip,
+    chipWarn,
+    canCheckIn,
+    checkedIn,
+    // WhatsApp booking: seats held until they tap "I've paid".
+    awaitingPayment: sb?.status === 'requested' && sb?.role !== 'companion',
+    holdExpiresAt: sb?.holdExpiresAt || null,
+    code: sb?.code || '',
+    agencyName: sb?.operator?.name || trip.agency?.name || '',
+    expired,
+    underReview: sb?.status === 'disputed',
+    paymentDue: sb?.paymentStatus === 'due' && sb?.status !== 'requested',
+    refundStatus:
+      kind === 'cancelled' && !expired ? sb?.refundStatus || (lb ? 'refunded' : null) : null,
+    tapePosted: Boolean(lb?.reelId) || sb?.myTapeSlot === 'used',
+    // Server bookings (WhatsApp flow): this person's own tape slot is free.
+    canPostTape: !lb && sb?.myTapeSlot === 'free',
     rating: serverId && sb?.role !== 'companion' ? ratings[serverId] || null : null,
     ledgerId: lb?._id || null,
     serverId,

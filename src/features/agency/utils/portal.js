@@ -29,6 +29,9 @@ export const TRIP_STATUS = {
 export const BOOKING_STATUS = {
   confirmed: { label: 'CONFIRMED', variant: 'success' },
   pending: { label: 'AWAITING PAYMENT', variant: 'primary' },
+  requested: { label: 'WAITING FOR PAYMENT', variant: 'primary' },
+  disputed: { label: 'UNDER REVIEW', variant: 'default' },
+  expired: { label: 'EXPIRED', variant: 'default' },
   completed: { label: 'COMPLETED', variant: 'default' },
   cancelled: { label: 'CANCELLED', variant: 'default' },
 };

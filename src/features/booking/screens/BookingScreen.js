@@ -13,6 +13,8 @@ import WalletRedeemCard from '../components/WalletRedeemCard';
 import PriceBreakdownCard from '../components/PriceBreakdownCard';
 import BookingBottomBar from '../components/BookingBottomBar';
 import BookingConfirmedView from '../components/BookingConfirmedView';
+import BookingRequestView from '../components/BookingRequestView';
+import WhatsAppNote from '../components/WhatsAppNote';
 import TripOccupancyPicker from '../../tripDetail/components/TripOccupancyPicker';
 import { OCCUPANCY_LABELS } from '../../../data/occupancy';
 import { formatDay, formatDaysNights } from '../utils/departures';
@@ -35,16 +37,28 @@ export default function BookingScreen({ route, navigation }) {
 
   const form = useBookingForm(trip, referral, occupancy, date);
 
+  const toMyTrips = () =>
+    navigation.reset({
+      index: 1,
+      routes: [{ name: 'MainTabs' }, { name: 'ProfileTrips', params: { kind: 'booked' } }],
+    });
+
+  if (form.request) {
+    return (
+      <BookingRequestView
+        request={form.request}
+        trip={trip}
+        onViewTrips={toMyTrips}
+        onGoHome={() => navigation.navigate('MainTabs')}
+      />
+    );
+  }
+
   if (form.confirmedBooking) {
     return (
       <BookingConfirmedView
         booking={form.confirmedBooking}
-        onViewTrips={() =>
-          navigation.reset({
-            index: 1,
-            routes: [{ name: 'MainTabs' }, { name: 'ProfileTrips', params: { kind: 'booked' } }],
-          })
-        }
+        onViewTrips={toMyTrips}
         onGoHome={() => navigation.navigate('MainTabs')}
       />
     );
@@ -106,21 +120,28 @@ export default function BookingScreen({ route, navigation }) {
             max={form.maxTravelers}
           />
 
-          <Input
-            label="Contact Phone"
-            value={form.phone}
-            onChangeText={form.setPhone}
-            keyboardType="phone-pad"
-            placeholder="+91 98765 43210"
-          />
+          {/* WhatsApp mode: the agency gets your number from the chat itself. */}
+          {form.whatsapp ? null : (
+            <Input
+              label="Contact Phone"
+              value={form.phone}
+              onChangeText={form.setPhone}
+              keyboardType="phone-pad"
+              placeholder="+91 98765 43210"
+            />
+          )}
         </View>
 
-        <WalletRedeemCard
-          balance={form.walletBalance}
-          enabled={form.useWallet}
-          onToggle={form.setUseWallet}
-          applied={form.walletUsed}
-        />
+        {form.whatsapp ? (
+          <WhatsAppNote agencyName={trip?.agency?.name} />
+        ) : (
+          <WalletRedeemCard
+            balance={form.walletBalance}
+            enabled={form.useWallet}
+            onToggle={form.setUseWallet}
+            applied={form.walletUsed}
+          />
+        )}
 
         <PriceBreakdownCard
           travelers={form.travelers}
@@ -142,6 +163,8 @@ export default function BookingScreen({ route, navigation }) {
         loading={form.loading}
         disabled={!form.date}
         onConfirm={form.handleConfirmBooking}
+        label={form.whatsapp ? 'Book on WhatsApp' : undefined}
+        priceLabel={form.whatsapp ? 'Pay the agency' : undefined}
       />
     </View>
   );

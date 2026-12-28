@@ -71,7 +71,7 @@ export default function PassJoinScreen({ navigation, route }) {
             <Ticket size={32} color={colors.textMuted} strokeWidth={1.5} />
             <Text style={[typography.h3, styles.center]}>Got a link from a friend?</Text>
             <Text style={[typography.body, styles.center, { color: colors.textMuted }]}>
-              Paste the pass link they shared and the trip shows up in your My Trips.
+              Paste the pass link they shared and the trip shows up in your My bookings.
             </Text>
             <TextInput
               value={pasted}
@@ -109,11 +109,11 @@ export default function PassJoinScreen({ navigation, route }) {
             <Button
               title={
                 info.isOwner || info.alreadyIn
-                  ? 'Open My Trips'
+                  ? 'Open My bookings'
                   : !info.seatsLeft
                     ? 'Everyone has joined'
                     : signedIn
-                      ? 'Add to My Trips'
+                      ? 'Add to My bookings'
                       : 'Sign in to join'
               }
               loading={joining}

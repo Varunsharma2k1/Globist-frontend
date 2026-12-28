@@ -20,6 +20,7 @@ import StayTapePrompt from '../components/StayTapePrompt';
 import StayCancellationCard from '../components/StayCancellationCard';
 import CancelStaySheet from '../components/CancelStaySheet';
 import StayPaymentCard from '../components/StayPaymentCard';
+import StayWhatsAppCard from '../components/StayWhatsAppCard';
 import { refundLine } from '../utils/stayPolicy';
 import { getStyles } from '../components/stayBookingParts';
 
@@ -27,6 +28,9 @@ const TONE = {
   Upcoming: 'success',
   'Staying now': 'success',
   'Awaiting payment': 'muted',
+  'Waiting for payment': 'muted',
+  'Under review': 'muted',
+  Expired: 'error',
   Completed: 'muted',
   Cancelled: 'error',
 };
@@ -169,6 +173,7 @@ export default function StayBookingScreen({ navigation, route }) {
         </Pressable>
 
         <StayPaymentCard b={b} onChange={load} />
+        <StayWhatsAppCard b={b} onChange={load} />
         <StayTapePrompt b={b} navigation={navigation} />
 
         <StayBookingDetails b={b} styles={styles} colors={colors} />

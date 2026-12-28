@@ -4,7 +4,10 @@
     "slug": "triptape",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": ["triptape", "com.triptape.app"],
+    "scheme": [
+      "triptape",
+      "com.triptape.app"
+    ],
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -24,8 +27,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "TripTape needs access to your photos so you can post a travel reel.",
-          "videoPermission": "TripTape needs access to your videos so you can post a travel reel."
+          "photosPermission": "TripTape needs access to your photos so you can post a travel tape, share photos in chats, or add a payment screenshot.",
+          "videoPermission": "TripTape needs access to your videos so you can post a travel tape."
         }
       ],
       "expo-status-bar",
@@ -39,7 +42,28 @@
         }
       ],
       "expo-image",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TripTape checks your location once, only when you tap Check in on your trip day, to confirm you're on the trip.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsMovieWithMaxCount": 1
+          },
+          "androidIntentFilters": [
+            "video/*"
+          ],
+          "iosShareExtensionName": "TripTape Share"
+        }
+      ]
     ],
     "icon": "./assets/images/icon.png",
     "web": {

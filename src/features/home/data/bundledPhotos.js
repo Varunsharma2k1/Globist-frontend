@@ -1,6 +1,6 @@
 /**
  * Photos bundled in the app, by the `imageKey` the backend sends for a
- * "Did you know?" fact or a Question of the day option (the backend's list
+ * "Did you know?" fact (the backend's list
  * is server src/modules/daily/content/images.js; keep them in sync).
  */
 export const BUNDLED_PHOTOS = {

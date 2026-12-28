@@ -23,6 +23,8 @@ export default function StayBookBar({
   startingPrice,
   loading,
   onBook,
+  label = 'Book', // 'Book on WhatsApp' in WhatsApp mode, 'Bookings open soon' when closed
+  closed = false,
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -63,10 +65,10 @@ export default function StayBookBar({
         </Text>
       </Pressable>
       <Button
-        title="Book"
-        onPress={onBook}
+        title={closed ? 'Bookings open soon' : label}
+        onPress={closed ? undefined : onBook}
         loading={loading}
-        style={[styles.cta, !room && styles.off]}
+        style={[styles.cta, (!room || closed) && styles.off]}
       />
       <StayPriceSheet
         visible={breakup}

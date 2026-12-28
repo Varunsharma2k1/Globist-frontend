@@ -11,6 +11,8 @@ import { useFocusAfterTransition } from '../../../hooks/useFocusAfterTransition'
 import { FONTS, SPACING, LAYOUT } from '../../../theme';
 import PackageRow from '../../regionHub/components/PackageRow';
 import EmptyNote from '../../regionHub/components/EmptyNote';
+import SoonCard from '../../regionHub/components/SoonCard';
+import { Rocket } from 'lucide-react-native';
 import DestinationChips from '../components/DestinationChips';
 import { useTripCatalog } from '../hooks/useTripCatalog';
 import { popularDestinations, searchTrips } from '../utils/tripSearch';
@@ -91,7 +93,10 @@ export default function TripSearchScreen({ navigation, route }) {
   } else if (typed) {
     empty = (
       <View>
-        <EmptyNote text={`No trips for “${typed}” yet.`} />
+        <SoonCard
+          icon={Rocket}
+          text={`Trips to “${typed}” will be live here soon. Try one of these meanwhile.`}
+        />
         {destinations.length ? (
           <>
             {label('TRY ONE OF THESE')}
@@ -101,7 +106,7 @@ export default function TripSearchScreen({ navigation, route }) {
       </View>
     );
   } else {
-    empty = <EmptyNote text="No trips are open for booking right now." />;
+    empty = <SoonCard icon={Rocket} text="New trips will be live here soon." />;
   }
 
   return (

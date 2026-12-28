@@ -20,6 +20,12 @@ export const getStayGuests = async (scope = 'upcoming') =>
   (await client.get('/agency/stays/bookings/list', { params: { scope } })).data || [];
 export const cancelStayGuest = async (id) =>
   (await client.post(`/agency/stays/bookings/${id}/cancel`)).data;
+/** WhatsApp stay bookings: the host objects (not_my_customer | not_paid | cancelled). */
+export const disputeStayGuest = async (id, reason) =>
+  (await client.post(`/agency/stays/bookings/${id}/dispute`, { reason })).data;
+/** Expiring link to the guest's payment screenshot. */
+export const getStayGuestProof = async (id) =>
+  (await client.get(`/agency/stays/bookings/${id}/payment-proof`)).data.url;
 
 // Travellers
 export const getRegionStays = async (regionKey) =>
@@ -95,13 +101,19 @@ export const addDays = (iso, n) => {
 export const stayStatus = (b, today = isoDay(new Date())) =>
   b.status === 'pending'
     ? 'Awaiting payment'
-    : b.status === 'cancelled'
-      ? 'Cancelled'
-      : b.checkOut <= today
-        ? 'Completed'
-        : b.checkIn <= today
-          ? 'Staying now'
-          : 'Upcoming';
+    : b.status === 'requested'
+      ? 'Waiting for payment'
+      : b.status === 'expired'
+        ? 'Expired'
+        : b.status === 'disputed'
+          ? 'Under review'
+          : b.status === 'cancelled'
+            ? 'Cancelled'
+            : b.checkOut <= today
+              ? 'Completed'
+              : b.checkIn <= today
+                ? 'Staying now'
+                : 'Upcoming';
 export const prettyDay = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, {
@@ -110,3 +122,11 @@ export const prettyDay = (iso) => {
     month: 'short',
   });
 };
+
+/** WhatsApp bookings: the chat link again, "I've paid", check-in on arrival. */
+export const getStayWhatsapp = async (id) =>
+  (await client.get(`/stays/bookings/${id}/whatsapp`)).data.whatsappUrl;
+export const markStayPaid = async (id, proofKey) =>
+  (await client.post(`/stays/bookings/${id}/mark-paid`, proofKey ? { proofKey } : {})).data.booking;
+export const checkInStay = async (id, { lat, lng, mocked }) =>
+  (await client.post(`/stays/bookings/${id}/check-in`, { lat, lng, mocked })).data;

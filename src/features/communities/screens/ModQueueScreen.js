@@ -22,11 +22,11 @@ const REASON_LABEL = Object.fromEntries(REPORT_REASONS.map((r) => [r.id, r.label
 const reasonsText = (reasons = {}) =>
   Object.entries(reasons)
     .map(([id, n]) => `${REASON_LABEL[id] || id} ×${n}`)
-    .join(' · ') || 'Hidden by downvotes';
+    .join(' · ') || 'Hidden automatically';
 const handleOf = (u) => u?.username || u?.name || 'someone';
 
 /**
- * Moderators: what reports or downvotes hid in a community. For each one:
+ * Moderators: what reports (or the server's automatic checks) hid in a community. For each one:
  *   Restore     → back to visible (reports alone won't hide it again)
  *   Remove      → gone for everyone
  *   Ban author  → they can't post or comment here any more

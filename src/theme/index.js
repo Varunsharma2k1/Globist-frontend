@@ -19,25 +19,27 @@ const SHARED = {
   // My Trips boarding passes: printed paper in both themes (cream for
   // upcoming, a greyer "used" paper for past trips), with dark ink.
   ticket: {
-    cream: '#F4F0E8',
-    used: '#E7E3DA',
-    edge: '#DDD6C8',
+    // Dark theme paper: muted warm sand (far from white) so it's easy on the eyes.
+    cream: '#D3C8B3',
+    used: '#C2B9A8',
+    edge: '#BCB09A',
     ink: '#15171B',
-    inkMuted: '#6A6F77',
-    dash: '#C4BEB2',
+    inkMuted: '#5E5A52',
+    dash: '#A39883',
     pill: '#15171B',
     pillText: '#7CC0FF',
     accent: '#1C6FD1',
     star: '#F2A900',
-    starEmpty: '#D3CDBF',
+    starEmpty: '#B3A994',
     stampDone: '#178A63',
     stampCancel: '#C8413A',
     warning: '#B86E00',
     pillWarning: '#F5A524',
-    // Light theme: white pass, soft grey edge, tinted tear-off stub.
-    lightEdge: '#D9DDE3',
-    lightDash: '#C3C8CF',
-    lightStub: '#F5F6F8',
+    // Light theme: warm ivory pass (not pure white), sand edge, deeper tear-off stub.
+    lightPaper: '#F6EFE2',
+    lightEdge: '#E6DCC8',
+    lightDash: '#D4C8B1',
+    lightStub: '#EEE5D3',
   },
   // Home: deep-blue feature cards (same in both themes), their pills and tags.
   feature: {
@@ -86,9 +88,9 @@ export const LIGHT_COLORS = {
   link: '#0064E0', // links in bios (blue, like Instagram's)
   accent: '#B8955A',
   accentSoft: 'rgba(184, 149, 90, 0.12)',
-  accentFill: 'rgba(184, 149, 90, 0.28)', // your pick's bar in Question of the day
+  accentFill: 'rgba(184, 149, 90, 0.28)', // your pick's bar in plan polls
   divider: 'rgba(60, 60, 67, 0.12)',
-  // Home's quiet sections ("Did you know?", Question of the day chips).
+  // Quiet sections ("Did you know?" cards, Home's Book switch).
   home: {
     quiet: '#F4F5F7',
     chipBg: '#FFFFFF',
@@ -137,7 +139,8 @@ export const DARK_COLORS = {
   mode: 'dark',
   background: '#000000',
   surface: '#1C1C1E',
-  surfaceMuted: '#2C2C2E',
+  // Cards, chips and boxes on black: a quiet lift, not a grey slab (was #2C2C2E).
+  surfaceMuted: '#151517',
   text: 'rgba(255, 255, 255, 0.9)',
   textMuted: 'rgba(235, 235, 245, 0.6)',
   ink: '#FFFFFF', // inverted in dark mode (light-on-dark)

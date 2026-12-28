@@ -20,6 +20,7 @@ import AppNavigator from './src/navigation/AppNavigator';
 import { navigationRef } from './src/navigation/navigationRef';
 import { useDeepLinks } from './src/navigation/deepLinks';
 import { usePushTaps } from './src/navigation/pushTaps';
+import { useSharedVideo } from './src/navigation/shareIntent';
 import RatingGate from './src/features/ratings/components/RatingGate';
 import UploadProgressBanner from './src/features/postReel/components/UploadProgressBanner';
 import { PortalHost } from './src/components/Portal';
@@ -45,6 +46,7 @@ function AppContent() {
   useRootBackground(colors.background); // no white flicker under screens when going back
   useDeepLinks(); // triptape://plans/join/<token>, /plans/<id>, /regions/<key>
   usePushTaps(); // tapping a push opens Chats or the Activity screen
+  useSharedVideo(); // Share → TripTape from another app opens "Post a tape" with that video
   const { settings } = useSettings();
 
   const navTheme = {

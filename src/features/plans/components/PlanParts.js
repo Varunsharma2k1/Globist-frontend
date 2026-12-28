@@ -1,59 +1,83 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import Avatar from '../../../components/Avatar';
-import { MessageCircle, UserPlus, ChevronRight, PartyPopper, ThumbsUp } from 'lucide-react-native';
+import { Plus, ChevronRight, PartyPopper } from 'lucide-react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { FONTS, SPACING, RADIUS } from '../../../theme';
 import { rupees } from '../../regionHub/utils/hubStyle';
 
-/** Overlapping member faces + count. */
-export function MemberStack({ members, max = 5 }) {
+/**
+ * Overlapping member faces, a "+" seat to invite someone
+ * and the count. The "+" goes once the group is full.
+ */
+export function MemberStack({ members, max = 5, onInvite, full, inviting, onOpenMembers }) {
   const { colors } = useTheme();
   const shown = members.slice(0, max);
   return (
     <View style={styles.stack}>
-      {shown.map((m, i) => (
-        <View
-          key={m._id}
-          style={[styles.face, { marginLeft: i ? -10 : 0, borderColor: colors.background }]}
+      {/* Tap the faces: the member list (and, for admins, Remove). */}
+      <Pressable
+        onPress={onOpenMembers}
+        disabled={!onOpenMembers}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={`${members.length} members. Open member list`}
+        style={({ pressed }) => [styles.stack, pressed && { opacity: 0.7 }]}
+      >
+        {shown.map((m, i) => (
+          <View
+            key={m._id}
+            style={[styles.face, { marginLeft: i ? -10 : 0, borderColor: colors.background }]}
+          >
+            <Avatar uri={m.avatar} size={34} />
+          </View>
+        ))}
+      </Pressable>
+      {onInvite && !full ? (
+        <Pressable
+          onPress={onInvite}
+          disabled={inviting}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Invite friends"
+          style={({ pressed }) => [
+            styles.face,
+            styles.add,
+            { backgroundColor: colors.ink, borderColor: colors.background },
+            pressed && { opacity: 0.8 },
+          ]}
         >
-          <Avatar uri={m.avatar} size={26} />
-        </View>
-      ))}
-      <Text style={[styles.count, { color: colors.textMuted }]}>
-        {members.length} {members.length === 1 ? 'member' : 'members'}
-      </Text>
-    </View>
-  );
-}
-
-/** Invite + group chat, side by side. */
-export function PlanActions({ onInvite, onChat, full }) {
-  const { colors } = useTheme();
-  const btn = (Icon, label, onPress, disabled) => (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [
-        styles.action,
-        { backgroundColor: colors.surfaceMuted, opacity: disabled ? 0.45 : pressed ? 0.7 : 1 },
-      ]}
-      accessibilityRole="button"
-    >
-      <Icon size={18} color={colors.ink} strokeWidth={2.2} />
-      <Text style={[styles.actionText, { color: colors.ink }]}>{label}</Text>
-    </Pressable>
-  );
-  return (
-    <View style={styles.actions}>
-      {btn(UserPlus, full ? 'Group full' : 'Invite friends', onInvite, full)}
-      {btn(MessageCircle, 'Group chat', onChat)}
+          {inviting ? (
+            <ActivityIndicator size="small" color={colors.inkContrast} />
+          ) : (
+            <Plus size={18} color={colors.inkContrast} strokeWidth={2.6} />
+          )}
+        </Pressable>
+      ) : null}
+      <View style={styles.countBox}>
+        <Text style={[styles.count, { color: colors.ink }]}>
+          {members.length} {members.length === 1 ? 'traveller' : 'travellers'}
+        </Text>
+        {onInvite ? (
+          <Text
+            style={[styles.invite, { color: colors.textMuted }]}
+            onPress={full ? undefined : onInvite}
+            suppressHighlighting
+          >
+            {full
+              ? 'Group is full'
+              : inviting
+                ? 'Getting your invite link…'
+                : 'Tap + to invite your crew'}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 /** "It's decided" with Book now. */
-export function DecidedBanner({ item, onBook, isOwner, onUndo }) {
+export function DecidedBanner({ item, onBook, isAdmin, onUndo }) {
   const { colors } = useTheme();
   if (!item?.trip) return null;
   return (
@@ -61,7 +85,7 @@ export function DecidedBanner({ item, onBook, isOwner, onUndo }) {
       <View style={styles.bannerTop}>
         <PartyPopper size={18} color={colors.inkContrast} />
         <Text style={[styles.bannerLabel, { color: colors.inkContrast }]}>It’s decided</Text>
-        {isOwner ? (
+        {isAdmin ? (
           <Pressable onPress={onUndo} hitSlop={8} style={styles.undo}>
             <Text style={[styles.undoText, { color: colors.inkContrast }]}>Change</Text>
           </Pressable>
@@ -89,61 +113,21 @@ export function DecidedBanner({ item, onBook, isOwner, onUndo }) {
   );
 }
 
-/** Vote pill: filled when it has my vote. */
-export function VoteButton({ item, onPress }) {
-  const { colors } = useTheme();
-  const on = item.myVote;
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      accessibilityLabel={`${on ? 'Remove vote' : 'Vote'}, ${item.voteCount} votes`}
-      style={({ pressed }) => [
-        styles.vote,
-        on
-          ? { backgroundColor: colors.ink, borderColor: colors.ink }
-          : { borderColor: colors.divider },
-        pressed && { transform: [{ scale: 0.95 }] },
-      ]}
-    >
-      <ThumbsUp
-        size={15}
-        color={on ? colors.inkContrast : colors.ink}
-        fill={on ? colors.inkContrast : 'transparent'}
-        strokeWidth={2.2}
-      />
-      <Text style={[styles.voteText, { color: on ? colors.inkContrast : colors.ink }]}>
-        {item.voteCount}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   stack: { flexDirection: 'row', alignItems: 'center' },
   face: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  count: { ...FONTS.semibold, fontSize: 13, marginLeft: SPACING.sm },
-  actions: { flexDirection: 'row', gap: 10, marginTop: SPACING.md },
-  action: {
-    flex: 1,
-    height: 46,
-    borderRadius: RADIUS.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  actionText: { ...FONTS.semibold, fontSize: 14 },
+  add: { marginLeft: -10 },
+  countBox: { marginLeft: SPACING.sm + 2, flexShrink: 1 },
+  count: { ...FONTS.semibold, fontSize: 14 },
+  invite: { ...FONTS.body, fontSize: 12, marginTop: 1 },
   banner: { borderRadius: RADIUS.lg, padding: SPACING.lg - 4, marginTop: SPACING.lg },
   bannerTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bannerLabel: {
@@ -167,16 +151,4 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   bookText: { ...FONTS.semibold, fontSize: 15 },
-  vote: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    height: 34,
-    paddingHorizontal: 12,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    alignSelf: 'center',
-    marginLeft: SPACING.sm,
-  },
-  voteText: { ...FONTS.semibold, fontSize: 14 },
 });

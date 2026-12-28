@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
-  TouchableOpacity,
   FlatList,
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SendHorizontal, BadgeCheck, ImagePlus } from 'lucide-react-native';
+import { BadgeCheck } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Header from '../../../components/Header';
 import { useTheme } from '../../../hooks/useTheme';
@@ -25,21 +23,35 @@ import { absoluteMediaUrl } from '../../../utils/mediaUrl';
 import { SPACING } from '../../../theme';
 import { getStyles } from '../styles';
 import MessageBubble from '../components/MessageBubble';
+import MessageActionsSheet from '../components/MessageActionsSheet';
+import ChatComposer from '../components/ChatComposer';
+import JumpToLatest from '../components/JumpToLatest';
+import MemberActionsSheet from '../components/group/MemberActionsSheet';
+import { useGroupAdmin } from '../hooks/useGroupAdmin';
+import TypingBubble from '../components/TypingBubble';
+import Icebreakers from '../components/Icebreakers';
+import { useMessageReactions } from '../hooks/useMessageReactions';
+import { useMessageEdit, canEditMessage } from '../hooks/useMessageEdit';
+import { useGroupMembers, nameColor } from '../hooks/useGroupMembers';
+import { useJumpToLatest } from '../hooks/useJumpToLatest';
+import { myReaction } from '../utils/reactions';
 import { getMessages, messageCursor, startConversation, deleteMessage } from '../../../api/chat';
-import { getPlan } from '../../../api/plans';
 import { partnerLine } from '../../../utils/businessKind';
-import { WRITING_INPUT } from '../../../components/writingInput';
 import { uploadChatPhoto } from '../../../api/media';
 import PostPhotoViewer from '../../communities/components/PostPhotoViewer';
 
 const MAX_PHOTOS_AT_ONCE = 5;
 
 /** The list after a delete: wiped in place (for everyone) or removed (for me). */
-function applyDelete(list, messageId, forEveryone) {
+function applyDelete(list, messageId, forEveryone, deletedBy) {
   const id = String(messageId);
   if (!forEveryone) return list.filter((m) => String(m._id) !== id);
-  return list.map((m) =>
-    String(m._id) === id
+  return list.map((m) => {
+    // Replies quoting it lose the quote's words too.
+    if (m.reply && String(m.reply.message) === id) {
+      return { ...m, reply: { ...m.reply, text: '', deleted: true } };
+    }
+    return String(m._id) === id
       ? {
           _id: m._id,
           sender: m.sender,
@@ -49,12 +61,17 @@ function applyDelete(list, messageId, forEveryone) {
           kind: 'text',
           text: '',
           deleted: true,
+          ...(deletedBy ? { deletedBy } : {}),
         }
-      : m
-  );
+      : m;
+  });
 }
 
 const PAGE = 30;
+
+// What a quote of this message says (a shared item without a note: its label).
+const QUOTE_LABEL = { reel: '🎬 Tape', trip: '🧭 Trip', stay: '🏡 Stay', image: '📷 Photo' };
+const quoteText = (m) => (m?.text || QUOTE_LABEL[m?.kind] || '').slice(0, 140);
 const sameId = (a, b) => String(a) === String(b);
 const showDayBreak = (m, older) =>
   !older || new Date(older.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
@@ -107,6 +124,13 @@ export default function ChatThreadScreen({ route, navigation }) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMore, setHasMore] = useState(Boolean(cached?.hasMore));
   const [text, setText] = useState('');
+  const [replyTo, setReplyTo] = useState(null); // the message I'm answering
+  const [actionsFor, setActionsFor] = useState(null); // long-pressed message
+  const [highlightId, setHighlightId] = useState(null); // a quote jumped to
+  const listRef = useRef(null);
+  const inputRef = useRef(null);
+  // Messages that arrive after the chat opened pop in; history doesn't.
+  const openedAt = useRef(Date.now()).current;
   const [viewerPhoto, setViewerPhoto] = useState(null); // a photo open full screen
   // clientId → the uploaded photo ({ key, width, height }): a retry after a
   // failed SEND doesn't upload the file again.
@@ -135,16 +159,32 @@ export default function ChatThreadScreen({ route, navigation }) {
   // Group plan chats: names come from the plan (params.memberNames: id -> name).
   const isGroup = (live?.kind || conversation?.kind) === 'group';
   const groupPlanId = live?.plan || conversation?.plan;
-  const [memberNames, setMemberNames] = useState(params.memberNames || {});
-  useEffect(() => {
-    // Opened from the inbox: look the names up from the plan once.
-    if (!isGroup || params.memberNames || !groupPlanId) return;
-    getPlan(groupPlanId)
-      .then((p) =>
-        setMemberNames(Object.fromEntries(p.members.map((m) => [String(m._id), m.name])))
-      )
-      .catch(() => {});
-  }, [isGroup, groupPlanId, params.memberNames]);
+  // Members' names and faces, and who has read what (group chats).
+  const group = useGroupMembers({
+    isGroup,
+    planId: groupPlanId,
+    initialNames: params.memberNames,
+    readAt: live?.readAt || conversation?.readAt,
+    userId,
+    watchPlan: chat.watchPlan,
+    subscribe,
+  });
+  const memberNames = group.names;
+  // Tap someone's face or name in a group: their options (admins can
+  // remove them or change their role right here, like WhatsApp).
+  const [memberFor, setMemberFor] = useState(null);
+  const groupAdmin = useGroupAdmin(groupPlanId, async () => {}); // the group reloads itself
+  const openMember = (senderId) => {
+    const info = group.members[String(senderId)];
+    if (info) setMemberFor({ _id: String(senderId), ...info });
+  };
+  const fromMemberSheet = (fn) => (m) => {
+    setMemberFor(null);
+    setTimeout(() => fn(m), 300); // let the sheet close before a dialog
+  };
+  // "Unread messages" goes above the first one I hadn't read when I opened it.
+  const [unreadAtOpen] = useState(() => live?.unread || conversation?.unread || 0);
+  const [firstUnreadId, setFirstUnreadId] = useState(null);
   const otherLastReadAt = live?.otherLastReadAt || conversation?.otherLastReadAt;
 
   // Resolve the conversation when opened from a profile.
@@ -223,7 +263,7 @@ export default function ChatThreadScreen({ route, navigation }) {
     return subscribe((evt) => {
       if (evt.type === 'reconnect') return loadLatest();
       if (evt.type === 'deleted' && sameId(evt.conversationId, conversationId)) {
-        setMessages((prev) => applyDelete(prev, evt.messageId, evt.forEveryone));
+        setMessages((prev) => applyDelete(prev, evt.messageId, evt.forEveryone, evt.deletedBy));
         return undefined;
       }
       if (evt.type !== 'message' || !sameId(evt.message.conversation, conversationId)) return;
@@ -277,6 +317,7 @@ export default function ChatThreadScreen({ route, navigation }) {
         }
         extra = { image: photo };
       }
+      if (pending.replyToId) extra = { ...extra, replyTo: pending.replyToId };
       const sent = await sendMessage(conversationId, pending.text, pending.clientId, extra);
       // Keep showing the phone's copy of a photo we just sent (no reload flash).
       const saved =
@@ -299,9 +340,28 @@ export default function ChatThreadScreen({ route, navigation }) {
     }
   };
 
-  const onSend = () => {
-    const body = text.trim();
+  // The quote a new message carries while it sends (the server keeps its own).
+  const replyFields = () =>
+    replyTo
+      ? {
+          replyToId: replyTo._id,
+          reply: {
+            message: replyTo._id,
+            sender: replyTo.sender,
+            kind: replyTo.kind,
+            text: quoteText(replyTo),
+          },
+        }
+      : {};
+
+  const onSend = (preset) => {
+    const body = (typeof preset === 'string' ? preset : text).trim();
     if (!body || !conversationId) return;
+    if (edit.editing && typeof preset !== 'string') {
+      stopTyping();
+      edit.save(body);
+      return;
+    }
     const clientId = chat.newClientId();
     const pending = {
       _id: clientId,
@@ -310,31 +370,20 @@ export default function ChatThreadScreen({ route, navigation }) {
       sender: userId,
       createdAt: new Date().toISOString(),
       status: 'sending',
+      ...replyFields(),
     };
     setMessages((prev) => [pending, ...prev]);
-    setText('');
+    if (typeof preset !== 'string') setText('');
+    setReplyTo(null);
     stopTyping();
     deliver(pending);
   };
 
-  // Photos from the library, up to 5 at once: each is its own message,
-  // shown right away from the phone while it uploads in the background.
-  const onPickPhotos = async () => {
-    if (!conversationId) return;
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('Allow photo access', 'TripTape needs access to your photos to send them.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_PHOTOS_AT_ONCE,
-      quality: 0.8,
-    });
-    if (result.canceled || !result.assets?.length) return;
+  // Photos (library, up to 5 at once, or the camera): each is its own
+  // message, shown right away from the phone while it uploads.
+  const sendPhotos = async (assets) => {
     const now = Date.now();
-    const pendings = result.assets.slice(0, MAX_PHOTOS_AT_ONCE).map((asset, i) => {
+    const pendings = assets.slice(0, MAX_PHOTOS_AT_ONCE).map((asset, i) => {
       const clientId = chat.newClientId();
       return {
         _id: clientId,
@@ -351,12 +400,41 @@ export default function ChatThreadScreen({ route, navigation }) {
         sender: userId,
         createdAt: new Date(now + i).toISOString(),
         status: 'sending',
+        ...(i === 0 ? replyFields() : {}),
       };
     });
+    setReplyTo(null);
     // Newest first in the list: the last picked photo ends up at the bottom.
     setMessages((prev) => [...[...pendings].reverse(), ...prev]);
     // One after another, so they arrive in the order picked.
     for (const p of pendings) await deliver(p); // eslint-disable-line no-await-in-loop
+  };
+
+  const onPickPhotos = async () => {
+    if (!conversationId) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Allow photo access', 'TripTape needs access to your photos to send them.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PHOTOS_AT_ONCE,
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets?.length) sendPhotos(result.assets);
+  };
+
+  const onTakePhoto = async () => {
+    if (!conversationId) return;
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Allow camera access', 'TripTape needs the camera to take a photo for the chat.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (!result.canceled && result.assets?.length) sendPhotos(result.assets);
   };
 
   const retry = (m) => {
@@ -388,42 +466,75 @@ export default function ChatThreadScreen({ route, navigation }) {
   // Blue ✓✓ on every message of mine sent before the other person last read
   // the chat (1:1 only: a group has no single "read").
   const readUpTo = !isGroup && otherLastReadAt ? new Date(otherLastReadAt).getTime() : 0;
+  const isRead = (m) =>
+    !m.status &&
+    (isGroup
+      ? group.seenByAll(m) // groups: blue once everyone else has read it
+      : Boolean(readUpTo) && new Date(m.createdAt).getTime() <= readUpTo);
 
-  // Long-press → delete options. Your own message: for everyone or for me;
-  // anyone else's: for me. The bubble changes at once; the server confirms.
-  const onLongPressMessage = (m) => {
-    const mineMsg = sameId(m.sender, userId);
-    const run = async (scope) => {
-      const before = messages;
-      setMessages((prev) => applyDelete(prev, m._id, scope === 'everyone'));
-      try {
-        await deleteMessage(conversationId, m._id, scope);
-      } catch (e) {
-        setMessages(before);
-        Alert.alert(
-          'Not deleted',
-          e?.response?.data?.message || 'Check your connection and try again.'
-        );
-      }
-    };
-    const canEveryone = mineMsg && !m.deleted;
-    Alert.alert(
-      'Delete message?',
-      undefined,
-      [
-        ...(canEveryone
-          ? [{ text: 'Delete for everyone', style: 'destructive', onPress: () => run('everyone') }]
-          : []),
-        {
-          text: 'Delete for me',
-          style: canEveryone ? 'default' : 'destructive',
-          onPress: () => run('me'),
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-      { cancelable: true }
-    );
+  // Long-press → the actions sheet (react, reply, copy, delete). Deletes
+  // change the bubble at once; the server confirms (or it's put back).
+  const onLongPressMessage = (m) => setActionsFor(m);
+  const runDelete = async (m, scope) => {
+    setActionsFor(null);
+    const before = messages;
+    // An admin deleting someone else's message: it says "deleted by an admin".
+    const byAdmin = scope === 'everyone' && !sameId(m.sender, userId) ? userId : undefined;
+    setMessages((prev) => applyDelete(prev, m._id, scope === 'everyone', byAdmin));
+    if (replyTo && sameId(replyTo._id, m._id)) setReplyTo(null);
+    try {
+      await deleteMessage(conversationId, m._id, scope);
+    } catch (e) {
+      setMessages(before);
+      Alert.alert(
+        'Not deleted',
+        e?.response?.data?.message || 'Check your connection and try again.'
+      );
+    }
   };
+
+  const { react, love } = useMessageReactions({
+    conversationId,
+    userId,
+    messages,
+    setMessages,
+    subscribe,
+  });
+
+  const edit = useMessageEdit({ conversationId, setMessages, subscribe, setText, inputRef });
+  const jumper = useJumpToLatest({ listRef, conversationId, subscribe, userId });
+
+  // Once the first page is on screen, mark where my unread messages start.
+  useEffect(() => {
+    if (loading || firstUnreadId !== null || !unreadAtOpen) return;
+    const theirs = messages.filter((m) => !sameId(m.sender, userId));
+    setFirstUnreadId(String(theirs[unreadAtOpen - 1]?._id || ''));
+  }, [loading, messages, unreadAtOpen, firstUnreadId, userId]);
+
+  const startReply = (m) => {
+    setActionsFor(null);
+    if (edit.editing) edit.cancel();
+    setReplyTo(m);
+    setTimeout(() => inputRef.current?.focus(), 60);
+  };
+
+  // Who a quote is from: "You", a group member, or the other person.
+  const quoteWho = (senderId) => {
+    if (sameId(senderId, userId)) return 'You';
+    return memberNames[String(senderId)] || other?.name || 'Them';
+  };
+
+  // Tap a quote: scroll to the message it answers and flash it.
+  const highlightTimer = useRef(null);
+  const openQuote = (messageId) => {
+    const index = messages.findIndex((m) => sameId(m._id, messageId));
+    if (index < 0) return; // older than what's loaded
+    listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+    setHighlightId(String(messageId));
+    clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightId(null), 1400);
+  };
+  useEffect(() => () => clearTimeout(highlightTimer.current), []);
 
   // Prefetch shared tapes as they come on screen. Data Saver on: skip it;
   // a tape then only starts downloading when you tap it.
@@ -443,9 +554,30 @@ export default function ChatThreadScreen({ route, navigation }) {
       message={item}
       older={messages[index + 1]}
       mine={sameId(item.sender, userId)}
-      read={Boolean(readUpTo) && !item.status && new Date(item.createdAt).getTime() <= readUpTo}
+      read={sameId(item.sender, userId) && isRead(item)}
+      unreadMark={Boolean(firstUnreadId) && firstUnreadId === String(item._id)}
+      senderColor={isGroup ? nameColor(item.sender) : undefined}
+      avatar={
+        isGroup && !sameId(item.sender, userId)
+          ? // Their face on the last message of a run (the newest one, below).
+            !messages[index - 1] ||
+            !sameId(messages[index - 1].sender, item.sender) ||
+            showDayBreak(messages[index - 1], item)
+            ? { uri: group.members[String(item.sender)]?.avatar }
+            : null
+          : undefined
+      }
+      userId={userId}
       onRetry={retry}
       onLongPress={onLongPressMessage}
+      onDoubleTap={love}
+      onReply={startReply}
+      onReact={react}
+      onOpenQuote={openQuote}
+      onPressSender={isGroup ? openMember : undefined}
+      quoteWho={quoteWho}
+      animateIn={Boolean(item.status) || new Date(item.createdAt).getTime() > openedAt}
+      highlighted={highlightId === String(item._id)}
       // A shared tape: open it in the full-screen viewer (loads it by id).
       onOpenPhoto={setViewerPhoto}
       onOpenListing={(kind, card) =>
@@ -554,77 +686,135 @@ export default function ChatThreadScreen({ route, navigation }) {
             </View>
           ) : !messages.length ? (
             // Outside the inverted list, so it can't render upside down.
-            <View style={styles.center}>
-              <Text style={styles.empty}>Say hi to {title} 👋</Text>
+            <Icebreakers title={title} group={isGroup} onSend={onSend} />
+          ) : (
+            <View style={{ flex: 1 }}>
+              <FlatList
+                ref={listRef}
+                onScrollToIndexFailed={({ index, averageItemLength }) => {
+                  // Not drawn yet: get close, then try again.
+                  listRef.current?.scrollToOffset({ offset: index * averageItemLength });
+                  setTimeout(
+                    () => listRef.current?.scrollToIndex({ index, viewPosition: 0.5 }),
+                    120
+                  );
+                }}
+                // Inverted: the "header" is the bottom, right above the composer.
+                ListHeaderComponent={
+                  typing[conversationId] ? (
+                    <TypingBubble name={isGroup ? typing[conversationId] : null} styles={styles} />
+                  ) : null
+                }
+                // Enough to fill a tall screen of short messages, without building the
+                // whole history (default 21 screens) on Android.
+                initialNumToRender={15}
+                windowSize={11}
+                inverted
+                data={messages}
+                keyExtractor={(m) => String(m._id)}
+                renderItem={renderItem}
+                // Shared tapes on screen start downloading their first ~2 s,
+                // so they play the moment you tap them (like Instagram).
+                onViewableItemsChanged={onViewableItemsChanged}
+                viewabilityConfig={REEL_VIEWABILITY}
+                contentContainerStyle={styles.list}
+                onEndReached={loadOlder}
+                onEndReachedThreshold={0.3}
+                keyboardShouldPersistTaps="handled"
+                onScroll={jumper.onScroll}
+                scrollEventThrottle={100}
+                ListFooterComponent={
+                  loadingOlder ? (
+                    <ActivityIndicator style={{ margin: SPACING.md }} color={colors.ink} />
+                  ) : null
+                }
+              />
+              {jumper.away ? <JumpToLatest count={jumper.newCount} onPress={jumper.jump} /> : null}
+            </View>
+          )}
+
+          {isGroup && !group.canSend ? (
+            // "Only admins can send messages" (WhatsApp's announcement groups).
+            <View
+              style={[
+                styles.composer,
+                styles.lockedBar,
+                { paddingBottom: Math.max(insets.bottom + SPACING.sm, SPACING.lg) },
+              ]}
+            >
+              <Text style={styles.lockedText}>Only admins can send messages</Text>
             </View>
           ) : (
-            <FlatList
-              // Enough to fill a tall screen of short messages, without building the
-              // whole history (default 21 screens) on Android.
-              initialNumToRender={15}
-              windowSize={11}
-              inverted
-              data={messages}
-              keyExtractor={(m) => String(m._id)}
-              renderItem={renderItem}
-              // Shared tapes on screen start downloading their first ~2 s,
-              // so they play the moment you tap them (like Instagram).
-              onViewableItemsChanged={onViewableItemsChanged}
-              viewabilityConfig={REEL_VIEWABILITY}
-              contentContainerStyle={styles.list}
-              onEndReached={loadOlder}
-              onEndReachedThreshold={0.3}
-              keyboardShouldPersistTaps="handled"
-              ListFooterComponent={
-                loadingOlder ? (
-                  <ActivityIndicator style={{ margin: SPACING.md }} color={colors.ink} />
-                ) : null
+            <ChatComposer
+              styles={styles}
+              inputRef={inputRef}
+              value={text}
+              onChangeText={onChangeText}
+              onSend={onSend}
+              onPickPhotos={onPickPhotos}
+              onTakePhoto={onTakePhoto}
+              disabled={!conversationId}
+              // Breathing room above the home indicator; tighter with the keyboard up.
+              bottomPad={
+                keyboardOpen ? SPACING.sm : Math.max(insets.bottom + SPACING.sm, SPACING.lg)
+              }
+              banner={
+                edit.editing
+                  ? { mode: 'edit', text: edit.editing.text, onCancel: edit.cancel }
+                  : replyTo
+                    ? {
+                        mode: 'reply',
+                        who: quoteWho(replyTo.sender),
+                        text: quoteText(replyTo),
+                        onCancel: () => setReplyTo(null),
+                      }
+                    : null
               }
             />
           )}
-
-          <View
-            style={[
-              styles.composer,
-              // Breathing room above the home indicator / screen edge; tighter with the keyboard up.
-              {
-                paddingBottom: keyboardOpen
-                  ? SPACING.sm
-                  : Math.max(insets.bottom + SPACING.sm, SPACING.lg),
-              },
-            ]}
-          >
-            <TouchableOpacity
-              onPress={onPickPhotos}
-              disabled={!conversationId}
-              style={[styles.photoBtn, !conversationId && { opacity: 0.4 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Send photos"
-              hitSlop={6}
-            >
-              <ImagePlus size={22} color={colors.ink} />
-            </TouchableOpacity>
-            <TextInput
-              {...WRITING_INPUT} // keyboard autocorrect (Gboard too)
-              style={styles.input}
-              value={text}
-              onChangeText={onChangeText}
-              placeholder="Message…"
-              placeholderTextColor={colors.textMuted}
-              multiline
-              maxLength={4000}
-            />
-            <TouchableOpacity
-              onPress={onSend}
-              disabled={!text.trim() || !conversationId}
-              style={[styles.sendBtn, (!text.trim() || !conversationId) && { opacity: 0.4 }]}
-              accessibilityLabel="Send message"
-            >
-              <SendHorizontal size={18} color={colors.ink} />
-            </TouchableOpacity>
-          </View>
         </KeyboardAvoidingView>
       )}
+      {isGroup ? (
+        <MemberActionsSheet
+          member={memberFor}
+          amAdmin={group.isAdmin}
+          isMe={memberFor ? sameId(memberFor._id, userId) : false}
+          onClose={() => setMemberFor(null)}
+          onMessage={fromMemberSheet((m) =>
+            navigation.push('ChatThread', { userId: m._id, title: m.name })
+          )}
+          onProfile={fromMemberSheet((m) =>
+            openPerson({ _id: m._id, name: m.name, avatar: m.avatar })
+          )}
+          onMakeAdmin={fromMemberSheet(groupAdmin.makeAdmin)}
+          onDismissAdmin={fromMemberSheet(groupAdmin.dismissAdmin)}
+          onRemove={fromMemberSheet(groupAdmin.remove)}
+        />
+      ) : null}
+      <MessageActionsSheet
+        message={actionsFor}
+        mine={actionsFor ? sameId(actionsFor.sender, userId) : false}
+        myEmoji={myReaction(actionsFor?.reactions, userId)}
+        onClose={() => setActionsFor(null)}
+        onReact={(m, emoji) => {
+          setActionsFor(null);
+          react(m, emoji);
+        }}
+        onReply={startReply}
+        onDelete={runDelete}
+        canEdit={canEditMessage(actionsFor, actionsFor ? sameId(actionsFor.sender, userId) : false)}
+        onEdit={(m) => {
+          setActionsFor(null);
+          setReplyTo(null);
+          edit.start(m);
+        }}
+        adminDelete={isGroup && group.isAdmin}
+        seenBy={
+          isGroup && actionsFor && sameId(actionsFor.sender, userId) && !actionsFor.status
+            ? group.seenBy(actionsFor)
+            : null
+        }
+      />
       <PostPhotoViewer
         photos={viewerPhoto ? [viewerPhoto] : []}
         index={0}

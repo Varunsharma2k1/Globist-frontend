@@ -1,30 +1,36 @@
-import React, { useRef } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, Pressable, Animated, Easing, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { VideoView } from 'expo-video';
-import { Play } from 'lucide-react-native';
+import { Volume2, VolumeX } from 'lucide-react-native';
 import PressableScale from '../../../../components/PressableScale';
 import GradientScrim from '../../../../components/GradientScrim';
 import { useTheme } from '../../../../hooks/useTheme';
-import { compact } from '../../../regionHub/utils/hubStyle';
+import { FONTS } from '../../../../theme';
 import SectionTitle from './SectionTitle';
 import { useTapeAutoplay } from './useTapeAutoplay';
 import { PAD, T, TITLE_SCALE } from './layout';
 
-const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const SPEAKER = 36;
 
-/** "Tape of the day": the most-watched recent tape, playing muted while on screen. */
-export default function TapeOfTheDaySection({ tape, scrollBus, onOpen, onBook, onMore }) {
+/**
+ * "Tape of the day": the most-watched recent tape, playing muted while on
+ * screen. Speaker top right (sound on/off, starts off), caption and
+ * place · @handle bottom left, the preview's real progress along the bottom.
+ * Tapping anywhere else opens the tape (its Book bar lives there).
+ */
+export default function TapeOfTheDaySection({ tape, scrollBus, onOpen }) {
   const { colors } = useTheme();
   const f = colors.feature;
   const ref = useRef(null);
-  const { player, showVideo, duration } = useTapeAutoplay({
+  const { player, showVideo, muted, toggleMute, onProgress } = useTapeAutoplay({
     url: tape?.hlsUrl || tape?.mediaUrl,
     viewRef: ref,
     scrollBus,
   });
   if (!tape) return null;
-  const pill = [duration ? clock(duration) : null, tape.place].filter(Boolean).join(' · ');
+  const handle = tape.handle ? `@${tape.handle.replace(/^@+/, '')}` : null;
+  const meta = [tape.place, handle].filter(Boolean).join(' · ');
 
   return (
     <View>
@@ -34,7 +40,7 @@ export default function TapeOfTheDaySection({ tape, scrollBus, onOpen, onBook, o
         scaleTo={0.985}
         style={[styles.card, { backgroundColor: f.placeholder }]}
         accessibilityRole="button"
-        accessibilityLabel={`Play tape: ${tape.caption || tape.place}`}
+        accessibilityLabel={`Play tape: ${tape.caption || tape.place || 'Tape of the day'}`}
       >
         {/*
           pointerEvents="none": the playing video is a native view that grabs
@@ -63,8 +69,8 @@ export default function TapeOfTheDaySection({ tape, scrollBus, onOpen, onBook, o
           <GradientScrim
             stops={[
               [0, f.onPhoto],
-              [0.22, 'transparent'],
-              [0.5, 'transparent'],
+              [0.25, 'transparent'],
+              [0.45, 'transparent'],
               [0.9, f.scrim],
               [1, f.scrim],
             ]}
@@ -72,77 +78,80 @@ export default function TapeOfTheDaySection({ tape, scrollBus, onOpen, onBook, o
           />
         </View>
 
-        <View style={styles.top}>
-          {pill ? (
-            <Text style={[T.tag, styles.pill, { color: f.text, backgroundColor: f.onPhoto }]}>
-              {pill}
-            </Text>
-          ) : (
-            <View />
-          )}
-          {tape.verified ? (
-            <Text
-              style={[T.tag, styles.pill, { color: colors.black, backgroundColor: colors.success }]}
-            >
-              Verified trip
-            </Text>
-          ) : null}
-        </View>
+        {showVideo ? (
+          <Pressable
+            onPress={toggleMute}
+            hitSlop={(44 - SPEAKER) / 2}
+            style={({ pressed }) => [
+              styles.speaker,
+              { backgroundColor: f.onPhoto },
+              pressed && styles.pressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={muted ? 'Turn sound on' : 'Turn sound off'}
+          >
+            {muted ? (
+              <VolumeX size={18} color={f.text} strokeWidth={2.2} />
+            ) : (
+              <Volume2 size={18} color={f.text} strokeWidth={2.2} />
+            )}
+          </Pressable>
+        ) : null}
 
-        <View style={[styles.play, { backgroundColor: f.button }]} pointerEvents="none">
-          <Play size={28} color={f.buttonText} fill={f.buttonText} />
-        </View>
-
-        <View style={styles.bottom}>
+        <View style={styles.bottom} pointerEvents="none">
           {tape.caption ? (
             <Text
-              style={[T.bigTitle, { color: f.text }]}
-              numberOfLines={2}
+              style={[styles.caption, { color: f.text }]}
+              numberOfLines={1}
               maxFontSizeMultiplier={TITLE_SCALE}
             >
               {tape.caption}
             </Text>
           ) : null}
-          <Text style={[T.meta, { color: f.muted }]} numberOfLines={1}>
-            {[
-              tape.handle ? `@${tape.handle.replace(/^@+/, '')}` : null,
-              tape.likesToday ? `♥ ${compact(tape.likesToday)} today` : null,
-              `${compact(tape.views)} views`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-          <View style={styles.buttons}>
-            {tape.tripId ? (
-              <Pressable
-                onPress={onBook}
-                style={({ pressed }) => [
-                  styles.btn,
-                  styles.fill,
-                  { backgroundColor: f.button },
-                  pressed && styles.pressed,
-                ]}
-                accessibilityRole="button"
-              >
-                <Text style={[T.button, { color: f.buttonText }]}>Book this trip</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              onPress={onMore}
-              style={({ pressed }) => [
-                styles.btn,
-                styles.outline,
-                { borderColor: f.line },
-                !tape.tripId && styles.fill,
-                pressed && styles.pressed,
-              ]}
-              accessibilityRole="button"
-            >
-              <Text style={[T.button, { color: f.text }]}>More tapes</Text>
-            </Pressable>
-          </View>
+          {meta ? (
+            <Text style={[T.meta, { color: f.muted }]} numberOfLines={1}>
+              {meta}
+            </Text>
+          ) : null}
+          <ProgressBar onProgress={showVideo ? onProgress : null} />
         </View>
       </PressableScale>
+    </View>
+  );
+}
+
+/**
+ * Thin white bar: the preview's real progress (4 readings a second, glided
+ * between). A plain width in % so it always draws, whatever the layout.
+ */
+function ProgressBar({ onProgress }) {
+  const p = useRef(new Animated.Value(0)).current;
+  const last = useRef(0);
+  useEffect(() => {
+    if (!onProgress) {
+      p.setValue(0);
+      last.current = 0;
+      return undefined;
+    }
+    return onProgress((v) => {
+      p.stopAnimation();
+      if (v < last.current)
+        p.setValue(v); // looped back to the start: jump, don't sweep back
+      else {
+        Animated.timing(p, {
+          toValue: v,
+          duration: 250,
+          easing: Easing.linear,
+          useNativeDriver: false, // width can't use the native driver
+        }).start();
+      }
+      last.current = v;
+    });
+  }, [onProgress, p]);
+  const width = p.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  return (
+    <View style={styles.track}>
+      <Animated.View style={[styles.fill, { width }]} />
     </View>
   );
 }
@@ -151,43 +160,32 @@ const styles = StyleSheet.create({
   // A touch past every edge so no photo pixel peeks out at the rounded corners.
   scrim: { position: 'absolute', top: -2, left: -2, right: -2, bottom: -2 },
   card: {
-    height: 420,
-    borderRadius: 28,
+    height: 250,
+    borderRadius: 24,
     overflow: 'hidden',
     padding: 16,
     marginHorizontal: PAD,
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
   },
-  top: { flexDirection: 'row', justifyContent: 'space-between' },
-  pill: {
-    overflow: 'hidden',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 13,
-    letterSpacing: 0.2,
-  },
-  play: {
+  speaker: {
     position: 'absolute',
-    alignSelf: 'center',
-    top: '50%',
-    marginTop: -36,
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    top: 14,
+    right: 14,
+    width: SPEAKER,
+    height: SPEAKER,
+    borderRadius: SPEAKER / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingLeft: 4,
   },
-  bottom: { gap: 6 },
-  buttons: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  btn: {
-    height: 46,
-    borderRadius: 23,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 18,
+  pressed: { opacity: 0.75 },
+  bottom: { gap: 3 },
+  caption: { ...FONTS.semibold, fontSize: 16, lineHeight: 21 },
+  track: {
+    height: 3,
+    borderRadius: 1.5,
+    marginTop: 10,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,0.28)',
   },
-  fill: { flex: 1 },
-  outline: { borderWidth: 1.5 },
-  pressed: { opacity: 0.8 },
+  fill: { height: 3, borderRadius: 1.5, backgroundColor: '#FFFFFF' },
 });

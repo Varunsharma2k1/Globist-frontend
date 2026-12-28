@@ -199,7 +199,6 @@ export function useNotifications(signedIn, colors) {
         // The tape this is about, shown on the right (likes, comments…).
         reelId: n.reel?._id ? String(n.reel._id) : null,
         thumb: absoluteMediaUrl(n.reel?.thumbnailUrl),
-        questionId: n.type === 'qotd_mention' && n.question ? String(n.question) : null,
         // Stay cancelled / refunded: opens My stays.
         stays: n.type === 'stay_cancelled' || n.type === 'stay_refunded',
         planId:

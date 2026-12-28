@@ -1,16 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, RefreshControl, StyleSheet } from 'react-native';
-import { LogOut } from 'lucide-react-native';
+import { LogOut, Link2Off, Trash2 } from 'lucide-react-native';
 import Header from '../../../components/Header';
 import { confirmDialog } from '../../../components/ConfirmDialog';
 import { useTheme } from '../../../hooks/useTheme';
 import { useChat } from '../../../hooks/useChat';
 import { useOpenProfile } from '../../../hooks/useOpenProfile';
 import { FONTS, SPACING } from '../../../theme';
-import { leavePlan, removePlanMember } from '../../../api/plans';
+import { leavePlan, archivePlan } from '../../../api/plans';
 import { usePlan } from '../../plans/hooks/usePlan';
 import { usePlanActions } from '../../plans/hooks/usePlanActions';
 import EmptyNote from '../../regionHub/components/EmptyNote';
+import { useGroupAdmin } from '../hooks/useGroupAdmin';
 import {
   GroupHero,
   memberWord,
@@ -20,23 +21,22 @@ import {
   ActionRow,
   MemberRowsSkeleton,
 } from '../components/GroupInfoRows';
+import MemberActionsSheet from '../components/group/MemberActionsSheet';
+import GroupSettingsCard from '../components/group/GroupSettingsCard';
+import RequestsCard from '../components/group/RequestsCard';
+import ChoiceSheet from '../components/group/ChoiceSheet';
+import EditGroupSheet from '../components/group/EditGroupSheet';
+import { sortMembers } from '../components/group/roles';
 
-/**
- * WhatsApp-style order: you first, then the group admin (the plan's owner),
- * then everyone else A–Z.
- */
-function sortMembers(members, myId) {
-  const rank = (m) => {
-    if (String(m._id) === myId) return 0;
-    if (m.role === 'owner') return 1;
-    return 2;
-  };
-  return [...members].sort((a, b) => {
-    const byRank = rank(a) - rank(b);
-    if (byRank !== 0) return byRank;
-    return (a.name || '').localeCompare(b.name || '');
-  });
-}
+const SETTING_COPY = {
+  editInfo: { title: 'Edit group info', hint: 'Who can change the group’s name and description' },
+  sendMessages: { title: 'Send messages', hint: 'Who can send messages in this group' },
+  addMembers: { title: 'Add members', hint: 'Who can share invite links to this group' },
+};
+const WHO_OPTIONS = [
+  { value: 'all', label: 'All members' },
+  { value: 'admins', label: 'Only admins' },
+];
 
 function showError(e) {
   confirmDialog({
@@ -48,15 +48,19 @@ function showError(e) {
 }
 
 /**
- * Group info for a group chat (opened by tapping the group's name in the
- * chat): the group, how many are in it, and every member. Tap a member to
- * see their profile. Invite more people by link, or leave the group. The admin can remove members.
+ * Group info, WhatsApp-style. Everyone sees the group (name, description,
+ * members with their "Group admin" tags) and can tap a member to message
+ * them or see their profile, invite people (if allowed) and exit.
  *
- * Every group chat belongs to a trip plan, so the members come from the
- * plan (usePlan keeps them live while this screen is open).
+ * Admins also get:
+ *  - make / dismiss admins and remove people (from a member's options)
+ *  - pending join requests to approve or decline
+ *  - group settings: edit info, send messages, add members (all / admins
+ *    only) and "approve new members"
+ *  - reset the invite link
+ * The creator can delete the group. The server checks every permission.
  *
- * Params: { planId, title?, memberCount? }. title and memberCount fill the
- * top of the screen while the member list loads.
+ * Params: { planId, title?, memberCount? } (title/count fill in while loading).
  */
 export default function GroupInfoScreen({ navigation, route }) {
   const { planId, title: titleParam, memberCount: countParam } = route.params || {};
@@ -67,14 +71,16 @@ export default function GroupInfoScreen({ navigation, route }) {
   const openProfile = useOpenProfile();
   const { plan, error, gone, reload } = usePlan(planId);
   const actions = usePlanActions(navigation, plan, reload);
+  const admin = useGroupAdmin(planId, reload);
   const [refreshing, setRefreshing] = useState(false);
+  const [picked, setPicked] = useState(null); // member whose options are open
+  const [choiceKey, setChoiceKey] = useState(null); // setting being chosen
+  const [editing, setEditing] = useState(false);
 
   const members = useMemo(() => (plan ? sortMembers(plan.members, myId) : []), [plan, myId]);
-
-  // Until the plan arrives, show what the chat already knew.
+  const amAdmin = Boolean(plan?.isAdmin);
   const title = plan?.title || titleParam || 'Group';
-  let count = countParam;
-  if (plan) count = plan.members.length;
+  const count = plan ? plan.members.length : countParam;
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -82,27 +88,29 @@ export default function GroupInfoScreen({ navigation, route }) {
     setRefreshing(false);
   };
 
-  const removeMember = async (member) => {
-    const name = member.name || 'this member';
-    const ok = await confirmDialog({
-      title: `Remove ${name}?`,
-      message: `${name} will leave this group chat and the trip plan.`,
-      confirmLabel: 'Remove',
-    });
-    if (!ok) return;
-    try {
-      await removePlanMember(planId, member._id);
-      reload();
-    } catch (e) {
-      showError(e);
-    }
+  // Close the sheet first, then act (dialogs never stack on a sliding sheet).
+  const fromSheet = (fn) => (m) => {
+    setPicked(null);
+    setTimeout(() => fn(m), 300);
   };
 
-  const leaveGroup = async () => {
+  const exitGroup = async () => {
+    const alone = plan && plan.members.length <= 1;
+    if (alone) {
+      confirmDialog({
+        title: 'You’re the only one here',
+        message: 'Delete the group instead, or invite someone first.',
+        confirmLabel: 'OK',
+        cancelLabel: null,
+      });
+      return;
+    }
     const ok = await confirmDialog({
-      title: `Leave ${title}?`,
-      message: 'You’ll leave this group chat and the trip plan. A friend can invite you back.',
-      confirmLabel: 'Leave',
+      title: `Exit ${title}?`,
+      message: plan?.isOwner
+        ? 'You’ll leave the chat and the trip plan. Another admin (or the longest-standing member) becomes the group’s admin.'
+        : 'You’ll leave this group chat and the trip plan. A friend can invite you back.',
+      confirmLabel: 'Exit group',
     });
     if (!ok) return;
     try {
@@ -114,14 +122,34 @@ export default function GroupInfoScreen({ navigation, route }) {
     }
   };
 
+  const deleteGroup = async () => {
+    const ok = await confirmDialog({
+      title: `Delete ${title}?`,
+      message: 'The group and its plan close for everyone, and invite links stop working.',
+      confirmLabel: 'Delete group',
+    });
+    if (!ok) return;
+    try {
+      await archivePlan(planId);
+      chat.refresh();
+      navigation.pop(2);
+    } catch (e) {
+      showError(e);
+    }
+  };
+
   if (gone) {
     return (
       <View style={styles.container}>
         <Header title="Group info" onBack={navigation.goBack} />
-        <EmptyNote text="This group isn’t available. It may have been archived, or you’re no longer a member." />
+        <EmptyNote text="This group isn’t available. It may have been deleted, or you’re no longer a member." />
       </View>
     );
   }
+
+  const choice = choiceKey
+    ? { ...SETTING_COPY[choiceKey], value: plan?.settings?.[choiceKey], options: WHO_OPTIONS }
+    : null;
 
   return (
     <View style={styles.container}>
@@ -130,7 +158,12 @@ export default function GroupInfoScreen({ navigation, route }) {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <GroupHero title={title} count={count} />
+        <GroupHero
+          title={title}
+          count={count}
+          description={plan?.description}
+          onEdit={plan?.can?.editInfo ? () => setEditing(true) : undefined}
+        />
 
         {error && !plan ? (
           <View style={styles.errorBox}>
@@ -145,40 +178,106 @@ export default function GroupInfoScreen({ navigation, route }) {
 
         {plan ? (
           <>
+            {amAdmin && plan.requests?.length ? (
+              <>
+                <Text style={styles.sectionTitle}>Waiting to join · {plan.requests.length}</Text>
+                <RequestsCard
+                  requests={plan.requests}
+                  busyId={admin.busyId}
+                  onApprove={admin.approve}
+                  onDecline={admin.decline}
+                  onOpen={(r) => openProfile({ _id: r._id, name: r.name, avatar: r.avatar })}
+                />
+              </>
+            ) : null}
+
             <Text style={styles.sectionTitle}>
               {count} {memberWord(count)}
             </Text>
             <InfoCard>
-              <InviteRow
-                onPress={actions.invite}
-                full={plan.members.length >= plan.limits.members}
-                limit={plan.limits.members}
-              />
-              {members.map((m) => {
-                const isMe = String(m._id) === myId;
-                let onRemove; // only the admin can remove, and never themselves
-                if (plan.isOwner && !isMe) onRemove = () => removeMember(m);
-                return (
-                  <MemberRow
-                    key={String(m._id)}
-                    member={m}
-                    isMe={isMe}
-                    onPress={() => openProfile({ _id: m._id, name: m.name, avatar: m.avatar })}
-                    onRemove={onRemove}
-                  />
-                );
-              })}
+              {plan.can?.addMembers ? (
+                <InviteRow
+                  onPress={actions.invite}
+                  full={plan.members.length >= plan.limits.members}
+                  limit={plan.limits.members}
+                />
+              ) : null}
+              {members.map((m) => (
+                <MemberRow
+                  key={String(m._id)}
+                  member={m}
+                  isMe={String(m._id) === myId}
+                  busy={admin.busyId === String(m._id)}
+                  onPress={() => setPicked(m)}
+                />
+              ))}
             </InfoCard>
-
-            {/* The admin can't leave: they archive the plan instead, from the plan's menu. */}
-            {!plan.isOwner ? (
-              <InfoCard style={styles.cardGap}>
-                <ActionRow icon={LogOut} label="Leave group" onPress={leaveGroup} />
-              </InfoCard>
+            {!plan.can?.addMembers ? (
+              <Text style={styles.footnote}>Only admins can add members to this group.</Text>
             ) : null}
+
+            {amAdmin ? (
+              <>
+                <Text style={styles.sectionTitle}>Group settings</Text>
+                <GroupSettingsCard
+                  settings={plan.settings}
+                  busy={admin.savingSettings}
+                  onChoose={setChoiceKey}
+                  onToggleApproval={(v) => admin.saveSettings({ approveMembers: v })}
+                />
+                <InfoCard style={styles.cardGap}>
+                  <ActionRow
+                    icon={Link2Off}
+                    label="Reset invite link"
+                    hint="Links you’ve shared stop working"
+                    onPress={admin.resetLink}
+                  />
+                </InfoCard>
+              </>
+            ) : null}
+
+            <InfoCard style={styles.cardGap}>
+              <ActionRow icon={LogOut} label="Exit group" onPress={exitGroup} danger />
+              {plan.isOwner ? (
+                <ActionRow icon={Trash2} label="Delete group" onPress={deleteGroup} danger />
+              ) : null}
+            </InfoCard>
           </>
         ) : null}
       </ScrollView>
+
+      <MemberActionsSheet
+        member={picked}
+        amAdmin={amAdmin}
+        isMe={picked ? String(picked._id) === myId : false}
+        onClose={() => setPicked(null)}
+        onMessage={fromSheet((m) =>
+          navigation.push('ChatThread', { userId: m._id, title: m.name })
+        )}
+        onProfile={fromSheet((m) => openProfile({ _id: m._id, name: m.name, avatar: m.avatar }))}
+        onMakeAdmin={fromSheet(admin.makeAdmin)}
+        onDismissAdmin={fromSheet(admin.dismissAdmin)}
+        onRemove={fromSheet(admin.remove)}
+      />
+      <ChoiceSheet
+        choice={choice}
+        onClose={() => setChoiceKey(null)}
+        onPick={(value) => {
+          const key = choiceKey;
+          setChoiceKey(null);
+          if (plan?.settings?.[key] !== value) admin.saveSettings({ [key]: value });
+        }}
+      />
+      <EditGroupSheet
+        visible={editing}
+        title={plan?.title}
+        description={plan?.description}
+        onClose={() => setEditing(false)}
+        onSave={async (info) => {
+          await admin.saveInfo(info);
+          setEditing(false);
+        }}
+      />
     </View>
   );
 }
@@ -192,8 +291,16 @@ function getStyles(colors) {
       fontSize: 14,
       lineHeight: 19,
       color: colors.textMuted,
-      marginTop: SPACING.sm,
+      marginTop: SPACING.lg,
       marginBottom: SPACING.sm,
+      marginLeft: SPACING.xs,
+    },
+    footnote: {
+      ...FONTS.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textMuted,
+      marginTop: SPACING.sm,
       marginLeft: SPACING.xs,
     },
     cardGap: { marginTop: SPACING.lg },

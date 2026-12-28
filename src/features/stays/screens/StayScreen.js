@@ -11,11 +11,13 @@ import { useRequireAuth } from '../../../hooks/useRequireAuth';
 import { prettyDay } from '../../../api/stays';
 import { apiMessage } from '../../../api/agencyPortal';
 import { HubError } from '../../regionHub/components/HubSkeleton';
+import SoonCard from '../../regionHub/components/SoonCard';
 import StayDatesField from '../components/StayDatesField';
 import StayRoomOption from '../components/StayRoomOption';
 import StayBookBar from '../components/StayBookBar';
 import StayGuestTapes from '../components/StayGuestTapes';
 import StayPolicyNote from '../components/StayPolicyNote';
+import { StayAbout, StayRulesAndPlace } from '../components/StayInfoSections';
 import { showBookOutcome } from '../utils/bookOutcome';
 import { useStay } from '../hooks/useStay';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
@@ -40,17 +42,22 @@ export default function StayScreen({ navigation, route }) {
   const share = useListingShare('stay', stay);
 
   const onBook = () => {
+    if (stay?.bookingsOpen === false) return; // host can't take bookings yet
     if (!s.room || !requireAuth({ name: 'Stay', params: { stayId } })) return;
     const unit = s.room.kind === 'dorm' ? 'bed' : 'room';
     Alert.alert(
       'Confirm your stay',
       `${s.pick.units} ${unit}${s.pick.units > 1 ? 's' : ''} · ${s.room.name}\n${prettyDay(s.dates.checkIn)} → ${prettyDay(
         s.dates.checkOut
-      )}\nTotal ${inr(s.price.total)}`,
+      )}\nTotal ${inr(s.price.total)}${
+        stay.bookingMode === 'whatsapp'
+          ? `\n\nYou'll chat with ${stay.host?.name || 'the host'} on WhatsApp and pay them directly.`
+          : ''
+      }`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Book',
+          text: stay.bookingMode === 'whatsapp' ? 'Book on WhatsApp' : 'Book',
           onPress: () =>
             s.book().then(
               (outcome) =>
@@ -147,19 +154,8 @@ export default function StayScreen({ navigation, route }) {
                 <Text style={[styles.hostLink, { color: colors.textMuted }]}>View page</Text>
                 <ChevronRight size={18} color={colors.textMuted} />
               </PressableScale>
-              {stay.description ? (
-                <Text style={[styles.body, { color: colors.text }]}>{stay.description}</Text>
-              ) : null}
-              {stay.amenities.length ? (
-                <View style={styles.chips}>
-                  {stay.amenities.map((a) => (
-                    <View key={a} style={[styles.chip, { backgroundColor: colors.surfaceMuted }]}>
-                      <Text style={[styles.chipText, { color: colors.text }]}>{a}</Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-              <Text style={[styles.meta, { color: colors.textMuted }]}>
+              <StayAbout stay={stay} />
+              <Text style={[styles.meta, styles.gap, { color: colors.textMuted }]}>
                 {`Check-in from ${stay.checkInTime} · Check-out by ${stay.checkOutTime}`}
               </Text>
               <StayGuestTapes stayId={stayId} navigation={navigation} inset={PAD} />
@@ -184,6 +180,12 @@ export default function StayScreen({ navigation, route }) {
                   </Text>
                 </View>
               ) : null}
+              {!stay.rooms.length ? (
+                <SoonCard
+                  icon={BedDouble}
+                  text="Rooms and beds for this stay will be live here soon."
+                />
+              ) : null}
               {stay.rooms.map((r) => (
                 <StayRoomOption
                   key={r.id}
@@ -196,17 +198,7 @@ export default function StayScreen({ navigation, route }) {
               ))}
 
               <StayPolicyNote cancellation={stay.cancellation} />
-              {stay.houseRules ? (
-                <>
-                  <Text style={[styles.section, { color: colors.heading }]}>House rules</Text>
-                  <Text style={[styles.body, { color: colors.text }]}>{stay.houseRules}</Text>
-                </>
-              ) : null}
-              {stay.address ? (
-                <Text style={[styles.meta, styles.gap, { color: colors.textMuted }]}>
-                  {stay.address}
-                </Text>
-              ) : null}
+              <StayRulesAndPlace stay={stay} />
             </View>
           </ScrollView>
           <StayBookBar
@@ -220,6 +212,8 @@ export default function StayScreen({ navigation, route }) {
             startingPrice={stay.startingPrice}
             loading={s.booking}
             onBook={onBook}
+            label={stay.bookingMode === 'whatsapp' ? 'Book on WhatsApp' : 'Book'}
+            closed={stay.bookingsOpen === false}
           />
         </>
       )}
@@ -270,9 +264,6 @@ const styles = StyleSheet.create({
   title: { ...FONTS.display, fontSize: 24, lineHeight: 30 },
   meta: { ...FONTS.body, fontSize: 13, lineHeight: 18, marginTop: 4 },
   body: { ...FONTS.body, fontSize: 15, lineHeight: 22, marginTop: SPACING.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs, marginVertical: SPACING.sm },
-  chip: { borderRadius: RADIUS.pill, paddingHorizontal: 12, paddingVertical: 6 },
-  chipText: { ...FONTS.body, fontSize: 13 },
   soldOut: { borderRadius: RADIUS.md, padding: SPACING.md, marginBottom: SPACING.sm },
   soldOutTitle: { ...FONTS.heading, fontSize: 15 },
   section: { ...FONTS.heading, fontSize: 18, marginTop: SPACING.lg, marginBottom: SPACING.sm },

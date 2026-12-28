@@ -1,73 +1,21 @@
 import React from 'react';
 import { View, Text, Pressable, Alert, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import {
-  MapPin,
-  CalendarDays,
-  Wallet,
-  CircleCheck,
-  Clock,
-  BadgeCheck,
-  Clapperboard,
-} from 'lucide-react-native';
+import { MapPin, CalendarDays, Wallet, BadgeCheck } from 'lucide-react-native';
 import { useCommunityActions } from '../../../hooks/useCommunities';
 import { useTheme } from '../../../hooks/useTheme';
-import { isServerId } from '../../../context/CommunitiesContext';
 import { SPACING, RADIUS, FONTS } from '../../../theme';
-import { tripDates, expiresIn } from '../utils/format';
+import { tripDates } from '../utils/format';
+import { isTripTapeBuddy, openBuddyTrip } from '../utils/buddy';
 
 /**
- * What a post type adds to its card, under the text:
- *   buddy      → "Join my trip": the TripTape trip, date, who's booked, and
- *                "Book this date to join" (see BuddyTrip)
- *   conditions → where, and how long it stays up
- *   question   → "Answered" once the asker picked a best answer
- *   report     → its proof: "Verified trip: <trip>" (a completed booking) or
- *                "From a tape: <place>" (tap to watch it)
+ * The trip box on a "Join my trip" post's page: the TripTape trip, date,
+ * who's booked, and "Book this date to join" (see BuddyTrip). Other post
+ * types show their extras as small text (PostCardParts).
  */
-export default function PostTypeDetails({ post, first }) {
+export default function PostTypeDetails({ post }) {
   if (post.type === 'buddy' && post.buddy) return <BuddyTrip post={post} />;
-  if (post.type === 'conditions' && post.place) return <ConditionsInfo post={post} />;
-  if (post.type === 'question' && post.acceptedComment) return <Answered />;
-  if (post.type === 'report' && post.proof) return <ReportProof proof={post.proof} first={first} />;
   return null;
-}
-
-// Black / white with the theme (no green or blue). `first`: nothing above it
-// on the card, so no top margin.
-function ReportProof({ proof, first }) {
-  const { colors } = useTheme();
-  const styles = getStyles(colors);
-  const navigation = useNavigation();
-
-  if (proof.kind === 'booking') {
-    return (
-      <View style={[styles.inline, first && styles.flush]}>
-        <View style={styles.line}>
-          <BadgeCheck size={15} color={colors.ink} />
-          <Text style={[styles.lineText, { color: colors.ink }]} numberOfLines={1}>
-            Verified trip: <Text style={styles.lineStrong}>{proof.label}</Text>
-          </Text>
-        </View>
-      </View>
-    );
-  }
-  // A tape: readers can watch it and judge for themselves.
-  return (
-    <Pressable
-      style={[styles.inline, first && styles.flush]}
-      onPress={() => proof.reel && navigation.navigate('ReelViewer', { reelId: proof.reel })}
-      accessibilityRole="button"
-      accessibilityLabel="Watch the tape from this trip"
-    >
-      <View style={styles.line}>
-        <Clapperboard size={15} color={colors.ink} />
-        <Text style={[styles.lineText, { color: colors.ink }]} numberOfLines={1}>
-          From a tape: <Text style={styles.lineStrong}>{proof.label}</Text> · Watch
-        </Text>
-      </View>
-    </Pressable>
-  );
 }
 
 /**
@@ -75,7 +23,7 @@ function ReportProof({ proof, first }) {
  * leads to a booking:
  *   - a reader taps "Book this date": that trip opens with this date picked,
  *     and the booking names this post (the author gets the referral)
- *   - once they've booked the same date, "Message u/…" opens a chat
+ *   - once they've booked the same date, "Message …" opens a chat
  *   - the author sees how many joined through the post
  * Older posts (no TripTape trip, only dates) just show what they have.
  */
@@ -85,20 +33,9 @@ function BuddyTrip({ post }) {
   const navigation = useNavigation();
   const { requestToJoin } = useCommunityActions();
   const { buddy } = post;
-  const isTripTape = Boolean(buddy.trip) && isServerId(post.id);
-  const date = buddy.startDate ? String(buddy.startDate).slice(0, 10) : null;
-
-  const book = () =>
-    navigation.navigate('TripDetail', {
-      tripId: buddy.trip,
-      date, // picked in advance when they tap Book
-      // Carried on to Booking: the server credits the post's author.
-      referral: {
-        referredBy: post.authorId,
-        creatorHandle: post.handle,
-        communityPostId: post.id,
-      },
-    });
+  const isTripTape = isTripTapeBuddy(post);
+  // The trip opens with this date picked; the booking credits the author.
+  const book = () => openBuddyTrip(navigation, post);
   const message = async () => {
     try {
       const conversation = await requestToJoin(post.id);
@@ -110,7 +47,7 @@ function BuddyTrip({ post }) {
 
   const joined = buddy.joined || 0;
   const status = [
-    buddy.booked ? `u/${post.handle} has booked` : `u/${post.handle} hasn't booked yet`,
+    buddy.booked ? `${post.handle} has booked` : `${post.handle} hasn't booked yet`,
     joined ? `${joined} joined` : '',
   ]
     .filter(Boolean)
@@ -148,40 +85,22 @@ function BuddyTrip({ post }) {
           style={[styles.join, styles.joinDone]}
           onPress={message}
           accessibilityRole="button"
+          accessibilityLabel={`Message ${post.handle}`}
         >
           <Text style={[styles.joinText, styles.joinDoneText]}>
-            You&apos;re booked · Message u/{post.handle}
+            You&apos;re booked · Message {post.handle}
           </Text>
         </Pressable>
       ) : (
-        <Pressable style={styles.join} onPress={book} accessibilityRole="button">
+        <Pressable
+          style={styles.join}
+          onPress={book}
+          accessibilityRole="button"
+          accessibilityLabel="Book this date to join"
+        >
           <Text style={styles.joinText}>Book this date to join</Text>
         </Pressable>
       )}
-    </View>
-  );
-}
-
-function ConditionsInfo({ post }) {
-  const { colors } = useTheme();
-  const styles = getStyles(colors);
-  return (
-    <View style={styles.inline}>
-      <Line icon={MapPin} text={post.place} styles={styles} colors={colors} strong />
-      {post.expiresAt ? (
-        <Line icon={Clock} text={expiresIn(post.expiresAt)} styles={styles} colors={colors} />
-      ) : null}
-    </View>
-  );
-}
-
-function Answered() {
-  const { colors } = useTheme();
-  const styles = getStyles(colors);
-  return (
-    <View style={styles.answered}>
-      <CircleCheck size={14} color={colors.ink} />
-      <Text style={[styles.answeredText, { color: colors.ink }]}>Answered</Text>
     </View>
   );
 }
@@ -206,8 +125,6 @@ function getStyles(colors) {
       backgroundColor: colors.surfaceMuted,
       gap: 6,
     },
-    inline: { marginTop: SPACING.sm, gap: 4 },
-    flush: { marginTop: 0 },
     line: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
     lineText: { ...FONTS.body, fontSize: 14, lineHeight: 19, color: colors.text, flexShrink: 1 },
     lineStrong: { ...FONTS.semibold },
@@ -220,6 +137,8 @@ function getStyles(colors) {
     },
     join: {
       marginTop: SPACING.sm,
+      minHeight: 44,
+      justifyContent: 'center',
       paddingVertical: 10,
       borderRadius: RADIUS.pill,
       backgroundColor: colors.ink,
@@ -228,18 +147,5 @@ function getStyles(colors) {
     joinText: { ...FONTS.heading, fontSize: 14, lineHeight: 19, color: colors.inkContrast },
     joinDone: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.divider },
     joinDoneText: { color: colors.ink },
-    answered: {
-      alignSelf: 'flex-start',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      marginTop: SPACING.sm,
-      paddingHorizontal: SPACING.sm,
-      paddingVertical: 2,
-      borderRadius: RADIUS.pill,
-      borderWidth: 1, // outline only, like the post-type chip
-      borderColor: colors.ink,
-    },
-    answeredText: { ...FONTS.semibold, fontSize: 12, lineHeight: 16 },
   });
 }

@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { Alert, Share } from 'react-native';
 import * as api from '../../../api/plans';
+import { useChat } from '../../../hooks/useChat';
+import { getInviteLink, forgetInviteLink } from '../planInviteLink';
 
 const errText = (e) => e?.response?.data?.message || 'Please try again.';
 const fail = (e) => Alert.alert('Something went wrong', errText(e));
@@ -10,14 +12,14 @@ const fail = (e) => Alert.alert('Something went wrong', errText(e));
  * reload; the socket also nudges other members' screens.
  */
 export function usePlanActions(navigation, plan, reload) {
+  const { userId } = useChat();
   return useMemo(() => {
     if (!plan) return {};
     const id = plan._id;
     return {
       invite: async () => {
         try {
-          const inv = await api.createPlanInvite(id);
-          const link = inv.webUrl || inv.appUrl;
+          const link = await getInviteLink(id); // usually ready already
           await Share.share({
             message: `Plan “${plan.title}” with me on TripTape: shortlist trips, vote and decide together.\n${link}`,
           });
@@ -39,53 +41,77 @@ export function usePlanActions(navigation, plan, reload) {
       openTrip: (t) => navigation.push('TripDetail', { tripId: t._id, title: t.title }),
       itemMenu: (item) => {
         const options = [];
-        if (plan.isOwner && plan.status !== 'decided') {
+        // Admins decide; whoever added a trip (or an admin) can take it off.
+        if (plan.isAdmin && plan.status !== 'decided') {
           options.push({
             text: 'Decide on this trip',
             onPress: () => api.decidePlan(id, item._id).then(reload, fail),
           });
         }
-        options.push({
-          text: 'Remove from shortlist',
-          style: 'destructive',
-          onPress: () => api.removePlanItem(id, item._id).then(reload, fail),
-        });
+        const mineToRemove = String(item.addedBy?._id || item.addedBy) === String(userId);
+        if (plan.isAdmin || mineToRemove) {
+          options.push({
+            text: 'Remove from shortlist',
+            style: 'destructive',
+            onPress: () => api.removePlanItem(id, item._id).then(reload, fail),
+          });
+        }
         Alert.alert(item.trip?.title || 'Trip', undefined, [
           ...options,
           { text: 'Cancel', style: 'cancel' },
         ]);
       },
       undecide: () => api.undecidePlan(id).then(reload, fail),
+      groupInfo: () =>
+        navigation.push('GroupInfo', {
+          planId: id,
+          title: plan.title,
+          memberCount: plan.members.length,
+        }),
       planMenu: () => {
+        const info = {
+          text: plan.isAdmin ? 'Group info & admin settings' : 'Group info',
+          onPress: () =>
+            navigation.push('GroupInfo', {
+              planId: id,
+              title: plan.title,
+              memberCount: plan.members.length,
+            }),
+        };
+        const leave = {
+          text: 'Exit group',
+          style: 'destructive',
+          onPress: () => api.leavePlan(id).then(() => navigation.goBack(), fail),
+        };
         const opts = plan.isOwner
           ? [
+              info,
+              ...(plan.members.length > 1 ? [leave] : []),
               {
-                text: 'Archive plan',
+                text: 'Delete group',
                 style: 'destructive',
                 onPress: () =>
                   Alert.alert(
-                    'Archive this plan?',
-                    'It disappears for everyone and invite links stop working.',
+                    'Delete this group?',
+                    'The group and its plan close for everyone, and invite links stop working.',
                     [
                       { text: 'Cancel', style: 'cancel' },
                       {
-                        text: 'Archive',
+                        text: 'Delete',
                         style: 'destructive',
-                        onPress: () => api.archivePlan(id).then(() => navigation.goBack(), fail),
+                        onPress: () =>
+                          api.archivePlan(id).then(() => {
+                            forgetInviteLink(id);
+                            navigation.goBack();
+                          }, fail),
                       },
                     ]
                   ),
               },
             ]
-          : [
-              {
-                text: 'Leave plan',
-                style: 'destructive',
-                onPress: () => api.leavePlan(id).then(() => navigation.goBack(), fail),
-              },
-            ];
+          : [info, leave];
         Alert.alert(plan.title, undefined, [...opts, { text: 'Cancel', style: 'cancel' }]);
       },
     };
-  }, [navigation, plan, reload]);
+  }, [navigation, plan, reload, userId]);
 }

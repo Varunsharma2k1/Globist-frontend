@@ -3,6 +3,8 @@ import { createBooking } from '../../../api';
 import { useAuth } from '../../../hooks/useAuth';
 import { useTripLedger } from '../../../hooks/useTripLedger';
 import { defaultOccupancy, priceForOccupancy } from '../../../data/occupancy';
+import { useBookingMode } from './useBookingMode';
+import { openWhatsapp } from '../utils/whatsapp';
 import {
   departureDates,
   departureInterval,
@@ -39,6 +41,8 @@ const isServerTrip = (t) => /^[a-f0-9]{24}$/.test(String(t?._id || ''));
 export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
   const { user } = useAuth();
   const { bookTrip, wallet } = useTripLedger();
+  const mode = useBookingMode();
+  const whatsapp = mode === 'whatsapp';
 
   const departures = useMemo(() => departureDates(trip), [trip]);
   const [travelers, setTravelers] = useState(1);
@@ -50,18 +54,20 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const [request, setRequest] = useState(null); // WhatsApp mode: { booking, whatsappUrl }
   const [useWallet, setUseWallet] = useState(false);
 
   const pricePerPerson = priceForOccupancy(trip, occupancy) || 18000;
   const subtotal = pricePerPerson * travelers;
   // TripTape's fee, as the server charges it (sent with the trip; 0% at launch).
-  const feePercent = Number(trip?.platformFeePercent) || 0;
+  // WhatsApp mode: the money goes straight to the agency, so no TripTape fee and no points.
+  const feePercent = whatsapp ? 0 : Number(trip?.platformFeePercent) || 0;
   const serviceFee = Math.round((subtotal * feePercent) / 100);
   const gstPercent = trip?.gstPercent || 0; // set by the agency, charged on the trip price
   const gst = Math.round((subtotal * gstPercent) / 100);
   const totalPrice = subtotal + gst + serviceFee;
   const walletBalance = Math.max(0, wallet.balance);
-  const walletUsed = useWallet ? Math.min(walletBalance, totalPrice) : 0;
+  const walletUsed = useWallet && !whatsapp ? Math.min(walletBalance, totalPrice) : 0;
   const amountToPay = totalPrice - walletUsed;
   const endDate = date ? tripEndDate(trip, date) : null;
 
@@ -81,6 +87,10 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
     }
     setError(null);
     setLoading(true);
+    if (whatsapp && isServerTrip(trip)) {
+      await sendRequest();
+      return;
+    }
     try {
       // Mirror to the backend when it can take it (backend trips, real
       // sessions); the on-device ledger stays the source of truth for now.
@@ -98,10 +108,12 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
               // From a community "Join my trip" post: the server checks it
               // matches this trip and date, then counts the join.
               communityPostId: referral?.communityPostId,
-            }).catch((err) => {
-              serverError = err;
-              return null;
             })
+              .then((out) => out.booking)
+              .catch((err) => {
+                serverError = err;
+                return null;
+              })
           : Promise.resolve(null),
         new Promise((resolve) => setTimeout(resolve, PAYMENT_DELAY_MS)),
       ]);
@@ -149,8 +161,35 @@ export function useBookingForm(trip, referral, initialOccupancy, initialDate) {
     }
   };
 
+  // WhatsApp mode: hold the seats, then open the chat with the agency.
+  async function sendRequest() {
+    try {
+      const out = await createBooking({
+        tripId: trip._id,
+        travelersCount: travelers,
+        occupancy: occupancy || undefined,
+        startDate: date,
+        referredBy: referral?.referredBy,
+        sourceReel: referral?.reelId,
+        communityPostId: referral?.communityPostId,
+      });
+      setRequest(out);
+      if (out.whatsappUrl && out.booking?.status === 'requested') openWhatsapp(out.whatsappUrl);
+    } catch (err) {
+      setError(
+        err?.response?.data?.message ||
+          (err?.response
+            ? 'Booking failed. Please try again.'
+            : 'Could not reach TripTape. Check your connection.')
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return {
-    departures,
+    whatsapp,
+    request,
     // Agency batches aren't evenly spaced, and each has its own end date.
     intervalDays: trip?.departures?.length ? null : departureInterval(trip),
     tripDays:

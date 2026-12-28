@@ -14,7 +14,18 @@ import { ticketPalette, S, OUTLINE } from './styles';
  * One booking as a boarding pass. Tapping the ticket opens its invoice; the
  * buttons inside (rate, pay, post a tape) are their own targets.
  */
-function TripTicket({ ticket, onOpen, onRate, onPay, onPostTape, onLongPress, onGroup }) {
+function TripTicket({
+  ticket,
+  onOpen,
+  onRate,
+  onPay,
+  onPostTape,
+  onLongPress,
+  onGroup,
+  onWhatsapp,
+  onPaid,
+  onCheckIn,
+}) {
   const { colors } = useTheme();
   const pal = ticketPalette(ticket.kind, colors);
   return (
@@ -50,8 +61,15 @@ function TripTicket({ ticket, onOpen, onRate, onPay, onPostTape, onLongPress, on
               ticket={ticket}
               pal={pal}
               onPay={ticket.tripId && onPay ? () => onPay(ticket) : undefined}
-              onPostTape={ticket.ledgerId && onPostTape ? () => onPostTape(ticket) : undefined}
+              onPostTape={
+                (ticket.ledgerId || ticket.canPostTape) && onPostTape
+                  ? () => onPostTape(ticket)
+                  : undefined
+              }
               onGroup={ticket.serverId && onGroup ? () => onGroup(ticket) : undefined}
+              onWhatsapp={ticket.serverId && onWhatsapp ? () => onWhatsapp(ticket) : undefined}
+              onPaid={ticket.serverId && onPaid ? () => onPaid(ticket) : undefined}
+              onCheckIn={ticket.serverId && onCheckIn ? () => onCheckIn(ticket) : undefined}
             />
           </View>
         </View>

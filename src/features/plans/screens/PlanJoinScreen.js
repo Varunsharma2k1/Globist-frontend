@@ -38,6 +38,12 @@ export default function PlanJoinScreen({ navigation, route }) {
     setJoining(true);
     try {
       const res = await joinPlan(token);
+      if (res.pending) {
+        // The group needs an admin's OK first.
+        setInfo((i) => ({ ...i, requested: true }));
+        setJoining(false);
+        return;
+      }
       open(res.planId);
     } catch (e) {
       setError(e?.response?.data?.message || 'Couldn’t join. Please try again.');
@@ -72,7 +78,11 @@ export default function PlanJoinScreen({ navigation, route }) {
             </Text>
             <Pressable
               onPress={info.alreadyMember && info.planId ? () => open(info.planId) : join}
-              disabled={joining || (info.full && !info.alreadyMember)}
+              disabled={
+                joining ||
+                (info.full && !info.alreadyMember) ||
+                (info.requested && !info.alreadyMember)
+              }
               style={({ pressed }) => [
                 styles.cta,
                 {
@@ -90,12 +100,23 @@ export default function PlanJoinScreen({ navigation, route }) {
                     ? 'Open plan'
                     : info.full
                       ? 'This group is full'
-                      : signedIn
-                        ? 'Join plan'
-                        : 'Sign in to join'}
+                      : info.requested
+                        ? 'Request sent'
+                        : !signedIn
+                          ? 'Sign in to join'
+                          : info.approval
+                            ? 'Ask to join'
+                            : 'Join plan'}
                 </Text>
               )}
             </Pressable>
+            {info.approval && !info.alreadyMember ? (
+              <Text style={[styles.meta, styles.note, { color: colors.textMuted }]}>
+                {info.requested
+                  ? 'An admin will let you in. You’ll get a notification.'
+                  : 'An admin of this group approves new members.'}
+              </Text>
+            ) : null}
           </>
         )}
       </View>
@@ -116,6 +137,7 @@ const styles = StyleSheet.create({
   kicker: { ...FONTS.semibold, fontSize: 14, marginTop: SPACING.lg },
   title: { textAlign: 'center', marginTop: SPACING.sm },
   meta: { ...FONTS.body, fontSize: 14, marginTop: SPACING.sm },
+  note: { textAlign: 'center', marginTop: SPACING.md },
   cta: {
     marginTop: SPACING.xl,
     height: 52,

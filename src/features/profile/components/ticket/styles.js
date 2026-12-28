@@ -10,14 +10,14 @@ export const OUTLINE = 1;
 
 /**
  * Colours for one ticket. Dark mode: printed paper (cream when upcoming,
- * greyer "used" paper for past trips). Light mode: white paper with a thin
- * grey edge, a soft shadow and a tinted tear-off stub.
+ * greyer "used" paper for past trips). Light mode: warm ivory paper with a
+ * thin sand edge, a soft shadow and a tinted tear-off stub.
  */
 export function ticketPalette(kind, colors) {
   const t = colors.ticket;
   if (colors.mode !== 'dark') {
     return {
-      bg: colors.surface,
+      bg: t.lightPaper,
       stub: t.lightStub,
       border: t.lightEdge,
       borderWidth: OUTLINE,

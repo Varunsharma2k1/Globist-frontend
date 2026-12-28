@@ -54,7 +54,13 @@ function PostReelForm({ navigation, route }) {
   const styles = getStyles(colors, typography);
   const insets = useSafeAreaInsets();
   const [previewVisible, setPreviewVisible] = useState(false);
-  const form = usePostReelForm(navigation, route.params?.bookingId, route.params?.stay);
+  const form = usePostReelForm(
+    navigation,
+    route.params?.bookingId,
+    route.params?.stay,
+    route.params?.serverBooking,
+    route.params?.sharedVideo
+  );
 
   // Both boxes show suggestions UNDER themselves. While one is focused, keep
   // that much extra room between it and the keyboard so the suggestions

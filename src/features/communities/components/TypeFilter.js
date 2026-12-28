@@ -2,15 +2,16 @@ import React from 'react';
 import { ScrollView, Pressable, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../../hooks/useTheme';
 import { NEW_POST_TYPES } from '../../../data/communities';
-import { SPACING, RADIUS, FONTS } from '../../../theme';
+import { SPACING, FONTS } from '../../../theme';
 
 /**
- * Chips above a community's feed: All / Questions / Trips to join / Trip reports.
- * `value` is a post type id, or null for All.
+ * Filters above a community's feed, as plain text in one scrolling row:
+ * All / Questions / Trips to join / Trip reports. The chosen one is
+ * semibold ink, the rest regular and muted. `value` is a post type id, or
+ * null for All.
  */
 export default function TypeFilter({ value, onChange }) {
   const { colors } = useTheme();
-  const styles = getStyles(colors);
   const options = [{ id: null, plural: 'All' }, ...NEW_POST_TYPES];
 
   return (
@@ -18,6 +19,7 @@ export default function TypeFilter({ value, onChange }) {
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
+      accessibilityRole="tablist"
     >
       {options.map((t) => {
         const active = t.id === value;
@@ -25,11 +27,17 @@ export default function TypeFilter({ value, onChange }) {
           <Pressable
             key={t.id || 'all'}
             onPress={() => onChange(t.id)}
-            style={[styles.chip, { backgroundColor: active ? colors.ink : colors.surfaceMuted }]}
-            accessibilityRole="button"
+            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+            accessibilityRole="tab"
+            accessibilityLabel={`Show ${t.plural.toLowerCase()}`}
             accessibilityState={{ selected: active }}
           >
-            <Text style={[styles.text, { color: active ? colors.inkContrast : colors.text }]}>
+            <Text
+              style={[
+                active ? styles.active : styles.idle,
+                { color: active ? colors.ink : colors.textMuted },
+              ]}
+            >
               {t.plural}
             </Text>
           </Pressable>
@@ -39,10 +47,10 @@ export default function TypeFilter({ value, onChange }) {
   );
 }
 
-function getStyles() {
-  return StyleSheet.create({
-    row: { gap: SPACING.sm, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm },
-    chip: { paddingHorizontal: SPACING.md, paddingVertical: 7, borderRadius: RADIUS.pill },
-    text: { ...FONTS.semibold, fontSize: 14, lineHeight: 19 },
-  });
-}
+const styles = StyleSheet.create({
+  row: { gap: SPACING.lg, paddingHorizontal: SPACING.lg },
+  item: { minHeight: 44, justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
+  active: { ...FONTS.semibold, fontSize: 15, lineHeight: 20 },
+  idle: { ...FONTS.body, fontSize: 15, lineHeight: 20 },
+});
